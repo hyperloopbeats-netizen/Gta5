@@ -335,13 +335,18 @@ body.lucia-bar-on #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-
 body.ghost-mode #lucia-bar,body.ghost-wake #lucia-bar{display:none!important}
 
 
-/* Lucia's buttons docked in the bottom HUD, left of the pad's top row, the same height as its buttons (modules/lucia-dock.js) */
-body.lucia-docked #lucia-bar.docked{padding:0 3px;gap:4px;align-items:stretch;border-radius:10px;box-sizing:border-box;z-index:31}
-body.lucia-docked #lucia-bar.docked .lb-btn{height:100%!important;min-width:0;padding:0 8px;border-radius:9px}
-body.lucia-docked #lucia-bar.docked .lb-btn.on{transform:translateY(-4px) scale(1.04)}
-body.lucia-docked #lucia-bar.docked.narrow .lb-btn span{display:none}
-body.lucia-docked #lucia-bar.docked.narrow .lb-btn{padding:0 7px}
+/* Lucia's buttons docked in the bottom HUD, left of the pad's top row: small icons, no colour when off, colour when on (modules/lucia-dock.js) */
+body.lucia-docked #lucia-bar.docked{padding:0;gap:5px;align-items:stretch;border-radius:0;box-sizing:border-box;z-index:31;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.lucia-docked #lucia-bar.docked .lb-btn{width:var(--lb-s,34px);height:var(--lb-s,34px)!important;min-width:0;padding:0;border-radius:9px;background:none;border:1.5px solid rgba(255,255,255,.3);color:rgba(214,222,236,.72);box-shadow:none}
+body.lucia-docked #lucia-bar.docked .lb-btn svg{width:58%;height:58%}
+body.lucia-docked #lucia-bar.docked .lb-btn span,body.lucia-docked #lucia-bar.docked .lb-btn::after{display:none}
+body.lucia-docked #lucia-bar.docked .lb-btn.on{transform:scale(1.06);box-shadow:0 0 12px currentColor}
+body.lucia-docked #lucia-bar.docked .lb-hold.on{background:#ffd166;border-color:#ffe3a1;color:#2a1d00;box-shadow:0 0 14px rgba(255,209,102,.7)}
+body.lucia-docked #lucia-bar.docked .lb-follow.on{background:#3fe0c5;border-color:#a6f5e7;color:#00261f;box-shadow:0 0 14px rgba(63,224,197,.7)}
+body.lucia-docked #lucia-bar.docked .lb-rush.on{background:#ff5d78;border-color:#ffb3c0;color:#fff;box-shadow:0 0 14px rgba(255,93,120,.7)}
 body.lucia-docked #app.istouch #deck #bars{max-width:76px!important}
 body.lucia-bar-on.lucia-docked #app.istouch #promptCard{bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--pad-h) + 20px)}
 body.lucia-bar-on.lucia-docked #app.istouch #drive{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 12px)}
 body.lucia-bar-on.lucia-docked #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 46px)}
+/* the quick gun buttons at the top are gone (modules/hud-tidy.js); the guns are still on the GUN button and the weapon wheel */
+#la-quick{display:none!important}

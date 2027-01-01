@@ -95,6 +95,7 @@ MODULES = [
     ('modules/hd-audio.js', 'HD sound'),
     ('modules/police-upgrade.js', 'Police waves and barricades'),
     ('modules/lucia-dock.js', ''),
+    ('modules/hud-tidy.js', 'Top HUD tidy-up'),
     ('modules/shop-upgrade.js', ''),
     ('modules/yard-breakables.js', ''),
     ('modules/headlights.js', ''),
