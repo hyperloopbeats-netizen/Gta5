@@ -14,6 +14,7 @@
   const LOW_RES_TIERS = [0.65, 0.8, 1.0];
 
   let emergency = false;
+  let slowEmergency = false;   /* true when only slow frames turned emergency on, so it can end */
   let emergencyTimer = 0;
   let frameCount = 0;
   let avgFrameMs = 16.6;
@@ -326,10 +327,18 @@
         emergencyTimer += Math.min(rawMs, 100) * 0.001;
         if (emergencyTimer > 2.2 && !emergency) {
           emergency = true;
+          slowEmergency = true;
           window.__pipeEmergency = true;
         }
-      } else if (avgFrameMs < 26 && emergency) {
-        emergencyTimer = Math.max(0, emergencyTimer - 0.02);
+      } else if (avgFrameMs < 26) {
+        /* smooth frames wear the timer down; after about 9 s of them a slow-frame emergency ends.
+           Emergencies from a render error or a lost WebGL context stay on. */
+        emergencyTimer = Math.max(0, emergencyTimer - Math.min(rawMs, 100) * 0.001 * (emergency ? 0.25 : 1));
+        if (emergency && slowEmergency && emergencyTimer === 0) {
+          emergency = false;
+          slowEmergency = false;
+          window.__pipeEmergency = false;
+        }
       }
 
       const q = save.vfxQ || 'auto';
@@ -380,6 +389,7 @@
           renderer.render(scene, camera);
         } catch (e) {
           emergency = true;
+          slowEmergency = false;
           window.__pipeEmergency = true;
         }
         if (typeof gov !== 'undefined') gov.calls = renderer.info.render.calls;
@@ -407,6 +417,7 @@
         _origPresent();
       } catch (e) {
         emergency = true;
+        slowEmergency = false;
         window.__pipeEmergency = true;
         renderer.setRenderTarget(null);
         renderer.render(scene, camera);
@@ -418,6 +429,7 @@
   if (renderer && renderer.domElement) {
     renderer.domElement.addEventListener('webglcontextlost', () => {
       emergency = true;
+      slowEmergency = false;
       window.__pipeEmergency = true;
       directPass = true;
       if (typeof fxRT !== 'undefined' && fxRT) {
