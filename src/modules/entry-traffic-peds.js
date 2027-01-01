@@ -540,67 +540,39 @@
   /* ---------- 3. 30-SECOND ABANDONED STREET-BLOCKING TOW SYSTEM ---------- */
   const towJobs = [];
 
-  /* A detailed tow truck: cab with hood, grille, bumper, lights, mirrors and an exhaust stack; a bed with
-     tool boxes and a winch; a hydraulic wheel-lift at the back that lowers, grips the front wheels of the
-     car, straps them down and lifts the front before driving off with the car hanging behind. */
-  const TRUCK_L = 7.4, TRUCK_REAR = -3.7;
-  function buildTowMesh() {
-    const g = new T.Group();
-    const yellowM = mat(0xeab308, { roughness: 0.42, metalness: 0.25 }), darkM = cm(0x1f2937), blackM = cm(0x111317);
+  /* The tow truck is a real vehicle built like every other car (same rounded body), so it drives on the
+     road with the traffic, collides like a car and never passes through cars or buildings. On top of the
+     body it carries the towing gear: a light bar, a boom with hydraulics, a winch, tool boxes and a
+     wheel-lift at the back that lowers, grips the car's front wheels, straps them down and lifts the nose. */
+  if (typeof TYPES !== 'undefined' && !TYPES.towtruck) TYPES.towtruck = Object.assign({}, TYPES.truck, { name: 'Tow truck', w: 2.4, l: 6.4, h: .95, cab: [2.2, .85, 1.8, 1.5], max: 24, acc: 10, grip: 6.5, hp: 260 });
+  const TL = 6.4, TRUCK_REAR = -TL / 2;
+  function dressTowTruck(c) {
+    const g = c.mesh, yellowM = mat(0xeab308, { roughness: 0.42, metalness: 0.25 }), darkM = cm(0x1f2937), blackM = cm(0x111317);
     const steelM = mat(0x64748b, { metalness: 0.65, roughness: 0.3 }), chromeM_ = mat(0xd9dee5, { metalness: 0.9, roughness: 0.15 });
-    const glassT = mat(0x93c5fd, { roughness: 0.1, metalness: 0.5, transparent: true, opacity: 0.6 });
-    const amberM = new T.MeshBasicMaterial({ color: 0xffa500 }), amberM2 = new T.MeshBasicMaterial({ color: 0xffa500 });
-    const headM = new T.MeshBasicMaterial({ color: 0xfff3c4 }), tailM = new T.MeshBasicMaterial({ color: 0xff2a2a }), strapM = cm(0xf97316), stripeM = cm(0x111827);
-    /* chassis, frame rails and fenders */
-    box(2.1, 0.35, TRUCK_L, darkM, 0, 0.62, 0, g);
-    for (const x of [-0.7, 0.7]) box(0.18, 0.28, TRUCK_L - 0.4, blackM, x, 0.42, 0, g);
-    for (const x of [-1.16, 1.16]) { box(0.14, 0.5, 1.5, yellowM, x, 1.0, 2.2, g); box(0.14, 0.42, 2.4, darkM, x, 0.98, -2.1, g); }
-    /* cab: body, hood, grille, bumper, lights, windows, mirrors, steps, exhaust */
-    box(2.2, 1.45, 1.9, yellowM, 0, 1.62, 1.35, g);
-    box(2.2, 0.75, 1.5, yellowM, 0, 1.28, 2.95, g);
-    box(1.5, 0.55, 0.08, chromeM_, 0, 1.2, 3.72, g);
-    for (let k = 0; k < 5; k++) box(1.4, 0.04, 0.1, blackM, 0, 1.0 + k * 0.1, 3.75, g);
-    box(2.3, 0.3, 0.3, chromeM_, 0, 0.72, 3.8, g);
-    for (const x of [-0.78, 0.78]) { box(0.36, 0.2, 0.06, headM, x, 1.32, 3.72, g); box(0.2, 0.12, 0.06, amberM2, x * 1.28, 1.32, 3.72, g); }
-    box(1.9, 0.7, 0.08, glassT, 0, 1.95, 2.32, g);
-    for (const x of [-1.11, 1.11]) { box(0.06, 0.6, 1.3, glassT, x, 1.95, 1.35, g); box(0.08, 0.3, 0.2, blackM, x * 1.16, 2.0, 2.2, g); box(0.5, 0.08, 0.34, steelM, x * 1.04, 0.5, 1.2, g); }
-    const stack = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 1.5, 8), chromeM_); stack.position.set(0.95, 2.45, 0.32); g.add(stack);
-    box(2.2, 0.08, 1.9, darkM, 0, 2.36, 1.35, g);
-    /* roof light bar with two beacons */
-    box(1.6, 0.14, 0.3, blackM, 0, 2.48, 1.5, g);
-    const beacon = new T.Mesh(new T.BoxGeometry(0.42, 0.22, 0.3), amberM); beacon.position.set(-0.55, 2.62, 1.5); g.add(beacon);
-    const beacon2 = new T.Mesh(new T.BoxGeometry(0.42, 0.22, 0.3), amberM2); beacon2.position.set(0.55, 2.62, 1.5); g.add(beacon2);
-    /* bed: deck, tool boxes, winch drum, boom, hydraulics and cable */
-    box(2.2, 0.16, 3.6, steelM, 0, 0.9, -1.55, g);
-    for (const x of [-0.95, 0.95]) { box(0.32, 0.55, 1.6, yellowM, x, 1.25, -0.9, g); box(0.34, 0.05, 1.62, chromeM_, x, 1.54, -0.9, g); }
-    const drum = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 1.1, 14).rotateZ(Math.PI / 2), darkM); drum.position.set(0, 1.25, -0.4); g.add(drum);
-    const boomPivot = new T.Group(); boomPivot.position.set(0, 1.2, -1.0); g.add(boomPivot);
-    const boom = box(0.3, 0.3, 3.1, steelM, 0, 0, -1.5, boomPivot); void boom;
-    boomPivot.rotation.x = -0.5;
-    for (const x of [-0.42, 0.42]) { const h = box(0.12, 0.12, 1.6, chromeM_, x, 1.2, -1.9, g); h.rotation.x = 0.35; }
-    box(0.04, 1.4, 0.04, blackM, 0, 1.55, -3.25, g);
-    /* rear: light bar, tail lights, mud flaps */
-    for (const x of [-0.85, 0.85]) { box(0.28, 0.2, 0.06, tailM, x, 0.95, TRUCK_REAR - 0.02, g); box(0.5, 0.5, 0.05, blackM, x, 0.42, TRUCK_REAR + 0.5, g); }
-    box(2.1, 0.08, 0.06, stripeM, 0, 0.78, TRUCK_REAR - 0.02, g);
-    /* the wheel-lift: an arm that lowers, a cross bar and two wheel cradles with straps */
+    const amberM = new T.MeshBasicMaterial({ color: 0xffa500 }), amberM2 = new T.MeshBasicMaterial({ color: 0xffa500 }), strapM = cm(0xf97316);
+    const top = 0.42 + TYPES.towtruck.h;
+    /* light bar with two beacons on the cab roof */
+    box(1.5, 0.12, 0.3, blackM, 0, top + 0.95, 1.5, g);
+    const beacon = new T.Mesh(new T.BoxGeometry(0.42, 0.2, 0.28), amberM); beacon.position.set(-0.5, top + 1.08, 1.5); g.add(beacon);
+    const beacon2 = new T.Mesh(new T.BoxGeometry(0.42, 0.2, 0.28), amberM2); beacon2.position.set(0.5, top + 1.08, 1.5); g.add(beacon2);
+    /* bed gear: tool boxes, winch drum, boom and hydraulics */
+    for (const x of [-0.92, 0.92]) { box(0.34, 0.5, 1.5, yellowM, x, top + 0.25, -0.8, g); box(0.36, 0.05, 1.52, chromeM_, x, top + 0.52, -0.8, g); }
+    const drum = new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 1.0, 14).rotateZ(Math.PI / 2), darkM); drum.position.set(0, top + 0.28, -0.35); g.add(drum);
+    const boomPivot = new T.Group(); boomPivot.position.set(0, top + 0.3, -0.9); g.add(boomPivot);
+    box(0.28, 0.28, 2.8, steelM, 0, 0, -1.35, boomPivot); boomPivot.rotation.x = -0.45;
+    for (const x of [-0.4, 0.4]) { const h = box(0.11, 0.11, 1.4, chromeM_, x, top + 0.25, -1.75, g); h.rotation.x = 0.32; }
+    box(0.03, 1.2, 0.03, blackM, 0, top + 0.2, TRUCK_REAR + 0.35, g);
+    /* the wheel-lift at the back */
     const lift = new T.Group(); lift.position.set(0, 0.62, TRUCK_REAR); g.add(lift);
-    box(0.34, 0.2, 1.7, steelM, 0, 0, -0.85, lift);
-    box(2.0, 0.16, 0.32, steelM, 0, 0, -1.65, lift);
+    box(0.32, 0.18, 1.7, steelM, 0, 0, -0.85, lift);
+    box(2.0, 0.15, 0.3, steelM, 0, 0, -1.65, lift);
     const straps = [];
     for (const x of [-0.82, 0.82]) {
       box(0.5, 0.12, 0.7, yellowM, x, 0.02, -1.65, lift);
       const st = box(0.08, 0.7, 0.05, strapM, x, 0.36, -1.65, lift); st.visible = false; straps.push(st);
       const st2 = box(0.08, 0.05, 0.75, strapM, x, 0.7, -1.65, lift); st2.visible = false; straps.push(st2);
     }
-    /* wheels: single front, dual rear */
-    const wheelG = new T.CylinderGeometry(0.47, 0.47, 0.32, 14).rotateZ(Math.PI / 2), hubG = new T.CylinderGeometry(0.2, 0.2, 0.34, 10).rotateZ(Math.PI / 2);
-    const wheels = [];
-    for (const [wx, wz] of [[-1.05, 2.5], [1.05, 2.5], [-1.0, -1.9], [1.0, -1.9], [-1.34, -1.9], [1.34, -1.9], [-1.0, -2.9], [1.0, -2.9], [-1.34, -2.9], [1.34, -2.9]]) {
-      const wh = new T.Mesh(wheelG, blackM); wh.position.set(wx, 0.47, wz); g.add(wh); wheels.push(wh);
-      const hb = new T.Mesh(hubG, chromeM_); hb.position.set(wx, 0.47, wz); g.add(hb);
-    }
-    scene.add(g);
-    return { g, beacon, beacon2, amberM, amberM2, lift, straps, wheels, boomPivot };
+    return { beacon, beacon2, amberM, amberM2, lift, straps, boomPivot };
   }
 
   function startTowJob(target) {
@@ -608,76 +580,111 @@
     if (isUserCar(target) || target.dead || target.driver) return;
     target.beingTowed = true;
     const dPlayer = Math.hypot(target.x - P.x, target.z - P.z);
-    if (dPlayer > 95) {
-      /* Far from player: clean instant tow removal */
-      removeCar(target);
-      towedCount++;
+    /* snap to the road's direction: the grid roads run along x or z */
+    const yaw = Math.round(target.yaw / (Math.PI / 2)) * (Math.PI / 2), fx = Math.sin(yaw), fz = Math.cos(yaw), sx_ = Math.cos(yaw), sz_ = -Math.sin(yaw);
+    const half = (target.def.l || 4.4) / 2;
+    const at = (along, side) => ({ x: target.x + fx * along + sx_ * side, z: target.z + fz * along + sz_ * side });
+    /* pass on the side toward the middle of the road, then pull in ahead of the car */
+    const mid = typeof roadAt === 'function' ? (Math.abs(fx) > .5 ? roadAt(Math.round((target.z + HALF) / CELL)) - target.z : roadAt(Math.round((target.x + HALF) / CELL)) - target.x) : 3;
+    const sideSign = Math.abs(fx) > .5 ? Math.sign(mid * sz_) || 1 : Math.sign(mid * sx_) || 1;
+    const start = at(-40, 0), pass = at(half + 4, 3.4 * sideSign), ahead = at(half + 13, 0), dock = at(half - 0.3 - TRUCK_REAR + 1.65, 0);
+    const onRoadOK = typeof onRoad !== 'function' || (onRoad(start.x, start.z) && onRoad(pass.x, pass.z) && onRoad(ahead.x, ahead.z));
+    if (dPlayer > 95 || !onRoadOK) {
+      /* far away, or no clear road to drive in on: the car is taken away out of sight */
+      if (dPlayer > 60) { removeCar(target); towedCount++; } else target.beingTowed = false;
       return;
     }
-    const fx = Math.sin(target.yaw), fz = Math.cos(target.yaw), sx_ = Math.cos(target.yaw), sz_ = -Math.sin(target.yaw);
-    const half = (target.def.l || 4.4) / 2;
-    /* the truck comes up from behind, passes alongside, stops ahead, then backs its lift up to the car's nose */
-    const start = { x: target.x - fx * 38 + sx_ * 3.4, z: target.z - fz * 38 + sz_ * 3.4 };
-    const ahead = { x: target.x + fx * (half + 12) + sx_ * 3.4, z: target.z + fz * (half + 12) + sz_ * 3.4 };
-    const dock = { x: target.x + fx * (half - 0.3 - TRUCK_REAR + 1.65), z: target.z + fz * (half - 0.3 - TRUCK_REAR + 1.65) };
-    const truck = buildTowMesh();
-    truck.g.position.set(start.x, 0, start.z); truck.g.rotation.y = target.yaw;
-    towJobs.push({ target, truck, phase: 'arrive', t: 0, start, ahead, dock, yaw: target.yaw, fx, fz, half, exitX: dock.x + fx * 48, exitZ: dock.z + fz * 48 });
+    const truck = makeCar('towtruck', start.x, start.z, yaw, 0xeab308);
+    truck.keep = true; truck.driver = 'tow'; truck.mission = false;
+    const gear = dressTowTruck(truck);
+    void pass; void ahead;
+    const j = { target, truck, gear, phase: 'arrive', t: 0, side: 3.4 * sideSign, stopAt: half + 13, tx: target.x, tz: target.z, dock, yaw, fx, fz, half, total: 0 };
+    truck.ai = { tow: j };
+    towJobs.push(j);
     if (dPlayer < 55 && typeof banner === 'function') banner('TOW SERVICE', 'Clearing abandoned car blocking the street', '#facc15', 2.2);
   }
 
+  /* the truck's driver: steer to the next point, keep a gap to any car ahead, back up straight */
+  function gapAhead(c, skip) {
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); let gap = 99;
+    for (const o of cars) { if (o === c || o === skip || o.dead) continue; const ox = o.x - c.x, oz = o.z - c.z; if (Math.abs(ox) > 18 || Math.abs(oz) > 18) continue; const lz = ox * fx + oz * fz; if (lz > 0 && lz < 18 && Math.abs(ox * fz - oz * fx) < 2.4) gap = Math.min(gap, lz - (c.def.l + o.def.l) / 2); }
+    if (!P.car) { const ox = P.x - c.x, oz = P.z - c.z, lz = ox * fx + oz * fz; if (lz > 0 && lz < 12 && Math.abs(ox * fz - oz * fx) < 2) gap = Math.min(gap, lz - c.def.l / 2); }
+    return gap;
+  }
+  const towDrive = (c, dt) => {
+    const j = c.ai.tow, f = speedOf(c);
+    j.t += dt; j.total += dt;
+    if (j.phase === 'arrive') {
+      /* follow the lane: drift over to pass the car on the road-centre side, then pull back in ahead of it */
+      const rx = Math.cos(j.yaw), rz = -Math.sin(j.yaw), ox = c.x - j.tx, oz = c.z - j.tz;
+      const along = ox * j.fx + oz * j.fz;
+      const latAt = a => { const lo = -j.half - 9, hi = j.half + 5; if (a < lo - 6 || a > hi + 6) return 0; if (a < lo) return j.side * (a - (lo - 6)) / 6; if (a > hi) return j.side * (1 - (a - hi) / 6); return j.side; };
+      const la = along + 7, ax = j.tx + j.fx * la + rx * latAt(la), az = j.tz + j.fz * la + rz * latAt(la);
+      const err = angDiff(Math.atan2(ax - c.x, az - c.z), c.yaw), left = j.stopAt - along;
+      let want = Math.min(9, Math.max(0, left) * .7);
+      want = Math.min(want, Math.max(0, gapAhead(c, j.target) - 2) * .9);
+      driveCar(c, dt, clamp((want - f) * .35, -1, .8), clamp(err * 2.2, -1, 1), left < 0);
+      if (left < .8 && Math.abs(f) < 1) { j.phase = 'reverse'; j.t = 0; }
+    } else if (j.phase === 'reverse') {
+      /* back up along the road until the lift reaches the car's nose */
+      const ax = j.dock.x - c.x, az = j.dock.z - c.z, along = ax * j.fx + az * j.fz, dd = Math.hypot(ax, az);
+      /* point the truck's nose away from the dock spot, so backing up runs its tail straight onto it */
+      const away = dd > 1.5 ? Math.atan2(-ax, -az) : j.yaw, yerr = angDiff(dd > 1.5 ? away : j.yaw, c.yaw);
+      const want = -Math.min(3, Math.max(0, -along) * .9);
+      driveCar(c, dt, clamp((want - f) * .5, -1, 1), clamp(-yerr * 2, -1, 1), false);
+      if (Math.floor(j.t * 2) !== Math.floor((j.t - dt) * 2) && Math.hypot(c.x - P.x, c.z - P.z) < 45 && typeof Audio_ !== 'undefined') Audio_.tone(1040, 0.12, 0.08, 'square');
+      if (along > -0.25) { c.vx = c.vz = 0; j.phase = 'lower'; j.t = 0; }
+    } else if (j.phase === 'depart') {
+      const want = Math.min(10, 3 + j.t * 2.5, Math.max(0, gapAhead(c, j.target) - 2.5) * .9);
+      driveCar(c, dt, clamp((want - f) * .35, -1, .8), clamp(angDiff(j.yaw, c.yaw) * 2, -1, 1), false);
+    } else driveCar(c, dt, 0, 0, true);
+  };
+  const _trafficDriveET = trafficDrive;
+  trafficDrive = (c, dt) => (c.ai && c.ai.tow ? towDrive(c, dt) : _trafficDriveET(c, dt));
+
   const smooth_ = k => k * k * (3 - 2 * k);
+  function endTow(i, j, removeTarget) {
+    const c = j.target;
+    if (j.truck && cars.includes(j.truck)) removeCar(j.truck);
+    if (c) { c.beingTowed = false; if (c.mesh) { c.mesh.rotation.order = 'XYZ'; c.mesh.rotation.set(0, c.yaw, 0); } if (removeTarget && cars.includes(c)) { removeCar(c); towedCount++; } }
+    towJobs.splice(i, 1);
+  }
   function updateTowJobs(dt) {
     const pulse = Math.sin(performance.now() * 0.015) > 0;
     for (let i = towJobs.length - 1; i >= 0; i--) {
-      const j = towJobs[i], c = j.target, tr = j.truck;
-      /* Cancel immediately if the car was removed, destroyed, or claimed by a driver/player */
-      if (!c || !cars.includes(c) || c.dead || c.driver || isUserCar(c)) {
-        scene.remove(tr.g);
-        if (c) { c.beingTowed = false; if (c.mesh) { c.mesh.rotation.order = 'XYZ'; c.mesh.rotation.set(0, c.yaw, 0); } }
-        towJobs.splice(i, 1);
-        continue;
-      }
-      tr.amberM.color.setHex(pulse ? 0xffb703 : 0x7c2d12); tr.amberM2.color.setHex(pulse ? 0x7c2d12 : 0xffb703);
-      j.t += dt;
-      const spin = v => { for (const w of tr.wheels) w.rotation.x += v * dt / 0.47; };
-      const loud = Math.hypot(tr.g.position.x - P.x, tr.g.position.z - P.z) < 45;
-      if (j.phase === 'arrive') {                 /* drive up alongside and stop ahead of the car */
-        const k = Math.min(1, j.t / 4.2), s = smooth_(k);
-        tr.g.position.set(lerp(j.start.x, j.ahead.x, s), 0, lerp(j.start.z, j.ahead.z, s)); tr.g.rotation.y = j.yaw; spin(12 * (1 - Math.abs(2 * k - 1)));
-        if (k >= 1) { j.phase = 'reverse'; j.t = 0; }
-      } else if (j.phase === 'reverse') {         /* back up, steering in behind the car's nose */
-        const k = Math.min(1, j.t / 3), s = smooth_(k);
-        tr.g.position.set(lerp(j.ahead.x, j.dock.x, s), 0, lerp(j.ahead.z, j.dock.z, s)); tr.g.rotation.y = j.yaw + Math.sin(k * Math.PI) * 0.14; spin(-4);
-        if (loud && Math.floor(j.t * 2) !== Math.floor((j.t - dt) * 2) && typeof Audio_ !== 'undefined') Audio_.tone(1040, 0.12, 0.08, 'square');
-        if (k >= 1) { j.phase = 'lower'; j.t = 0; }
-      } else if (j.phase === 'lower') {           /* the lift arm comes down under the front wheels */
-        const k = Math.min(1, j.t / 1.1);
-        tr.lift.position.y = lerp(0.62, 0.18, smooth_(k)); tr.boomPivot.rotation.x = lerp(-0.5, -0.2, smooth_(k));
+      const j = towJobs[i], c = j.target, tr = j.truck, gr = j.gear;
+      /* Cancel if the car was removed, destroyed, or claimed by a driver/player, or the truck was wrecked */
+      if (!c || !cars.includes(c) || c.dead || c.driver || (isUserCar(c) && (j.phase === 'arrive' || j.phase === 'reverse')) || !cars.includes(tr) || tr.dead || P.car === tr) { endTow(i, j, false); continue; }
+      gr.amberM.color.setHex(pulse ? 0xffb703 : 0x7c2d12); gr.amberM2.color.setHex(pulse ? 0x7c2d12 : 0xffb703);
+      /* stuck for a long time (a jam): give up quietly once you are not watching */
+      if (j.total > 45 && Math.hypot(tr.x - P.x, tr.z - P.z) > 50) { endTow(i, j, true); continue; }
+      const loud = Math.hypot(tr.x - P.x, tr.z - P.z) < 45;
+      if (j.phase === 'lower') {
+        j.t += dt; const k = Math.min(1, j.t / 1.1);
+        gr.lift.position.y = lerp(0.62, 0.18, smooth_(k)); gr.boomPivot.rotation.x = lerp(-0.45, -0.18, smooth_(k));
         if (k >= 1) { j.phase = 'strap'; j.t = 0; if (loud && typeof Audio_ !== 'undefined') Audio_.tone(180, 0.2, 0.14, 'triangle'); }
-      } else if (j.phase === 'strap') {           /* the driver straps both front wheels down, one strap at a time */
-        const n = Math.min(tr.straps.length, Math.floor(j.t / 0.35) + 1);
-        tr.straps.forEach((st, q) => { st.visible = q < n; });
+      } else if (j.phase === 'strap') {
+        j.t += dt; const n = Math.min(gr.straps.length, Math.floor(j.t / 0.35) + 1);
+        gr.straps.forEach((st, q) => { st.visible = q < n; });
         if (loud && n !== j.strapsShown && typeof Audio_ !== 'undefined') { j.strapsShown = n; Audio_.noise(0.08, 0.12, 3000); }
-        if (j.t >= tr.straps.length * 0.35 + 0.3) { j.phase = 'lift'; j.t = 0; }
-      } else if (j.phase === 'lift') {            /* the arm raises the front of the car */
-        const k = Math.min(1, j.t / 1.3), s = smooth_(k);
-        tr.lift.position.y = lerp(0.18, 0.78, s); tr.boomPivot.rotation.x = lerp(-0.2, -0.55, s);
+        if (j.t >= gr.straps.length * 0.35 + 0.3) { j.phase = 'lift'; j.t = 0; }
+      } else if (j.phase === 'lift') {
+        j.t += dt; const k = Math.min(1, j.t / 1.3), s = smooth_(k);
+        gr.lift.position.y = lerp(0.18, 0.78, s); gr.boomPivot.rotation.x = lerp(-0.18, -0.5, s);
         placeTowed(j, c, s);
-        if (k >= 1) { j.phase = 'depart'; j.t = 0; j.from = { x: tr.g.position.x, z: tr.g.position.z }; }
-      } else {                                    /* drive off with the car hanging behind */
-        const k = Math.min(1, j.t / 4.2), s = k * k;
-        tr.g.position.set(lerp(j.from.x, j.exitX, s), 0, lerp(j.from.z, j.exitZ, s)); tr.g.rotation.y = j.yaw; spin(14 * k);
+        if (k >= 1) { j.phase = 'depart'; j.t = 0; }
+      } else if (j.phase === 'depart') {
         placeTowed(j, c, 1);
-        if (k >= 1) { scene.remove(tr.g); c.beingTowed = false; removeCar(c); towedCount++; towJobs.splice(i, 1); }
+        /* once it has driven off out of sight (or after a long wait in traffic), the job is over */
+        if (Math.hypot(tr.x - P.x, tr.z - P.z) > 90 || j.t > 25) endTow(i, j, true);
       }
     }
   }
   /* the car hangs from the lift by its front wheels: nose up, rear wheels on the road */
   function placeTowed(j, c, s) {
-    const tr = j.truck, g = tr.g, y = g.rotation.y, fx = Math.sin(y), fz = Math.cos(y);
-    const hx = g.position.x + fx * (TRUCK_REAR - 1.65), hz = g.position.z + fz * (TRUCK_REAR - 1.65);
-    const pitch = Math.atan2((tr.lift.position.y - 0.18) * s + 0.02, j.half * 2 - 0.6);
+    const tr = j.truck, gr = j.gear, y = tr.yaw, fx = Math.sin(y), fz = Math.cos(y);
+    const hx = tr.x + fx * (TRUCK_REAR - 1.65), hz = tr.z + fz * (TRUCK_REAR - 1.65);
+    const pitch = Math.atan2((gr.lift.position.y - 0.18) * s + 0.02, j.half * 2 - 0.6);
     c.x = hx - fx * (j.half - 0.3); c.z = hz - fz * (j.half - 0.3); c.yaw = y; c.vx = c.vz = 0;
     c.mesh.rotation.order = 'YXZ'; c.mesh.rotation.set(-pitch, y, 0);
     c.mesh.position.set(c.x, Math.sin(pitch) * (j.half - 0.3), c.z);

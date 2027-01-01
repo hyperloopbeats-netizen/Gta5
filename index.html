@@ -767,27 +767,30 @@ body.lucia-bar-on #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-
 body.ghost-mode #lucia-bar,body.ghost-wake #lucia-bar{display:none!important}
 
 
-/* Lucia's buttons docked in the bottom HUD, left of the pad's top row: small icons, no colour when off, colour when on (modules/lucia-dock.js) */
-body.lucia-docked #lucia-bar.docked{padding:0;gap:2px;align-items:stretch;border-radius:0;box-sizing:border-box;z-index:31;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-body.lucia-docked #lucia-bar.docked .lb-btn{width:var(--lb-s,34px);height:var(--lb-s,34px)!important;min-width:0;padding:0;border-radius:3px;background:none;border:1px solid rgba(255,255,255,.3);color:rgba(214,222,236,.72);box-shadow:none}
-body.lucia-docked #lucia-bar.docked .lb-btn svg{width:86%;height:86%;stroke-width:3}
-body.lucia-docked #lucia-bar.docked .lb-btn span,body.lucia-docked #lucia-bar.docked .lb-btn::after{display:none}
-body.lucia-docked #lucia-bar.docked .lb-btn.on{transform:scale(1.06);box-shadow:0 0 12px currentColor}
-body.lucia-docked #lucia-bar.docked .lb-hold.on{background:#ffd166;border-color:#ffe3a1;color:#2a1d00;box-shadow:0 0 14px rgba(255,209,102,.7)}
-body.lucia-docked #lucia-bar.docked .lb-follow.on{background:#3fe0c5;border-color:#a6f5e7;color:#00261f;box-shadow:0 0 14px rgba(63,224,197,.7)}
-body.lucia-docked #lucia-bar.docked .lb-rush.on{background:#ff5d78;border-color:#ffb3c0;color:#fff;box-shadow:0 0 14px rgba(255,93,120,.7)}
-body.lucia-docked #app.istouch #deck #bars{max-width:76px!important}
-body.lucia-bar-on.lucia-docked #app.istouch #promptCard{bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--pad-h) + 20px)}
-body.lucia-bar-on.lucia-docked #app.istouch #drive{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 12px)}
-body.lucia-bar-on.lucia-docked #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 46px)}
+/* Lucia's buttons inside the bottom HUD, in the thumbstick's column, right above it (modules/lucia-dock.js):
+   small icons, an outline when off, filled with colour when on */
+body.lucia-in-deck #lucia-bar{display:none!important}
+#app.istouch #deck #luciaStick{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;pointer-events:none}
+#app.istouch #deck #luciaRow{display:flex;gap:4px;height:14px;visibility:hidden;pointer-events:none}
+#app.istouch #deck #luciaRow.show{visibility:visible}
+#app.istouch #deck #luciaRow.show .lb-btn{pointer-events:auto}
+#app.istouch #deck #luciaRow .lb-btn{position:relative;appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:14px;height:14px;min-width:0;padding:0;margin:0;border-radius:4px;background:none;border:1px solid rgba(255,255,255,.34);color:rgba(214,222,236,.78);box-shadow:none;transform:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#app.istouch #deck #luciaRow .lb-btn svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#app.istouch #deck #luciaRow .lb-btn span,#app.istouch #deck #luciaRow .lb-btn::after{display:none}
+#app.istouch #deck #luciaRow .lb-btn::before{content:'';position:absolute;inset:-5px -2px -2px -2px}
+#app.istouch #deck #luciaRow .lb-hold.on{background:#ffd166;border-color:#ffe3a1;color:#2a1d00}
+#app.istouch #deck #luciaRow .lb-follow.on{background:#3fe0c5;border-color:#a6f5e7;color:#00261f}
+#app.istouch #deck #luciaRow .lb-rush.on{background:#ff5d78;border-color:#ffb3c0;color:#fff}
+/* nothing above the HUD needs to move out of the way any more */
+body.lucia-bar-on.lucia-in-deck #app.istouch #promptCard{bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--pad-h) + 20px)}
+body.lucia-bar-on.lucia-in-deck #app.istouch #drive{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 12px)}
+body.lucia-bar-on.lucia-in-deck #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 46px)}
+@media (orientation:landscape){
+  body.lucia-bar-on.lucia-in-deck #app.istouch #drive{bottom:max(6px,env(safe-area-inset-bottom))}
+  body.lucia-bar-on.lucia-in-deck #app.istouch #hudInfo{bottom:calc(max(6px,env(safe-area-inset-bottom)) + var(--pad-h) + 10px)}
+}
 /* the quick gun buttons at the top are gone (modules/hud-tidy.js); the guns are still on the GUN button and the weapon wheel */
 #la-quick{display:none!important}
-/* the docked Lucia icons are small, so each keeps a larger invisible touch area around it */
-body.lucia-docked #lucia-bar.docked .lb-btn::before{content:'';position:absolute;inset:-9px -1px}
-/* on touch screens, when the pad is not there to dock next to, Lucia's buttons are small icons too */
-#app.istouch #lucia-bar:not(.docked) .lb-btn,body:not(.lucia-docked) #app.istouch #lucia-bar .lb-btn{min-width:0;width:14px;height:14px;padding:0;border-radius:4px}
-body:not(.lucia-docked) #app.istouch #lucia-bar .lb-btn span{display:none}
-body:not(.lucia-docked) #app.istouch #lucia-bar .lb-btn svg{width:80%;height:80%}
 
 /* solid dark bands behind the top and bottom HUD on touch screens, sized by modules/hud-tidy.js */
 .hudBand{position:absolute;left:0;right:0;height:0;pointer-events:none;z-index:0;display:none}
@@ -823,8 +826,10 @@ body.hud-bands #app.istouch #deck{background:none!important;border-top:0!importa
 #holo{position:fixed;inset:0;z-index:28;pointer-events:none;font-family:'Barlow Condensed',sans-serif}
 #holo .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(80,255,230,.045) 0 1px,transparent 1px 4px),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,40,50,.45) 100%);mix-blend-mode:screen}
 #holo .frame{position:absolute;inset:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));border:1px solid rgba(111,240,224,.25);border-radius:22px;box-shadow:inset 0 0 40px rgba(63,224,197,.12)}
-#holo .chips{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 44px);display:flex;gap:3px;pointer-events:auto}
-#holo .holoChip{font:800 8px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;padding:4px 5px;border-radius:5px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:rgba(120,255,240,.06);color:rgba(230,255,250,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#holo .chips{position:absolute;left:50%;transform:translateX(-50%);top:120px;display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:calc(100vw - 24px);pointer-events:auto}
+#holo .holoChip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:34px;height:26px;padding:2px 0;border-radius:6px;font:800 6.5px/1 'Barlow Condensed',sans-serif;letter-spacing:.05em;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:rgba(120,255,240,.06);color:rgba(230,255,250,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#holo .holoChip svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#holo .holoChip span{pointer-events:none}
 #holo .holoChip.on{background:color-mix(in srgb,var(--c) 30%,transparent);color:#fff;box-shadow:0 0 8px color-mix(in srgb,var(--c) 60%,transparent)}
 #holo .holoMark{position:absolute;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--c);text-shadow:0 0 6px var(--c);white-space:nowrap}
 #holo .holoMark i{width:16px;height:16px;border:1.5px solid var(--c);border-radius:3px;transform:rotate(45deg);box-shadow:0 0 8px var(--c);order:3;margin-top:3px}
@@ -832,8 +837,20 @@ body.hud-bands #app.istouch #deck{background:none!important;border-top:0!importa
 #holo .holoMark small{font:700 8px/1 'Barlow Condensed',sans-serif;opacity:.85}
 #holo .holoMark.warn b{animation:holoWarn .5s steps(2) infinite}
 @keyframes holoWarn{50%{background:rgba(255,40,70,.6);color:#fff}}
-#holo .readout{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 64px);font:700 9px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:rgba(160,255,240,.8)}
+#holo .readout{position:absolute;left:50%;transform:translateX(-50%);top:150px;font:700 9px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:rgba(160,255,240,.8)}
 #holo .readout.warn{color:#ff8a9c}
+/* boxing: while a fist fight is on, the top row of the touch action buttons turns into the three punches */
+#pad .gb-pjab,#pad .gb-phook,#pad .gb-pupper{display:none!important}
+body.boxing #app.istouch #pad button.gb-jump,body.boxing #app.istouch #pad button.gb-alt,body.boxing #app.istouch #pad button.gb-reload,body.boxing #app.istouch #pad button.gb-focus{display:none!important}
+body.boxing #app.istouch #pad button.gb-pjab,body.boxing #app.istouch #pad button.gb-phook,body.boxing #app.istouch #pad button.gb-pupper{display:flex!important;grid-row:1!important}
+body.boxing #app.istouch #pad button.gb-pjab{grid-column:1 / 6!important}
+body.boxing #app.istouch #pad button.gb-phook{grid-column:6 / 11!important}
+body.boxing #app.istouch #pad button.gb-pupper{grid-column:11 / 16!important}
+body.boxing #app.istouch #pad button.gb-gun{grid-column:16 / 21!important}
+#boxKeys{position:fixed;left:50%;top:60px;transform:translateX(-50%);display:none;gap:6px;align-items:center;padding:4px 10px;border-radius:8px;background:rgba(10,12,18,.72);color:#eef2f8;font:600 11px/1.2 var(--fl,system-ui);pointer-events:none;z-index:30;white-space:nowrap}
+#boxKeys.show{display:flex}
+#boxKeys b{display:inline-block;min-width:16px;padding:1px 4px;border-radius:4px;background:#eef2f8;color:#111;text-align:center}
+#boxKeys i{opacity:.7;font-style:normal;margin-left:6px}
 /* =================================================================
    POLICE TRACK & FIND RADAR, ANIME-COMIC BLAST FX & 400 HP READOUT
    ================================================================= */
@@ -6048,7 +6065,7 @@ const PAVE_FRAG = (slabs, puddle) => `{
 const WET_AFTER = 'roughnessFactor = mix(roughnessFactor, .04, wet_); metalnessFactor = mix(metalnessFactor, .78, wet_);';
 const roadify = m => worldShader(m, 'road', PAVE_FRAG(false, true), WET_AFTER);
 const walkify = m => worldShader(m, 'walk', PAVE_FRAG(true, true), WET_AFTER);
-await loadStep(0, 56, 'Building the city');
+await loadStep(0, 57, 'Building the city');
 const T = window.THREE;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -7725,7 +7742,7 @@ tick = rawDt => {
   updateRain(rawDt);
 };
 
-await loadStep(1, 56, 'Reflections and vehicles');
+await loadStep(1, 57, 'Reflections and vehicles');
 /* ================================================================================
    ENGINE 2: reflections, sparks, vehicle damage, motorcycle + helicopter
    ================================================================================ */
@@ -8238,7 +8255,7 @@ tick = raw => {
 };
 for (const c of cars) prepare(c);
 stock();
-await loadStep(2, 56, 'Sky, facades and weapons');
+await loadStep(2, 57, 'Sky, facades and weapons');
 /* ================================================================================
    ENGINE 3: sky, facades, car detail, weather audio, movement, guns, stores, partner
    ================================================================================ */
@@ -8894,7 +8911,7 @@ tick = raw => {
 const _frameAmb = updateRain;
 updateRain = dt => { _frameAmb(dt); Amb.update(dt); };
 updateSkyDome(0);
-await loadStep(3, 56, 'Controls');
+await loadStep(3, 57, 'Controls');
 /* ================================================================================
    ENGINE 4: black glass HUD and touch controls
    ================================================================================ */
@@ -9077,7 +9094,7 @@ if (TOUCH) {
   const _show = show;
   show = id => { if (id) { release.forEach(f => f()); firing = false; keys.Space = keys.KeyC = false; more.classList.remove('open'); moreBtn.classList.remove('on'); } _show(id); };
 }
-await loadStep(4, 56, 'Crews and venues');
+await loadStep(4, 57, 'Crews and venues');
 /* ================================================================================
    ENGINE 5: ballistics and glass, armed citizens, gangs and crews, big venues
    ================================================================================ */
@@ -9714,7 +9731,7 @@ tick = raw => {
   if (!INNER.on && Math.abs(P.x) > EDGE && !inAirport(P.x, P.z, 2)) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 44); }
   for (const p of peds) { p.mesh.visible = Math.abs(p.x - P.x) < 120 && Math.abs(p.z - P.z) < 120; if (p.swing > 0) { p.swing -= raw; p.mesh.arms[1].rotation.x = -1.6; } }
 };
-await loadStep(5, 56, 'The map');
+await loadStep(5, 57, 'The map');
 
 /* =================================================================
    ENGINE 6: map kernel (1 pixel = 1 metre) and working venue crews
@@ -9978,10 +9995,10 @@ panic = (x, z, r) => {
 };
 const _tick6 = tick;
 tick = dt => { _tick6(dt); if (state === 'play') updateCrews(dt); };
-await loadStep(6, 56, 'Pictures');
+await loadStep(6, 57, 'Pictures');
 /* the pictures are in assets/art.js, loaded by the page before this script */
 const ART = window.SALTLINE_ART || {};
-await loadStep(7, 56, 'Streets');
+await loadStep(7, 57, 'Streets');
 
 /* =================================================================
    ENGINE 7: one unified world from the supplied art, denser streets,
@@ -10298,7 +10315,7 @@ tick = dt => {
   for (let i = 0; i < shopSigns.length; i++) shopSigns[i].position.y = 8.4 + Math.sin(performance.now() / 600 + i) * .25;
 };
 daemon('load', 0, watchLoad);
-await loadStep(8, 56, 'Light and the beach');
+await loadStep(8, 57, 'Light and the beach');
 
 /* =================================================================
    ENGINE 8: richer light, walk-in places, daily life, the beach,
@@ -10685,7 +10702,7 @@ function clearLens() {
 const nightFill = new T.PointLight(0xc8d4ff, 0, 11, 1.4); scene.add(nightFill);
 const _tick8 = tick;
 tick = dt => { _tick8(dt); if (state !== 'play' && state !== 'down' && state !== 'title') return; nightFill.intensity = darkness() * 7; nightFill.position.set((P.x + camera.position.x) / 2, P.y + 3.4, (P.z + camera.position.z) / 2); clearLens(); updateContact(); updateUnits(); updateLife(dt); updateBeach(dt); };
-await loadStep(9, 56, 'Towers, crowds and music');
+await loadStep(9, 57, 'Towers, crowds and music');
 /* =================================================================
    ENGINE 9: towers, casino, outlets, posters, night spots, crowd,
    your own music, easing camera, finishing pass, frame budget
@@ -11365,7 +11382,7 @@ tick = raw => {
 };
 chip.hidden = true;
 for (const u of units) if (u.lid) fold(u.lid, 0);
-await loadStep(10, 56, 'Your home and the hills');
+await loadStep(10, 57, 'Your home and the hills');
 /* =================================================================
    ENGINE 10: your home, the hills, the west side, the long beach
    and waterpark, the Skyline train, flowing traffic, more of everyone
@@ -12155,7 +12172,7 @@ tick = raw => {
   winM.emissiveIntensity = darkness() * .9;
   if ((waveT -= raw) <= 0) { waveT = .1; }
 };
-await loadStep(11, 56, 'Indoors and radio');
+await loadStep(11, 57, 'Indoors and radio');
 /* =================================================================
    ENGINE 11: dry indoors, radio, solid people, street fights,
    a working casino, busy shops, shoppers, a bigger fleet, cyclists,
@@ -12894,7 +12911,7 @@ const dialog = (() => {
 const confirmBox = (title, text, yes, no = 'Cancel', style = 'main') => dialog.ask(title, text, [[no, false], [yes, true, style]]).then(v => v === true);
 /* a button on the Settings tab of the pause screen: label() is shown, fn() runs on click, then the game saves */
 const settingBtn = (label, fn) => { const b = menuBtn(label, fn); parked.appendChild(b); return b; };
-await loadStep(12, 56, 'Traffic');
+await loadStep(12, 57, 'Traffic');
 /* =================================================================
    ENGINE 12: solid traffic, carjacking, tills, five guns with blood
    and recoil, recorded-feel sound, two-floor buildings, a private
@@ -13619,7 +13636,7 @@ function feminine(m) {
 if (save.partner && !PARTNERS[save.partner]) save.partner = 'lucia';
 if (mate) feminine(mate.mesh);
 const hooks12 = ({ SFX, doors, flights, tills, goInside, goOut, rob, scare, inner12: () => inner, floor12: () => floor12, ctxNow: () => ctxNow, overlap, BLD, WEAPONS, save: () => save, enterCar: c => enterCar(c), jacked, lockDoor, P, peds, weaponSet: i => { P.weapon = i; }, shoot: () => fireGun() });
-await loadStep(13, 56, 'Residents and gardens');
+await loadStep(13, 57, 'Residents and gardens');
 
 /* ================= ENGINE 13: falls, residents, gardens, casino tables, fixtures, hunger ================= */
 
@@ -14094,7 +14111,7 @@ tick = dt => {
   updateRags(dt); updateParked(); updateCitizens(dt); updateOccupants(); updateCasino13(dt); updateStalls(); updateHunger(dt); updateLod(dt);
 };
 const hooks13 = ({ rags, citizens, parkedCars, stalls, casino13, occupants, feed: feed13, fixtureAt, hurtMe: n => hurt(n), killPed: (p, b) => killPed(p, b), stateNow: () => state, match13: () => match });
-await loadStep(14, 56, 'Homes, lots and garages');
+await loadStep(14, 57, 'Homes, lots and garages');
 
 /* =================================================================
    ENGINE 14: the residence grounds, movable belongings, the dog,
@@ -15143,7 +15160,7 @@ tick = dt => {
 };
 syncHome();
 const hooks14 = ({ lots, lotSlots, bays, job14: () => job14, nodes14, edges14, todo14, buildEdges, preload14, NAV, onLot, ST14, L14, POOL, dog14, editAct, placedG: () => placedG, ripples, puddleAt, cyclists14: () => cyclists, takeBike, freshCar, enterCar: c => enterCar(c), exitCar: () => exitCar(true), setWanted, setSave: () => save, inCrowd: () => crowd });
-await loadStep(15, 56, 'Birds and street life');
+await loadStep(15, 57, 'Birds and street life');
 /* =================================================================
    ENGINE 15: one car model everywhere, puddles that dry out, people
    who run from a drawn gun, birds, street planting, pay phones, and
@@ -15549,6 +15566,9 @@ window.__homeFreeLook15 = {
   set: v => setFreeLook15(v),
   zoomBy: delta => { freeDist15 = clamp(freeDist15 + delta, 1.35, 13.0); return freeDist15; },
   get dist() { return freeDist15; },
+  get yaw() { return freeYaw15; },
+  get cam() { return [camera.position.x, camera.position.y, camera.position.z]; },
+  get stick() { return stick; },
 };
 
 /* Free Look drag-to-orbit, two-finger pinch-to-zoom, and desktop wheel zoom */
@@ -15604,6 +15624,22 @@ if (typeof canvas !== 'undefined' && canvas) {
   };
   addEventListener('pointerup', endFreePtr15, true);
   addEventListener('pointercancel', endFreePtr15, true);
+
+  /* a touch fallback, used only while no pointer drag is running, so a drag is never counted twice */
+  let tDrag15 = null;
+  const skipT15 = e => e.target && e.target.closest && e.target.closest('button, input, #home15, #pad, #stick, #lucia-bar, #luciaStick, #ask, #pause');
+  document.addEventListener('touchstart', e => {
+    if (!freeLook15 || !(me15 && me15.phase !== 'exit') || skipT15(e) || freePointers15.size) return;
+    const t = e.touches[0]; if (t) tDrag15 = { x: t.clientX, y: t.clientY, n: e.touches.length, pinch: e.touches.length > 1 ? Math.hypot(e.touches[1].clientX - t.clientX, e.touches[1].clientY - t.clientY) : 0 };
+  }, { passive: true, capture: true });
+  document.addEventListener('touchmove', e => {
+    if (!freeLook15 || !tDrag15 || freePointers15.size) return;
+    const t = e.touches[0]; if (!t) return;
+    if (e.touches.length > 1) { const nd = Math.hypot(e.touches[1].clientX - t.clientX, e.touches[1].clientY - t.clientY); if (tDrag15.pinch > 4) freeDist15 = clamp(freeDist15 + (tDrag15.pinch - nd) * 0.022, 1.35, 13.0); tDrag15.pinch = nd; return; }
+    freeYaw15 -= (t.clientX - tDrag15.x) * 0.0085; freePitch15 = clamp(freePitch15 + (t.clientY - tDrag15.y) * 0.0068, -0.22, 1.18);
+    tDrag15.x = t.clientX; tDrag15.y = t.clientY;
+  }, { passive: true, capture: true });
+  document.addEventListener('touchend', e => { if (!e.touches.length) tDrag15 = null; }, { passive: true, capture: true });
 
   canvas.addEventListener('wheel', e => {
     if (!freeLook15 || !(me15 && me15.phase !== 'exit')) return;
@@ -16582,7 +16618,8 @@ const _updatePlayer15 = updatePlayer;
 updatePlayer = dt => {
   /* while inside a home station enter/active/exit sequence, choreography owns player transform */
   if (me15 && state === 'play' && !P.car && !P.ride && !INNER.on) {
-    if (me15.phase !== 'exit' && (me15.phase === 'active' || me15.pt > .35) && Math.hypot(stick.x, stick.y) > .42) {
+    /* in Free Look the thumbstick turns the camera instead of getting you up */
+    if (me15.phase !== 'exit' && (me15.phase === 'active' || me15.pt > .35) && Math.hypot(stick.x, stick.y) > .42 && !freeLook15) {
       release15();
     }
     P.vx = P.vz = P.vy = 0;
@@ -17117,6 +17154,7 @@ updateCamera = dt => {
     const kbTurn = (keys.ArrowRight ? -1 : 0) + (keys.ArrowLeft ? 1 : 0);
     const kbTilt = (keys.ArrowUp ? 1 : 0) + (keys.ArrowDown ? -1 : 0);
     if (kbTurn) freeYaw15 += kbTurn * dt * 1.75;
+    if (Math.abs(stick.x) > .08 || Math.abs(stick.y) > .08) { freeYaw15 -= stick.x * dt * 2.1; freePitch15 = clamp(freePitch15 + stick.y * dt * 1.3, -0.22, 1.18); }
     if (kbTilt) freePitch15 = clamp(freePitch15 + kbTilt * dt * 1.15, -0.22, 1.18);
     const maxR = inHouseAt(p) ? 6.8 : 13.0;
     freeDist15 = clamp(freeDist15, 1.35, maxR);
@@ -18446,7 +18484,7 @@ const ACT_ONE_JOBS = MISSIONS.length;
     } else speedSig = '';
   };
 }
-await loadStep(16, 56, 'Upgrading Saltline');
+await loadStep(16, 57, 'Upgrading Saltline');
 /* ================================================================================
    WORLD UPGRADE:
    - Expanded parking lots around malls & painted empty parking lines in open areas
@@ -20105,7 +20143,7 @@ await loadStep(16, 56, 'Upgrading Saltline');
     playerPos: [P.x, P.y, P.z],
   });
 }
-await loadStep(17, 56, 'Ghost afterlife and hospital wake-up');
+await loadStep(17, 57, 'Ghost afterlife and hospital wake-up');
 /* =================================================================
    GHOST AFTERLIFE & CALDER GENERAL HOSPITAL RECOVERY
    After dying: player separates into a light-blue see-through ghost
@@ -21117,7 +21155,7 @@ await loadStep(17, 56, 'Ghost afterlife and hospital wake-up');
     skipWakeUp: () => { if (ghostPhase === 'wakeup') finishHospitalWakeUp(); },
   };
 }
-await loadStep(18, 56, 'Holiday lights and decor');
+await loadStep(18, 57, 'Holiday lights and decor');
 /* =================================================================
    HOLIDAY MODULE: indoor decorated Christmas tree (NO electric lights
    inside — lights exist strictly outside!), outdoor house/street/
@@ -22812,7 +22850,7 @@ await loadStep(18, 56, 'Holiday lights and decor');
     setMode: m => { if (H_MODES.includes(m)) { hCfg.mode = m; persist(); syncPanelUI(); } },
   };
 })();
-await loadStep(19, 56, 'Pool and ocean swimming');
+await loadStep(19, 57, 'Pool and ocean swimming');
 /* Improved swimming animations for Player, Lucia, Biscuit (dog14), and adopted pet
    in the home pool (POOL), waterpark pools (WP.pools), and the South Beach sea. */
 (() => {
@@ -23142,7 +23180,7 @@ await loadStep(19, 56, 'Pool and ocean swimming');
     petState,
   };
 })();
-await loadStep(20, 56, 'Gas stations and traffic');
+await loadStep(20, 57, 'Gas stations and traffic');
 /* Five full-service gas stations placed in verified open areas around Saltline City,
    complete with flush connecting asphalt roads, illuminated canopies, convenience marts,
    price pylons, interactive refuel/repair, and AI traffic visiting in and out. */
@@ -23773,7 +23811,7 @@ await loadStep(20, 56, 'Gas stations and traffic');
     roads: stationRoads,
   };
 })();
-await loadStep(21, 56, 'Beach holiday decor and fireworks');
+await loadStep(21, 57, 'Beach holiday decor and fireworks');
 /* Beach Christmas decorations (glowing trees, presents, pier festoon arches, candy-cane ramp posts,
    sandman, reindeer) plus huge 15-second aerial fireworks every night at 10pm (clock >= 1320). */
 (() => {
@@ -24527,7 +24565,7 @@ await loadStep(21, 56, 'Beach holiday decor and fireworks');
     mailboxesHit: mailboxes.filter(m => m.hit).length,
   });
 })();
-await loadStep(22, 56, 'Upgrading optics and weapons');
+await loadStep(22, 57, 'Upgrading optics and weapons');
 /* ================================================================================
    SCOPES, OPTICS, AIMING & FIRING UPGRADE:
    - Upgraded precision optics for scoped rifles (adjustable zoom via Q / mouse
@@ -24879,7 +24917,7 @@ await loadStep(22, 56, 'Upgrading optics and weapons');
     vapors: vaporTrails.length,
   });
 }
-await loadStep(23, 56, 'Adding biker ragdoll physics');
+await loadStep(23, 57, 'Adding biker ragdoll physics');
 /* ================================================================================
    BIKER & BIKE RAGDOLL PHYSICS:
    When a cyclist or motorcycle/bicycle rider is struck by a car, bullet, blast,
@@ -25334,7 +25372,7 @@ await loadStep(23, 56, 'Adding biker ragdoll physics');
     respawning: respawnQueue.length,
   });
 }
-await loadStep(24, 56, 'Adding bird hunting effects');
+await loadStep(24, 57, 'Adding bird hunting effects');
 /* ================================================================================
    SHOOTABLE BIRDS WITH 3 KILL ANIMATIONS, FEATHERS & FLYING PARTS:
    Lets players shoot pigeons, gulls, cardinals (birds15), and high sky gulls
@@ -25681,7 +25719,7 @@ await loadStep(24, 56, 'Adding bird hunting effects');
     spirals: spirals.length,
   });
 }
-await loadStep(25, 56, 'Adding map teleport and drop animations');
+await loadStep(25, 57, 'Adding map teleport and drop animations');
 /* =================================================================
    MAP TELEPORT, 3-FT DROP & 5 STUMBLE ANIMATIONS
    Tapping any location on the map (#bigmap) or location list moves
@@ -26059,7 +26097,7 @@ await loadStep(25, 56, 'Adding map teleport and drop animations');
     names: STUMBLE_NAMES,
   };
 })();
-await loadStep(26, 56, 'Upgrading home TV, bath, and lighting');
+await loadStep(26, 57, 'Upgrading home TV, bath, and lighting');
 /* =================================================================
    HOME EXPERIENCE UPGRADE
    - Live animated TV screen CanvasTexture (5 channels!) attached to
@@ -26552,7 +26590,7 @@ await loadStep(26, 56, 'Upgrading home TV, bath, and lighting');
     get bedBlend() { return bedBlend; },
   };
 })();
-await loadStep(27, 56, 'Adding Lucia touch and ragdoll physics');
+await loadStep(27, 57, 'Adding Lucia touch and ragdoll physics');
 /* =================================================================
    LUCIA SOLID TOUCH / BUMP & 3D RAGDOLL PHYSICS
    - Solid player-to-Lucia collision so you can walk into, touch, and
@@ -26955,7 +26993,7 @@ await loadStep(27, 56, 'Adding Lucia touch and ragdoll physics');
     get lastPos() { return { x: lastMateX, z: lastMateZ }; },
   };
 })();
-await loadStep(28, 56, 'Upgrading vehicle entry, traffic flow, and crowds');
+await loadStep(28, 57, 'Upgrading vehicle entry, traffic flow, and crowds');
 /* ============================================================================
    ENTRY CINEMATICS, COLLISION-AVOIDANCE TRAFFIC, 30s TOWING & PED REACTIONS
    1. Lucia always sits inside the cabin passenger seat next to the driver,
@@ -27498,67 +27536,39 @@ await loadStep(28, 56, 'Upgrading vehicle entry, traffic flow, and crowds');
   /* ---------- 3. 30-SECOND ABANDONED STREET-BLOCKING TOW SYSTEM ---------- */
   const towJobs = [];
 
-  /* A detailed tow truck: cab with hood, grille, bumper, lights, mirrors and an exhaust stack; a bed with
-     tool boxes and a winch; a hydraulic wheel-lift at the back that lowers, grips the front wheels of the
-     car, straps them down and lifts the front before driving off with the car hanging behind. */
-  const TRUCK_L = 7.4, TRUCK_REAR = -3.7;
-  function buildTowMesh() {
-    const g = new T.Group();
-    const yellowM = mat(0xeab308, { roughness: 0.42, metalness: 0.25 }), darkM = cm(0x1f2937), blackM = cm(0x111317);
+  /* The tow truck is a real vehicle built like every other car (same rounded body), so it drives on the
+     road with the traffic, collides like a car and never passes through cars or buildings. On top of the
+     body it carries the towing gear: a light bar, a boom with hydraulics, a winch, tool boxes and a
+     wheel-lift at the back that lowers, grips the car's front wheels, straps them down and lifts the nose. */
+  if (typeof TYPES !== 'undefined' && !TYPES.towtruck) TYPES.towtruck = Object.assign({}, TYPES.truck, { name: 'Tow truck', w: 2.4, l: 6.4, h: .95, cab: [2.2, .85, 1.8, 1.5], max: 24, acc: 10, grip: 6.5, hp: 260 });
+  const TL = 6.4, TRUCK_REAR = -TL / 2;
+  function dressTowTruck(c) {
+    const g = c.mesh, yellowM = mat(0xeab308, { roughness: 0.42, metalness: 0.25 }), darkM = cm(0x1f2937), blackM = cm(0x111317);
     const steelM = mat(0x64748b, { metalness: 0.65, roughness: 0.3 }), chromeM_ = mat(0xd9dee5, { metalness: 0.9, roughness: 0.15 });
-    const glassT = mat(0x93c5fd, { roughness: 0.1, metalness: 0.5, transparent: true, opacity: 0.6 });
-    const amberM = new T.MeshBasicMaterial({ color: 0xffa500 }), amberM2 = new T.MeshBasicMaterial({ color: 0xffa500 });
-    const headM = new T.MeshBasicMaterial({ color: 0xfff3c4 }), tailM = new T.MeshBasicMaterial({ color: 0xff2a2a }), strapM = cm(0xf97316), stripeM = cm(0x111827);
-    /* chassis, frame rails and fenders */
-    box(2.1, 0.35, TRUCK_L, darkM, 0, 0.62, 0, g);
-    for (const x of [-0.7, 0.7]) box(0.18, 0.28, TRUCK_L - 0.4, blackM, x, 0.42, 0, g);
-    for (const x of [-1.16, 1.16]) { box(0.14, 0.5, 1.5, yellowM, x, 1.0, 2.2, g); box(0.14, 0.42, 2.4, darkM, x, 0.98, -2.1, g); }
-    /* cab: body, hood, grille, bumper, lights, windows, mirrors, steps, exhaust */
-    box(2.2, 1.45, 1.9, yellowM, 0, 1.62, 1.35, g);
-    box(2.2, 0.75, 1.5, yellowM, 0, 1.28, 2.95, g);
-    box(1.5, 0.55, 0.08, chromeM_, 0, 1.2, 3.72, g);
-    for (let k = 0; k < 5; k++) box(1.4, 0.04, 0.1, blackM, 0, 1.0 + k * 0.1, 3.75, g);
-    box(2.3, 0.3, 0.3, chromeM_, 0, 0.72, 3.8, g);
-    for (const x of [-0.78, 0.78]) { box(0.36, 0.2, 0.06, headM, x, 1.32, 3.72, g); box(0.2, 0.12, 0.06, amberM2, x * 1.28, 1.32, 3.72, g); }
-    box(1.9, 0.7, 0.08, glassT, 0, 1.95, 2.32, g);
-    for (const x of [-1.11, 1.11]) { box(0.06, 0.6, 1.3, glassT, x, 1.95, 1.35, g); box(0.08, 0.3, 0.2, blackM, x * 1.16, 2.0, 2.2, g); box(0.5, 0.08, 0.34, steelM, x * 1.04, 0.5, 1.2, g); }
-    const stack = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 1.5, 8), chromeM_); stack.position.set(0.95, 2.45, 0.32); g.add(stack);
-    box(2.2, 0.08, 1.9, darkM, 0, 2.36, 1.35, g);
-    /* roof light bar with two beacons */
-    box(1.6, 0.14, 0.3, blackM, 0, 2.48, 1.5, g);
-    const beacon = new T.Mesh(new T.BoxGeometry(0.42, 0.22, 0.3), amberM); beacon.position.set(-0.55, 2.62, 1.5); g.add(beacon);
-    const beacon2 = new T.Mesh(new T.BoxGeometry(0.42, 0.22, 0.3), amberM2); beacon2.position.set(0.55, 2.62, 1.5); g.add(beacon2);
-    /* bed: deck, tool boxes, winch drum, boom, hydraulics and cable */
-    box(2.2, 0.16, 3.6, steelM, 0, 0.9, -1.55, g);
-    for (const x of [-0.95, 0.95]) { box(0.32, 0.55, 1.6, yellowM, x, 1.25, -0.9, g); box(0.34, 0.05, 1.62, chromeM_, x, 1.54, -0.9, g); }
-    const drum = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 1.1, 14).rotateZ(Math.PI / 2), darkM); drum.position.set(0, 1.25, -0.4); g.add(drum);
-    const boomPivot = new T.Group(); boomPivot.position.set(0, 1.2, -1.0); g.add(boomPivot);
-    const boom = box(0.3, 0.3, 3.1, steelM, 0, 0, -1.5, boomPivot); void boom;
-    boomPivot.rotation.x = -0.5;
-    for (const x of [-0.42, 0.42]) { const h = box(0.12, 0.12, 1.6, chromeM_, x, 1.2, -1.9, g); h.rotation.x = 0.35; }
-    box(0.04, 1.4, 0.04, blackM, 0, 1.55, -3.25, g);
-    /* rear: light bar, tail lights, mud flaps */
-    for (const x of [-0.85, 0.85]) { box(0.28, 0.2, 0.06, tailM, x, 0.95, TRUCK_REAR - 0.02, g); box(0.5, 0.5, 0.05, blackM, x, 0.42, TRUCK_REAR + 0.5, g); }
-    box(2.1, 0.08, 0.06, stripeM, 0, 0.78, TRUCK_REAR - 0.02, g);
-    /* the wheel-lift: an arm that lowers, a cross bar and two wheel cradles with straps */
+    const amberM = new T.MeshBasicMaterial({ color: 0xffa500 }), amberM2 = new T.MeshBasicMaterial({ color: 0xffa500 }), strapM = cm(0xf97316);
+    const top = 0.42 + TYPES.towtruck.h;
+    /* light bar with two beacons on the cab roof */
+    box(1.5, 0.12, 0.3, blackM, 0, top + 0.95, 1.5, g);
+    const beacon = new T.Mesh(new T.BoxGeometry(0.42, 0.2, 0.28), amberM); beacon.position.set(-0.5, top + 1.08, 1.5); g.add(beacon);
+    const beacon2 = new T.Mesh(new T.BoxGeometry(0.42, 0.2, 0.28), amberM2); beacon2.position.set(0.5, top + 1.08, 1.5); g.add(beacon2);
+    /* bed gear: tool boxes, winch drum, boom and hydraulics */
+    for (const x of [-0.92, 0.92]) { box(0.34, 0.5, 1.5, yellowM, x, top + 0.25, -0.8, g); box(0.36, 0.05, 1.52, chromeM_, x, top + 0.52, -0.8, g); }
+    const drum = new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 1.0, 14).rotateZ(Math.PI / 2), darkM); drum.position.set(0, top + 0.28, -0.35); g.add(drum);
+    const boomPivot = new T.Group(); boomPivot.position.set(0, top + 0.3, -0.9); g.add(boomPivot);
+    box(0.28, 0.28, 2.8, steelM, 0, 0, -1.35, boomPivot); boomPivot.rotation.x = -0.45;
+    for (const x of [-0.4, 0.4]) { const h = box(0.11, 0.11, 1.4, chromeM_, x, top + 0.25, -1.75, g); h.rotation.x = 0.32; }
+    box(0.03, 1.2, 0.03, blackM, 0, top + 0.2, TRUCK_REAR + 0.35, g);
+    /* the wheel-lift at the back */
     const lift = new T.Group(); lift.position.set(0, 0.62, TRUCK_REAR); g.add(lift);
-    box(0.34, 0.2, 1.7, steelM, 0, 0, -0.85, lift);
-    box(2.0, 0.16, 0.32, steelM, 0, 0, -1.65, lift);
+    box(0.32, 0.18, 1.7, steelM, 0, 0, -0.85, lift);
+    box(2.0, 0.15, 0.3, steelM, 0, 0, -1.65, lift);
     const straps = [];
     for (const x of [-0.82, 0.82]) {
       box(0.5, 0.12, 0.7, yellowM, x, 0.02, -1.65, lift);
       const st = box(0.08, 0.7, 0.05, strapM, x, 0.36, -1.65, lift); st.visible = false; straps.push(st);
       const st2 = box(0.08, 0.05, 0.75, strapM, x, 0.7, -1.65, lift); st2.visible = false; straps.push(st2);
     }
-    /* wheels: single front, dual rear */
-    const wheelG = new T.CylinderGeometry(0.47, 0.47, 0.32, 14).rotateZ(Math.PI / 2), hubG = new T.CylinderGeometry(0.2, 0.2, 0.34, 10).rotateZ(Math.PI / 2);
-    const wheels = [];
-    for (const [wx, wz] of [[-1.05, 2.5], [1.05, 2.5], [-1.0, -1.9], [1.0, -1.9], [-1.34, -1.9], [1.34, -1.9], [-1.0, -2.9], [1.0, -2.9], [-1.34, -2.9], [1.34, -2.9]]) {
-      const wh = new T.Mesh(wheelG, blackM); wh.position.set(wx, 0.47, wz); g.add(wh); wheels.push(wh);
-      const hb = new T.Mesh(hubG, chromeM_); hb.position.set(wx, 0.47, wz); g.add(hb);
-    }
-    scene.add(g);
-    return { g, beacon, beacon2, amberM, amberM2, lift, straps, wheels, boomPivot };
+    return { beacon, beacon2, amberM, amberM2, lift, straps, boomPivot };
   }
 
   function startTowJob(target) {
@@ -27566,76 +27576,111 @@ await loadStep(28, 56, 'Upgrading vehicle entry, traffic flow, and crowds');
     if (isUserCar(target) || target.dead || target.driver) return;
     target.beingTowed = true;
     const dPlayer = Math.hypot(target.x - P.x, target.z - P.z);
-    if (dPlayer > 95) {
-      /* Far from player: clean instant tow removal */
-      removeCar(target);
-      towedCount++;
+    /* snap to the road's direction: the grid roads run along x or z */
+    const yaw = Math.round(target.yaw / (Math.PI / 2)) * (Math.PI / 2), fx = Math.sin(yaw), fz = Math.cos(yaw), sx_ = Math.cos(yaw), sz_ = -Math.sin(yaw);
+    const half = (target.def.l || 4.4) / 2;
+    const at = (along, side) => ({ x: target.x + fx * along + sx_ * side, z: target.z + fz * along + sz_ * side });
+    /* pass on the side toward the middle of the road, then pull in ahead of the car */
+    const mid = typeof roadAt === 'function' ? (Math.abs(fx) > .5 ? roadAt(Math.round((target.z + HALF) / CELL)) - target.z : roadAt(Math.round((target.x + HALF) / CELL)) - target.x) : 3;
+    const sideSign = Math.abs(fx) > .5 ? Math.sign(mid * sz_) || 1 : Math.sign(mid * sx_) || 1;
+    const start = at(-40, 0), pass = at(half + 4, 3.4 * sideSign), ahead = at(half + 13, 0), dock = at(half - 0.3 - TRUCK_REAR + 1.65, 0);
+    const onRoadOK = typeof onRoad !== 'function' || (onRoad(start.x, start.z) && onRoad(pass.x, pass.z) && onRoad(ahead.x, ahead.z));
+    if (dPlayer > 95 || !onRoadOK) {
+      /* far away, or no clear road to drive in on: the car is taken away out of sight */
+      if (dPlayer > 60) { removeCar(target); towedCount++; } else target.beingTowed = false;
       return;
     }
-    const fx = Math.sin(target.yaw), fz = Math.cos(target.yaw), sx_ = Math.cos(target.yaw), sz_ = -Math.sin(target.yaw);
-    const half = (target.def.l || 4.4) / 2;
-    /* the truck comes up from behind, passes alongside, stops ahead, then backs its lift up to the car's nose */
-    const start = { x: target.x - fx * 38 + sx_ * 3.4, z: target.z - fz * 38 + sz_ * 3.4 };
-    const ahead = { x: target.x + fx * (half + 12) + sx_ * 3.4, z: target.z + fz * (half + 12) + sz_ * 3.4 };
-    const dock = { x: target.x + fx * (half - 0.3 - TRUCK_REAR + 1.65), z: target.z + fz * (half - 0.3 - TRUCK_REAR + 1.65) };
-    const truck = buildTowMesh();
-    truck.g.position.set(start.x, 0, start.z); truck.g.rotation.y = target.yaw;
-    towJobs.push({ target, truck, phase: 'arrive', t: 0, start, ahead, dock, yaw: target.yaw, fx, fz, half, exitX: dock.x + fx * 48, exitZ: dock.z + fz * 48 });
+    const truck = makeCar('towtruck', start.x, start.z, yaw, 0xeab308);
+    truck.keep = true; truck.driver = 'tow'; truck.mission = false;
+    const gear = dressTowTruck(truck);
+    void pass; void ahead;
+    const j = { target, truck, gear, phase: 'arrive', t: 0, side: 3.4 * sideSign, stopAt: half + 13, tx: target.x, tz: target.z, dock, yaw, fx, fz, half, total: 0 };
+    truck.ai = { tow: j };
+    towJobs.push(j);
     if (dPlayer < 55 && typeof banner === 'function') banner('TOW SERVICE', 'Clearing abandoned car blocking the street', '#facc15', 2.2);
   }
 
+  /* the truck's driver: steer to the next point, keep a gap to any car ahead, back up straight */
+  function gapAhead(c, skip) {
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); let gap = 99;
+    for (const o of cars) { if (o === c || o === skip || o.dead) continue; const ox = o.x - c.x, oz = o.z - c.z; if (Math.abs(ox) > 18 || Math.abs(oz) > 18) continue; const lz = ox * fx + oz * fz; if (lz > 0 && lz < 18 && Math.abs(ox * fz - oz * fx) < 2.4) gap = Math.min(gap, lz - (c.def.l + o.def.l) / 2); }
+    if (!P.car) { const ox = P.x - c.x, oz = P.z - c.z, lz = ox * fx + oz * fz; if (lz > 0 && lz < 12 && Math.abs(ox * fz - oz * fx) < 2) gap = Math.min(gap, lz - c.def.l / 2); }
+    return gap;
+  }
+  const towDrive = (c, dt) => {
+    const j = c.ai.tow, f = speedOf(c);
+    j.t += dt; j.total += dt;
+    if (j.phase === 'arrive') {
+      /* follow the lane: drift over to pass the car on the road-centre side, then pull back in ahead of it */
+      const rx = Math.cos(j.yaw), rz = -Math.sin(j.yaw), ox = c.x - j.tx, oz = c.z - j.tz;
+      const along = ox * j.fx + oz * j.fz;
+      const latAt = a => { const lo = -j.half - 9, hi = j.half + 5; if (a < lo - 6 || a > hi + 6) return 0; if (a < lo) return j.side * (a - (lo - 6)) / 6; if (a > hi) return j.side * (1 - (a - hi) / 6); return j.side; };
+      const la = along + 7, ax = j.tx + j.fx * la + rx * latAt(la), az = j.tz + j.fz * la + rz * latAt(la);
+      const err = angDiff(Math.atan2(ax - c.x, az - c.z), c.yaw), left = j.stopAt - along;
+      let want = Math.min(9, Math.max(0, left) * .7);
+      want = Math.min(want, Math.max(0, gapAhead(c, j.target) - 2) * .9);
+      driveCar(c, dt, clamp((want - f) * .35, -1, .8), clamp(err * 2.2, -1, 1), left < 0);
+      if (left < .8 && Math.abs(f) < 1) { j.phase = 'reverse'; j.t = 0; }
+    } else if (j.phase === 'reverse') {
+      /* back up along the road until the lift reaches the car's nose */
+      const ax = j.dock.x - c.x, az = j.dock.z - c.z, along = ax * j.fx + az * j.fz, dd = Math.hypot(ax, az);
+      /* point the truck's nose away from the dock spot, so backing up runs its tail straight onto it */
+      const away = dd > 1.5 ? Math.atan2(-ax, -az) : j.yaw, yerr = angDiff(dd > 1.5 ? away : j.yaw, c.yaw);
+      const want = -Math.min(3, Math.max(0, -along) * .9);
+      driveCar(c, dt, clamp((want - f) * .5, -1, 1), clamp(-yerr * 2, -1, 1), false);
+      if (Math.floor(j.t * 2) !== Math.floor((j.t - dt) * 2) && Math.hypot(c.x - P.x, c.z - P.z) < 45 && typeof Audio_ !== 'undefined') Audio_.tone(1040, 0.12, 0.08, 'square');
+      if (along > -0.25) { c.vx = c.vz = 0; j.phase = 'lower'; j.t = 0; }
+    } else if (j.phase === 'depart') {
+      const want = Math.min(10, 3 + j.t * 2.5, Math.max(0, gapAhead(c, j.target) - 2.5) * .9);
+      driveCar(c, dt, clamp((want - f) * .35, -1, .8), clamp(angDiff(j.yaw, c.yaw) * 2, -1, 1), false);
+    } else driveCar(c, dt, 0, 0, true);
+  };
+  const _trafficDriveET = trafficDrive;
+  trafficDrive = (c, dt) => (c.ai && c.ai.tow ? towDrive(c, dt) : _trafficDriveET(c, dt));
+
   const smooth_ = k => k * k * (3 - 2 * k);
+  function endTow(i, j, removeTarget) {
+    const c = j.target;
+    if (j.truck && cars.includes(j.truck)) removeCar(j.truck);
+    if (c) { c.beingTowed = false; if (c.mesh) { c.mesh.rotation.order = 'XYZ'; c.mesh.rotation.set(0, c.yaw, 0); } if (removeTarget && cars.includes(c)) { removeCar(c); towedCount++; } }
+    towJobs.splice(i, 1);
+  }
   function updateTowJobs(dt) {
     const pulse = Math.sin(performance.now() * 0.015) > 0;
     for (let i = towJobs.length - 1; i >= 0; i--) {
-      const j = towJobs[i], c = j.target, tr = j.truck;
-      /* Cancel immediately if the car was removed, destroyed, or claimed by a driver/player */
-      if (!c || !cars.includes(c) || c.dead || c.driver || isUserCar(c)) {
-        scene.remove(tr.g);
-        if (c) { c.beingTowed = false; if (c.mesh) { c.mesh.rotation.order = 'XYZ'; c.mesh.rotation.set(0, c.yaw, 0); } }
-        towJobs.splice(i, 1);
-        continue;
-      }
-      tr.amberM.color.setHex(pulse ? 0xffb703 : 0x7c2d12); tr.amberM2.color.setHex(pulse ? 0x7c2d12 : 0xffb703);
-      j.t += dt;
-      const spin = v => { for (const w of tr.wheels) w.rotation.x += v * dt / 0.47; };
-      const loud = Math.hypot(tr.g.position.x - P.x, tr.g.position.z - P.z) < 45;
-      if (j.phase === 'arrive') {                 /* drive up alongside and stop ahead of the car */
-        const k = Math.min(1, j.t / 4.2), s = smooth_(k);
-        tr.g.position.set(lerp(j.start.x, j.ahead.x, s), 0, lerp(j.start.z, j.ahead.z, s)); tr.g.rotation.y = j.yaw; spin(12 * (1 - Math.abs(2 * k - 1)));
-        if (k >= 1) { j.phase = 'reverse'; j.t = 0; }
-      } else if (j.phase === 'reverse') {         /* back up, steering in behind the car's nose */
-        const k = Math.min(1, j.t / 3), s = smooth_(k);
-        tr.g.position.set(lerp(j.ahead.x, j.dock.x, s), 0, lerp(j.ahead.z, j.dock.z, s)); tr.g.rotation.y = j.yaw + Math.sin(k * Math.PI) * 0.14; spin(-4);
-        if (loud && Math.floor(j.t * 2) !== Math.floor((j.t - dt) * 2) && typeof Audio_ !== 'undefined') Audio_.tone(1040, 0.12, 0.08, 'square');
-        if (k >= 1) { j.phase = 'lower'; j.t = 0; }
-      } else if (j.phase === 'lower') {           /* the lift arm comes down under the front wheels */
-        const k = Math.min(1, j.t / 1.1);
-        tr.lift.position.y = lerp(0.62, 0.18, smooth_(k)); tr.boomPivot.rotation.x = lerp(-0.5, -0.2, smooth_(k));
+      const j = towJobs[i], c = j.target, tr = j.truck, gr = j.gear;
+      /* Cancel if the car was removed, destroyed, or claimed by a driver/player, or the truck was wrecked */
+      if (!c || !cars.includes(c) || c.dead || c.driver || (isUserCar(c) && (j.phase === 'arrive' || j.phase === 'reverse')) || !cars.includes(tr) || tr.dead || P.car === tr) { endTow(i, j, false); continue; }
+      gr.amberM.color.setHex(pulse ? 0xffb703 : 0x7c2d12); gr.amberM2.color.setHex(pulse ? 0x7c2d12 : 0xffb703);
+      /* stuck for a long time (a jam): give up quietly once you are not watching */
+      if (j.total > 45 && Math.hypot(tr.x - P.x, tr.z - P.z) > 50) { endTow(i, j, true); continue; }
+      const loud = Math.hypot(tr.x - P.x, tr.z - P.z) < 45;
+      if (j.phase === 'lower') {
+        j.t += dt; const k = Math.min(1, j.t / 1.1);
+        gr.lift.position.y = lerp(0.62, 0.18, smooth_(k)); gr.boomPivot.rotation.x = lerp(-0.45, -0.18, smooth_(k));
         if (k >= 1) { j.phase = 'strap'; j.t = 0; if (loud && typeof Audio_ !== 'undefined') Audio_.tone(180, 0.2, 0.14, 'triangle'); }
-      } else if (j.phase === 'strap') {           /* the driver straps both front wheels down, one strap at a time */
-        const n = Math.min(tr.straps.length, Math.floor(j.t / 0.35) + 1);
-        tr.straps.forEach((st, q) => { st.visible = q < n; });
+      } else if (j.phase === 'strap') {
+        j.t += dt; const n = Math.min(gr.straps.length, Math.floor(j.t / 0.35) + 1);
+        gr.straps.forEach((st, q) => { st.visible = q < n; });
         if (loud && n !== j.strapsShown && typeof Audio_ !== 'undefined') { j.strapsShown = n; Audio_.noise(0.08, 0.12, 3000); }
-        if (j.t >= tr.straps.length * 0.35 + 0.3) { j.phase = 'lift'; j.t = 0; }
-      } else if (j.phase === 'lift') {            /* the arm raises the front of the car */
-        const k = Math.min(1, j.t / 1.3), s = smooth_(k);
-        tr.lift.position.y = lerp(0.18, 0.78, s); tr.boomPivot.rotation.x = lerp(-0.2, -0.55, s);
+        if (j.t >= gr.straps.length * 0.35 + 0.3) { j.phase = 'lift'; j.t = 0; }
+      } else if (j.phase === 'lift') {
+        j.t += dt; const k = Math.min(1, j.t / 1.3), s = smooth_(k);
+        gr.lift.position.y = lerp(0.18, 0.78, s); gr.boomPivot.rotation.x = lerp(-0.18, -0.5, s);
         placeTowed(j, c, s);
-        if (k >= 1) { j.phase = 'depart'; j.t = 0; j.from = { x: tr.g.position.x, z: tr.g.position.z }; }
-      } else {                                    /* drive off with the car hanging behind */
-        const k = Math.min(1, j.t / 4.2), s = k * k;
-        tr.g.position.set(lerp(j.from.x, j.exitX, s), 0, lerp(j.from.z, j.exitZ, s)); tr.g.rotation.y = j.yaw; spin(14 * k);
+        if (k >= 1) { j.phase = 'depart'; j.t = 0; }
+      } else if (j.phase === 'depart') {
         placeTowed(j, c, 1);
-        if (k >= 1) { scene.remove(tr.g); c.beingTowed = false; removeCar(c); towedCount++; towJobs.splice(i, 1); }
+        /* once it has driven off out of sight (or after a long wait in traffic), the job is over */
+        if (Math.hypot(tr.x - P.x, tr.z - P.z) > 90 || j.t > 25) endTow(i, j, true);
       }
     }
   }
   /* the car hangs from the lift by its front wheels: nose up, rear wheels on the road */
   function placeTowed(j, c, s) {
-    const tr = j.truck, g = tr.g, y = g.rotation.y, fx = Math.sin(y), fz = Math.cos(y);
-    const hx = g.position.x + fx * (TRUCK_REAR - 1.65), hz = g.position.z + fz * (TRUCK_REAR - 1.65);
-    const pitch = Math.atan2((tr.lift.position.y - 0.18) * s + 0.02, j.half * 2 - 0.6);
+    const tr = j.truck, gr = j.gear, y = tr.yaw, fx = Math.sin(y), fz = Math.cos(y);
+    const hx = tr.x + fx * (TRUCK_REAR - 1.65), hz = tr.z + fz * (TRUCK_REAR - 1.65);
+    const pitch = Math.atan2((gr.lift.position.y - 0.18) * s + 0.02, j.half * 2 - 0.6);
     c.x = hx - fx * (j.half - 0.3); c.z = hz - fz * (j.half - 0.3); c.yaw = y; c.vx = c.vz = 0;
     c.mesh.rotation.order = 'YXZ'; c.mesh.rotation.set(-pitch, y, 0);
     c.mesh.position.set(c.x, Math.sin(pitch) * (j.half - 0.3), c.z);
@@ -27843,7 +27888,7 @@ await loadStep(28, 56, 'Upgrading vehicle entry, traffic flow, and crowds');
     triggerTowNow: c => { if (c) { c.abandonedT = TOW_DELAY_SEC; startTowJob(c); } },
   };
 })();
-await loadStep(29, 56, 'Optimizing render pipeline');
+await loadStep(29, 57, 'Optimizing render pipeline');
 /* ================================================================================
    PIPELINE: Streaming, light-pooling, reflection-gating, spatial chunk culling,
    and frame-budget controller so Saltline runs smoothly while flying AND at home
@@ -28358,7 +28403,7 @@ await loadStep(29, 56, 'Optimizing render pipeline');
     totalChunks: streamList.length,
   });
 })();
-await loadStep(30, 56, 'Upgrading police pursuit & heavy arsenal');
+await loadStep(30, 57, 'Upgrading police pursuit & heavy arsenal');
 /* =====================================================================
    LAW ENFORCEMENT OVERHAUL, TRAFFIC YIELDING, TRACK-AND-FIND RADAR,
    IMPROVED POLICE CARS, HEAVY ARSENAL (MG / MINIGUN / BAZOOKA / GRENADE),
@@ -30277,7 +30322,7 @@ await loadStep(30, 56, 'Upgrading police pursuit & heavy arsenal');
     get maxHp() { return TARGET_HP; },
   };
 }
-await loadStep(31, 56, 'Adding blast ragdoll & vehicle impact physics');
+await loadStep(31, 57, 'Adding blast ragdoll & vehicle impact physics');
 /* =====================================================================
    SUPER UNIQUE RAGDOLL EXPLOSION & VEHICLE BLAST PHYSICS SYSTEM
    - Every explosion computes a blast profile scaled by size, power, and
@@ -30991,7 +31036,7 @@ await loadStep(31, 56, 'Adding blast ragdoll & vehicle impact physics');
     trigger: (x, y, z, r = 10, p = 320) => triggerBlastPhysics(x, y, z, r, p, null),
   };
 }
-await loadStep(32, 56, 'Syncing weapon ammo & gunplay FX');
+await loadStep(32, 57, 'Syncing weapon ammo & gunplay FX');
 /* =====================================================================
    WEAPON AMMO INTEGRITY + GUNPLAY VFX & ANIMATION UPGRADE
    - Canonical mag/reserve ammo table for ALL weapons (0..16), fixing
@@ -31504,7 +31549,7 @@ await loadStep(32, 56, 'Syncing weapon ammo & gunplay FX');
     onShot: f => shotHooks.push(f),
   };
 }
-await loadStep(33, 56, 'Adding Lucia commands & parkour moves');
+await loadStep(33, 57, 'Adding Lucia commands & parkour moves');
 /* =====================================================================
    LUCIA ACTION BAR (Stay / Follow / Attack) + JUMP & ROLL ANIMATIONS
    - Separate 3-button strip positioned just above the bottom bar.
@@ -31915,7 +31960,7 @@ await loadStep(33, 56, 'Adding Lucia commands & parkour moves');
   /* Initial sync */
   syncLuciaBar();
 })();
-await loadStep(34, 56, 'Setting up drone chase camera');
+await loadStep(34, 57, 'Setting up drone chase camera');
 /* =====================================================================
    CINEMATIC DRONE CHASING CAMERA FOR DRIVING
    - Smooth aerial drone follow that breathes organically closer and
@@ -32147,7 +32192,7 @@ await loadStep(34, 56, 'Setting up drone chase camera');
 
   window.__droneCam = dc;
 })();
-await loadStep(35, 56, 'Connecting Saltline Online');
+await loadStep(35, 57, 'Connecting Saltline Online');
 /* ================================================================================
    SALTLINE ONLINE — FIREBASE AUTH, PERSISTENT ACCOUNTS (AI STUDIO + NETLIFY),
    LIVE MULTIPLAYER MAP & 3D AVATARS, PHONE COMMUNICATION & LARGE SPEECH BUBBLES
@@ -33753,7 +33798,7 @@ await loadStep(35, 56, 'Connecting Saltline Online');
     sendBubble: (text, toUid = 'all') => sendChatMessage(text, toUid, toUid === 'all' ? 'All Players' : 'Player'),
   };
 })();
-await loadStep(36, 56, 'Tracers and muzzle blasts');
+await loadStep(36, 57, 'Tracers and muzzle blasts');
 /* =====================================================================
    GUN VISUALS AND HANDLING
    - Every gun class leaves its own tracer colour, thickness, speed and
@@ -34134,7 +34179,7 @@ try {
 
   window.__wallDamage = { get spots() { return spots.size; }, wallHit, blastWalls, chunk, puffDust };
 } catch (e) { console.error('wall-damage: this feature failed to start and is off', e); }
-await loadStep(37, 56, 'HD sound');
+await loadStep(37, 57, 'HD sound');
 /* =====================================================================
    HD AUDIO
    Every sound in the game is made in code, so "HD" here means better
@@ -34517,7 +34562,7 @@ try {
   setup();
   HD.playBuf = playBuf;
 } catch (e) { console.error('hd-audio: this feature failed to start and is off', e); }
-await loadStep(38, 56, 'Police waves and barricades');
+await loadStep(38, 57, 'Police waves and barricades');
 /* =====================================================================
    POLICE UPGRADE
    Builds on law-arsenal.js (its waves, tracking and property siege):
@@ -34941,52 +34986,50 @@ try {
 
   window.__policeUpgrade = { get plan() { return plan; }, barricades, choppers, placeBarricade, launchChopper, copBlast, get siege() { return siege; } };
 } catch (e) { console.error('police-upgrade: this feature failed to start and is off', e); }
-/* ---------- Lucia's three buttons sit just above the movement thumbstick, as small icons that light up in colour when on ---------- */
+/* ---------- Lucia's three buttons live inside the bottom HUD, right above the thumbstick ----------
+   On touch screens the STAY, FOLLOW and ATTACK buttons are moved out of the
+   floating bar and into the bottom HUD itself: a small row in the same column
+   as the thumbstick, directly above it. They are part of the HUD's own layout
+   rather than floating over it, so the browser gives them their own space:
+   they can't cover the thumbstick, the stats or the button pad, and nothing
+   else covers them. The row takes no extra room, because the thumbstick
+   column is shorter than the button pad beside it.
+   Off is an outline with no colour; on is filled with the button's colour
+   (STAY yellow, FOLLOW teal, ATTACK red). */
 try {
   const bar = $('lucia-bar'), app = $('app');
   if (bar && app) {
-    bar.classList.add('docked');
-    let key = '';
+    const col = document.createElement('div'); col.id = 'luciaStick';
+    const row = document.createElement('div'); row.id = 'luciaRow';
+    col.appendChild(row);
     const place = FXM.guard('lucia dock', () => {
-      /* sit just above the movement thumbstick, centred on it; fall back to the left of JUMP */
-      const stick = $('stick'), jump = document.querySelector('#pad .gb-jump');
-      const rs = stick && stick.getBoundingClientRect(), rj = jump && jump.getBoundingClientRect();
-      const onStick = rs && rs.width > 0, r = onStick ? rs : rj;
-      const ok = app.classList.contains('istouch') && r && r.width > 0 && bar.classList.contains('show');
-      document.body.classList.toggle('lucia-docked', !!ok);
-      if (!ok) { if (key) { bar.style.left = bar.style.right = bar.style.bottom = bar.style.height = bar.style.transform = ''; key = ''; } return; }
-      let k, st;
-      if (onStick) {
-        const s = Math.max(6, Math.min(8, Math.floor((r.width - 2 * 2) / 3))), w = s * 3 + 2 * 2;
-        const left = Math.round(Math.max(4, Math.min(innerWidth - w - 4, r.left + r.width / 2 - w / 2)));
-        /* sit above the stick, then rise above anything else in that spot so nothing overlaps */
-        let top = r.top - 12 - s;
-        const others = ['bars', 'hudInfo', 'drive', 'promptCard', 'deckStats', 'stats'].map(id => $(id)).filter(e => e && !e.hidden && e.offsetParent !== null);
-        for (let pass = 0; pass < 3; pass++) for (const e of others) {
-          const q = e.getBoundingClientRect(); if (!(q.width > 0 && q.height > 0)) continue;
-          if (q.right > left - 3 && q.left < left + w + 3 && q.bottom > top - 3 && q.top < top + s + 3) top = q.top - 6 - s;
-        }
-        const bottom = Math.round(innerHeight - top - s);
-        k = `s${left},${bottom},${s}`; st = { s, css: { left: left + 'px', right: 'auto', transform: 'none', bottom: bottom + 'px', height: s + 'px' } };
-      } else {
-        const avail = r.left - 6 - 8, s = Math.max(7, Math.min(9, Math.floor((avail - 2 * 2) / 3), Math.round(r.height * .17)));
-        const right = Math.round(innerWidth - r.left + 6), bottom = Math.round(innerHeight - r.bottom + (r.height - s) / 2);
-        k = `j${right},${bottom},${s}`; st = { s, css: { left: 'auto', transform: 'none', right: right + 'px', bottom: bottom + 'px', height: s + 'px' } };
+      const touch = app.classList.contains('istouch'), deck = $('deck'), stick = $('stick');
+      const ok = !!(touch && deck && stick);
+      document.body.classList.toggle('lucia-in-deck', ok);
+      const isBtn = e => e && e.classList && e.classList.contains('lb-btn');
+      const btns = [...bar.children, ...row.children].filter(isBtn);
+      if (!ok) {
+        /* a keyboard and mouse: the buttons go back into their own bar */
+        for (const b of btns) if (b.parentNode !== bar) bar.appendChild(b);
+        if (col.parentNode) { if (stick && stick.parentNode === col) col.parentNode.insertBefore(stick, col); col.parentNode.removeChild(col); }
+        return;
       }
-      if (k === key) return;
-      key = k;
-      Object.assign(bar.style, st.css);
-      bar.style.setProperty('--lb-s', st.s + 'px');
-      bar.classList.add('narrow');
+      /* the thumbstick column: the row of buttons, then the stick */
+      if (stick.parentNode !== col) { if (stick.parentNode) stick.parentNode.insertBefore(col, stick); col.appendChild(stick); }
+      if (col.parentNode !== deck) deck.prepend(col);
+      for (const b of btns) if (b.parentNode !== row) row.appendChild(b);
+      row.classList.toggle('show', bar.classList.contains('show'));
     });
-    addEventListener('resize', () => { key = ''; place(); });
-    addEventListener('orientationchange', () => { key = ''; setTimeout(place, 250); });
+    addEventListener('resize', place);
+    addEventListener('orientationchange', () => setTimeout(place, 250));
+    place();
     let t = 0;
     const _tickLD = tick;
-    tick = dt => { _tickLD(dt); if ((t -= dt) <= 0) { t = .4; place(); } };
+    tick = dt => { _tickLD(dt); if ((t -= dt) <= 0) { t = .25; place(); } };
+    window.__luciaDock = { place, get inDeck() { return document.body.classList.contains('lucia-in-deck'); } };
   }
 } catch (e) { console.error('lucia-dock: this feature failed to start and is off', e); }
-await loadStep(39, 56, 'Top HUD tidy-up');
+await loadStep(39, 57, 'Top HUD tidy-up');
 /* ---------- Top HUD tidy-up on touch screens ----------
    - The four quick gun buttons (MG, MINI, RPG, NADE) are gone; those guns are
      still picked with the GUN button and the weapon wheel.
@@ -35301,7 +35344,7 @@ try {
   tick = dt => { _tickHL(dt); if (state === 'play' || state === 'down') updateHL(Math.min(.05, Math.max(.001, dt || .016))); };
   window.__headlights = { get highBeam() { return highBeam; }, slots };
 } catch (e) { console.error('headlights: this feature failed to start and is off', e); }
-await loadStep(40, 56, 'Home damage and repair');
+await loadStep(40, 57, 'Home damage and repair');
 /* =====================================================================
    HOME DAMAGE AND REPAIR
    Your house (engine10's Residence) now takes damage piece by piece:
@@ -35653,7 +35696,7 @@ try {
   const _tickEX = tick, exStep = FXM.guard('extras', dt => { stepRoom(dt); stepGearHud(dt); stepFires(dt); });
   tick = raw => { _tickEX(raw); exStep(Math.min(.05, Math.max(.001, raw || .016))); };
 } catch (e) { console.error('extras: this feature failed to start and is off', e); }
-await loadStep(41, 56, 'Parks and buildings for empty lots');
+await loadStep(41, 57, 'Parks and buildings for empty lots');
 /* =====================================================================
    CITY FILL: parks and buildings for the empty lots
    At start-up this scans the land on a 20 m grid for ground that has
@@ -35768,7 +35811,7 @@ try {
   if (litMats.length) daemon('cityfill-lights', 2, () => { const k = clamp((darkness() - .25) * 2, 0, 1) * .9; for (const m of litMats) m.emissiveIntensity = k; });
   window.__cityFill = made;
 } catch (e) { console.error('city-fill: this feature failed to start and is off', e); }
-await loadStep(42, 56, 'Glass and blood');
+await loadStep(42, 57, 'Glass and blood');
 /* =====================================================================
    BREAKING GLASS AND BLOOD SPLATTERS
    Glass: every break now throws shards of three shapes along the hit,
@@ -35974,7 +36017,7 @@ try {
   tick = dt => { _tickGB(dt); if (state === 'play' || state === 'down') stepGB(Math.min(dt, .05)); };
   window.__glassBlood = { burst, splat, get shards() { return shards.reduce((n, a) => n + a.filter(s => s.t > 0).length, 0); }, get carpet() { return carpet.length; } };
 } catch (e) { console.error('glass-blood: this feature failed to start and is off', e); }
-await loadStep(43, 56, 'Pro aim');
+await loadStep(43, 57, 'Pro aim');
 /* =====================================================================
    PRO AIM
    Holding AIM now zooms in on what you point at, like a real shooter:
@@ -36071,7 +36114,7 @@ try {
   };
   window.__proAim = { get target() { return target; }, get locked() { return locked; }, get zoom() { return zoomFov; } };
 } catch (e) { console.error('pro-aim: this feature failed to start and is off', e); }
-await loadStep(44, 56, 'Comic police chases');
+await loadStep(44, 57, 'Comic police chases');
 /* =====================================================================
    COMIC POLICE CHASES, LOUDSPEAKER AND THE NEGOTIATOR
    - Chases look and sound like a cartoon: POW / BAM / WHAM / SCREECH /
@@ -36326,7 +36369,7 @@ try {
   tick = dt => { _tickCP(dt); if (state === 'play' || state === 'down') stepAll(Math.min(dt, .05)); };
   window.__comicPolice = { pop, TOON, get negotiator() { return neg.on; }, speak: (t) => speak(t, 1), endNegotiator };
 } catch (e) { console.error('comic-police: this feature failed to start and is off', e); }
-await loadStep(45, 56, 'Saltline State Prison');
+await loadStep(45, 57, 'Saltline State Prison');
 /* =====================================================================
    SALTLINE STATE PRISON (80 parts: 50 below, and 30 more in the second list)
    A new district past the far west edge, reached by a causeway from the
@@ -36721,7 +36764,7 @@ try {
     parts: 80,
   };
 } catch (e) { console.error('prison: this feature failed to start and is off', e); }
-await loadStep(46, 56, 'Arrests and booking');
+await loadStep(46, 57, 'Arrests and booking');
 /* =====================================================================
    ARRESTS: CUFFS, THE RIDE, PROCESSING, RELEASE
    Police can now arrest you:
@@ -36910,7 +36953,7 @@ try {
   tick = dt => { _tickAR(dt); stepG(Math.min(dt, .05)); };
   window.__arrest = { surrender, get busy() { return !!S.stage; }, get stage() { return S.stage; }, state: S, skip: () => { if (S.stage === 'process') { stepI = steps.length; showStep(); } } };
 } catch (e) { console.error('arrest: this feature failed to start and is off', e); }
-await loadStep(47, 56, 'SWAT and the command post');
+await loadStep(47, 57, 'SWAT and the command post');
 /* =====================================================================
    HEAVY POLICE: ENFORCER TRUCKS, SWAT TRANSPORTERS, THE COMMAND POST,
    NEGOTIATION BREAKS AND A WAY OUT
@@ -37209,7 +37252,7 @@ try {
   clearCops = () => { _clearCopsSW(); teams.length = 0; if (cmd.on) teardown(false); cmd.gone = false; };
   window.__swatCommand = { teams, cmd, nb, deploy, makeHeavy, startBreak, markExit };
 } catch (e) { console.error('swat-command: this feature failed to start and is off', e); }
-await loadStep(48, 56, 'Police tactics and breaching');
+await loadStep(48, 57, 'Police tactics and breaching');
 /* =====================================================================
    POLICE GO IN AFTER YOU, AND THEIR TACTICS CHANGE WITH THEIR NUMBERS
    - Buildings: hide inside a shop, office or flat while wanted and the
@@ -37383,7 +37426,7 @@ try {
   tick = dt => { _tickPB(dt); if (state === 'play') stepAll(Math.min(dt, .05)); };
   window.__policeBreach = { bld, home, tac };
 } catch (e) { console.error('police-breach: this feature failed to start and is off', e); }
-await loadStep(49, 56, 'Hospital staff');
+await loadStep(49, 57, 'Hospital staff');
 /* =====================================================================
    CALDER GENERAL: A LIVING WARD AND A BEDSIDE TEAM WHEN YOU WAKE UP
    - Staff move through the ward: a nurse pushing a patient in a
@@ -37447,7 +37490,7 @@ try {
   tick = dt => { _tickHL(dt); stepG(Math.min(dt, .05)); };
   window.__hospitalLife = { walkers, bedside };
 } catch (e) { console.error('hospital-life: this feature failed to start and is off', e); }
-await loadStep(50, 56, 'Lucia commando');
+await loadStep(50, 57, 'Lucia commando');
 /* =====================================================================
    LUCIA THE COMMANDO (the ATTACK order)
    On ATTACK Lucia no longer runs straight at the nearest enemy. She:
@@ -37585,7 +37628,7 @@ try {
   };
   window.__luciaCommando = cm;
 } catch (e) { console.error('lucia-commando: this feature failed to start and is off', e); }
-await loadStep(51, 56, 'Prison or a job');
+await loadStep(51, 57, 'Prison or a job');
 /* ---------- The job card: prison, or a job ----------
    The game no longer opens on a job offer. The first time the player
    commits a crime, and every time after that when the police would arrest
@@ -37702,7 +37745,7 @@ try {
   };
   window.__jobCard = { offer, get open() { return open; }, get busy() { return open || retryT > 0 || retryAfterDown || firstT > 0; } };
 } catch (e) { console.error('job-card: this feature failed to start and is off', e); }
-await loadStep(52, 56, 'Courts, cafes and lights by the parks');
+await loadStep(52, 57, 'Courts, cafes and lights by the parks');
 /* ---------- Park life: courts, a cafe, more green, paths, benches and lights ----------
    Beside every park (the city's park blocks and the parks in the open lots)
    this adds, where there is free ground next to it:
@@ -37908,7 +37951,7 @@ try {
 
   window.__parkLife = { parks: parks.length, courts, cafes: cafesN, lawns, lamps: lampsAt.length };
 } catch (e) { console.error('park-life: this feature failed to start and is off', e); }
-await loadStep(53, 56, 'Saltline International Airport');
+await loadStep(53, 57, 'Saltline International Airport');
 /* ---------- Saltline International Airport ----------
    A new island off the north shore, reached by a causeway road from the
    east district (and listed under Travel on the phone). It has:
@@ -38133,7 +38176,7 @@ try {
   tick = dt => { _tickAP(dt); stepAll(dt); };
   window.__airport = { get flight() { return flight ? { t: flight.t, dur: flight.dur, to: flight.name } : null; }, flights: FLIGHTS.map(f => [f[0], f[1], f[2]]), ticketDesk, bounds: { x0: X0, x1: X1, z0: Z0, z1: Z1 }, desk: { x: 610, z: TZ1 + 7 } };
 } catch (e) { console.error('airport: this feature failed to start and is off', e); }
-await loadStep(54, 56, 'Your own songs and videos on the TV, and TV from bed');
+await loadStep(54, 57, 'Your own songs and videos on the TV, and TV from bed');
 /* ---------- Your own MP3s and videos on the TV, and TV from bed ----------
    1. The music player gets a "TV: MP3s and videos" button. Pick MP3s or
       videos from the phone (several at once is fine) and they play in order:
@@ -38278,7 +38321,7 @@ try {
   tick = dt => { _tickMT(dt); step(); };
   window.__mediaTV = { addFiles, get playing() { return !!window.__mediaTVOn; }, get list() { return list.map(q => q.name); }, startBedTV, endBedTV, get bed() { return !!bed; } };
 } catch (e) { console.error('media-tv: this feature failed to start and is off', e); }
-await loadStep(55, 56, 'Holo glasses');
+await loadStep(55, 57, 'Holo glasses');
 /* ---------- Holo glasses ----------
    A glasses button sits with the buttons at the top right. Put the glasses
    on and the view goes to first person with a holographic overlay. A row of
@@ -38304,8 +38347,17 @@ try {
   ui.innerHTML = '<div class="scan"></div><div class="frame"></div><div class="chips"></div><div class="marks"></div><div class="readout"></div>';
   document.body.appendChild(ui);
   const chips = ui.querySelector('.chips'), marks = ui.querySelector('.marks'), readout = ui.querySelector('.readout');
+  const ICONS = {
+    food: '<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 2-2 6 0 8v10"/>',
+    money: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+    police: '<path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6z"/><path d="M12 8l1.2 2.5 2.8.3-2 1.9.5 2.8-2.5-1.4-2.5 1.4.5-2.8-2-1.9 2.8-.3z"/>',
+    items: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+    shops: '<path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6"/>',
+    cars: '<path d="M3 15l2-5h14l2 5v4h-2v-1H5v1H3z"/><circle cx="7.5" cy="15.5" r="1.5"/><circle cx="16.5" cy="15.5" r="1.5"/>',
+    people: '<circle cx="12" cy="7" r="3.2"/><path d="M5.5 20c0-3.8 2.9-6.5 6.5-6.5s6.5 2.7 6.5 6.5"/>',
+  };
   for (const [k, label, col] of CATS) {
-    const b = document.createElement('button'); b.className = 'holoChip' + (on.has(k) ? ' on' : ''); b.textContent = label; b.style.setProperty('--c', col); b.dataset.k = k;
+    const b = document.createElement('button'); b.className = 'holoChip' + (on.has(k) ? ' on' : ''); b.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[k]}</svg><span>${label}</span>`; b.style.setProperty('--c', col); b.dataset.k = k;
     b.onclick = e => { e.stopPropagation(); if (on.has(k)) on.delete(k); else on.add(k); b.classList.toggle('on', on.has(k)); try { Audio_.tone(on.has(k) ? 1320 : 880, .03, .05, 'sine'); } catch (e2) {} };
     chips.appendChild(b);
   }
@@ -38382,18 +38434,416 @@ try {
     look.set(ex + Math.sin(yaw) * Math.cos(pitch) * 10, ey - Math.sin(pitch) * 10, ez + Math.cos(yaw) * Math.cos(pitch) * 10);
     camera.lookAt(look);
   };
-  let t = 0;
+  /* the glass buttons sit just below everything in the top HUD, with the scan line under them */
+  const placeChips = () => {
+    let y = 0;
+    for (const id of ['hudTop', 'ctlTop', 'obj', 'la-dispatch', 'hudBandTop']) { const e = $(id); if (!e || e.hidden || e.offsetParent === null) continue; const r = e.getBoundingClientRect(); if (r.height > 0 && r.top < innerHeight * .45) y = Math.max(y, r.bottom); }
+    chips.style.top = Math.round(y + 6) + 'px'; readout.style.top = Math.round(y + 6 + 30) + 'px';
+  };
+  let t = 0, pt = 0;
   const step = FXM.guard('holo glasses', dt => {
     placeBtn();
     btn.hidden = state !== 'play' && state !== 'paused';
     if (!wearing) return;
     if (state === 'title' || state === 'down') { setGlasses(false); return; }
+    if ((pt -= dt) <= 0) { pt = .5; placeChips(); }
     if ((t -= dt) <= 0) { t = 1 / 20; drawMarks(); }
   });
   const _tickHG = tick;
   tick = dt => { _tickHG(dt); step(dt); };
   window.__holoGlasses = { get on() { return wearing; }, set: setGlasses, cats: () => [...on], toggle: k => { const b = chips.querySelector(`[data-k="${k}"]`); if (b) b.click(); }, get shown() { return pool.filter(d => d.style.display !== 'none').length; } };
 } catch (e) { console.error('holo-glasses: this feature failed to start and is off', e); }
+await loadStep(56, 57, 'Boxing');
+/* ================= boxing: fist fights as a proper bout =================
+   A fist fight now opens with the two of them shoving each other, then one of them throws the first punch.
+   There are three punches, each with its own wind-up, strike and recovery:
+     jab      fast and light, thrown with the lead (left) hand; it interrupts a slower punch that is winding up
+     hook     a swinging punch from the side with the right hand, with a twist of the body
+     uppercut a crouch and a rising punch; slow to start, but it breaks a guard and knocks the other one back
+   Punches thrown in the right order are combinations and hit harder (jab, jab, hook; jab, hook, uppercut ...).
+   Landing punches builds momentum, which makes your punches faster and heavier; taking them drains it.
+   The other fighter picks its own shots from what it sees: it counters your wind-ups with a jab, guards
+   against your combinations, goes for the uppercut when you are stunned or it has the momentum.
+   Every landed punch pops a comic-book word (POP!, WHAM!, KRAK!) sized to the punch.
+   Touch: while a bout is on, the top row of the action buttons turns into JAB, HOOK and UPPER (FIRE still
+   jabs and ROLL still dodges), so nothing new sits on top of anything. Keyboard: 1, 2, 3, or click to jab. */
+(() => {
+  const LV = {
+    jab:   { name: 'JAB', dmg: 9,  hurtP: 9,  wind: .07, strike: .12, rec: .16, reach: 1.95, gain: .11, push: .18, size: .72, words: ['POP!', 'TAP!', 'BIP!', 'JAB!'] },
+    hook:  { name: 'HOOK', dmg: 16, hurtP: 17, wind: .17, strike: .15, rec: .27, reach: 1.75, gain: .17, push: .45, size: 1, words: ['WHAM!', 'SMACK!', 'THWACK!', 'BAM!'] },
+    upper: { name: 'UPPERCUT', dmg: 27, hurtP: 27, wind: .33, strike: .17, rec: .42, reach: 1.6, gain: .26, push: 1.25, size: 1.38, words: ['KRAK!', 'KAPOW!', 'BOOM!', 'ZOK!'] },
+  };
+  const COMBOS = [
+    { seq: ['jab', 'hook', 'upper'], name: '1-2-3!', k: 1.6 },
+    { seq: ['jab', 'jab', 'hook'], name: 'ONE-ONE-TWO!', k: 1.4 },
+    { seq: ['hook', 'hook'], name: 'DOUBLE HOOK!', k: 1.25 },
+    { seq: ['jab', 'upper'], name: 'SNEAKY UPPER!', k: 1.3 },
+    { seq: ['jab', 'jab'], name: 'ONE-TWO!', k: 1.15 },
+  ];
+  const bout = { on: false, foe: null, phase: '', t: 0, first: null, away: 0, barsT: 0 };
+  const me = { act: null, mom: 0, hist: [], stun: 0, react: 0, buf: null, guard: 0 };
+  const it = { act: null, mom: 0, hist: [], stun: 0, react: 0, guard: 0, think: 0, style: 'boxer' };
+  const sm = k => k * k * (3 - 2 * k);
+  const comic = () => window.__comicPolice;
+  const word = (w, x, y, z, s) => { const c = comic(); if (c && c.pop) c.pop(w, x, y, z, s); };
+  const toon = (n, v) => { const c = comic(); if (c && c.TOON && c.TOON[n]) try { c.TOON[n](v); } catch (e) {} };
+  const near = (x, z) => clamp(1 - Math.hypot(x - P.x, z - P.z) / 40, 0, 1);
+
+  /* ---------- who can box ---------- */
+  const unarmed = p => p && !p.dead && !p.cop && !p.weapon && !p.gear && !p.car && peds.includes(p);
+  const canBox = () => state === 'play' && !P.car && !P.ride && P.weapon === 0 && !KO && !window.__ghostActive && !(P.y > 1.2);
+  function frontPed(r) {
+    let best = null, bd = r;
+    for (const p of peds) {
+      if (!unarmed(p)) continue;
+      const d = dist(p, P); if (!(d <= bd)) continue;
+      if (Math.abs(angDiff(Math.atan2(p.x - P.x, p.z - P.z), camYaw)) > 1.3 && d > 1.3) continue;
+      best = p; bd = d;
+    }
+    return best;
+  }
+
+  /* ---------- start and end ---------- */
+  function startBout(p, byMe) {
+    bout.on = true; bout.foe = p; bout.phase = 'shove'; bout.t = 0; bout.first = byMe ? 'them' : 'me'; bout.away = 0;
+    Object.assign(me, { act: null, mom: 0, hist: [], stun: 0, react: 0, buf: null });
+    Object.assign(it, { act: null, mom: 0, hist: [], stun: 0, react: 0, guard: 0, think: .5 });
+    const tp = p.temper ?? (p.temper = Math.random());
+    it.style = tp > .75 ? 'brawler' : tp > .45 ? 'boxer' : 'counter';
+    p.smart = true; p.flee = 0; p.foe = 'me'; p.mad = 40; p.walker = false; p.hp = Math.max(p.hp, 120); p.boxMax = p.hp;
+    fight.heat = 25;
+    document.body.classList.add('boxing'); showKeys(true);
+    if (typeof say === 'function') say('Stranger', pick(byMe ? ['Hey! Back off!', 'You want some?', 'Watch it!'] : ['You looking at me?', 'Come on then!', 'Let\'s go!']));
+  }
+  function endBout(why) {
+    const p = bout.foe; bout.lastEnd = why + ' d=' + (p ? dist(p, P).toFixed(2) : '-') + ' hp=' + (p ? Math.round(p.hp) : '-');
+    bout.on = false; bout.foe = null; bout.phase = ''; me.act = it.act = null; me.buf = null;
+    document.body.classList.remove('boxing'); showKeys(false);
+    resetPose(P.mesh); if (p && p.mesh && !p.dead) resetPose(p.mesh);
+    if (p && !p.dead && why === 'won') { p.foe = null; p.mad = 0; p.flee = rand(6, 9); }
+    hideBars();
+  }
+  function resetPose(m) {
+    if (!m || !m.arms) return;
+    for (const a of m.arms) { a.rotation.set(0, 0, 0); a.scale.set(1, 1, 1); }
+    m.rotation.x = 0; m.rotation.z = 0;
+  }
+
+  /* ---------- throwing ---------- */
+  function throwPunch(f, lv) {
+    if (f.act || f.stun > 0) return false;
+    const L = LV[lv], quick = 1 - f.mom * .25;
+    f.act = { lv, L, t: 0, wind: L.wind * quick, strike: L.strike * quick, rec: L.rec * quick, done: false };
+    f.guard = 0;
+    return true;
+  }
+  function comboOf(f, lv) {
+    const h = f.hist.filter(e => performance.now() - e.at < 1400).map(e => e.lv).concat(lv);
+    for (const c of COMBOS) { const n = c.seq.length; if (h.length >= n && c.seq.every((s, i) => h[h.length - n + i] === s)) return c; }
+    return null;
+  }
+  function land(att, def, isMe) {
+    const a = att.act, L = a.L, p = bout.foe;
+    const ax = isMe ? P.x : p.x, az = isMe ? P.z : p.z, dx = isMe ? p.x : P.x, dz = isMe ? p.z : P.z;
+    const d = Math.hypot(dx - ax, dz - az);
+    const dodging = !isMe && typeof move !== 'undefined' && move.roll > 0;
+    if (d > L.reach + .25 || dodging) {
+      word(dodging ? 'DODGED!' : 'WHIFF!', dx, 2.3, dz, .6);
+      if (typeof Audio_ !== 'undefined') Audio_.noise(.06, .12 * near(ax, az), 1800);
+      att.hist.push({ lv: a.lv, at: performance.now(), miss: true });
+      att.mom = Math.max(0, att.mom - .05);
+      return;
+    }
+    const combo = comboOf(att, a.lv);
+    let k = (1 + att.mom * .6) * (combo ? combo.k : 1);
+    let counter = false;
+    /* a jab that lands while the other one is still winding up stops the punch */
+    if (def.act && !def.act.done && def.act.t < def.act.wind && a.lv === 'jab' && def.act.lv !== 'jab') { def.act = null; def.stun = .28; counter = true; k *= 1.2; }
+    /* a guard takes most of a jab or a hook; an uppercut goes through it */
+    let guarded = false;
+    if (def.guard > 0 && !counter) { if (a.lv === 'upper') { def.guard = 0; word('GUARD BREAK!', dx, 2.7, dz, .8); k *= .9; } else { guarded = true; k *= .3; } }
+    att.hist.push({ lv: a.lv, at: performance.now() }); if (att.hist.length > 6) att.hist.shift();
+    att.mom = Math.min(1, att.mom + L.gain * (guarded ? .3 : 1) + (combo ? .12 : 0));
+    def.mom = Math.max(0, def.mom - L.gain * (guarded ? .2 : .7));
+    def.react = guarded ? .12 : .22 + L.size * .12; def.reactLv = a.lv;
+    if (!guarded && a.lv !== 'jab') def.stun = Math.max(def.stun, a.lv === 'upper' ? .5 : .22);
+    /* the hit itself */
+    const ux = (dx - ax) / (d || 1), uz = (dz - az) / (d || 1), push = L.push * (guarded ? .3 : 1) * (1 + att.mom * .4);
+    if (isMe) {
+      p.x += ux * push; p.z += uz * push; collide(p, .4);
+      const dmg = L.dmg * k;
+      hitPed(p, dmg, true); p.flee = 0; p.foe = 'me'; p.mad = 40;
+      if (p.dead) { word('K.O.!', p.x, 2.6, p.z, 1.9); toon('bonk', .9); shake = Math.max(shake, .5); return endBout('ko'); }
+    } else {
+      P.x += ux * push; P.z += uz * push; collide(P, .45);
+      hurt(L.hurtP * k); if (typeof hitFrom === 'function') hitFrom(p.x, p.z);
+      shake = Math.max(shake, .12 + L.size * .22);
+      if (typeof buzz === 'function') buzz(a.lv === 'upper' ? 40 : 18);
+    }
+    /* the comic part: the word, its size, a star burst and the sound */
+    const hy = a.lv === 'upper' ? 2.5 : 2.15;
+    word(guarded ? 'BLOCK!' : counter ? 'COUNTER!' : pick(L.words), dx, hy, dz, L.size * (guarded ? .6 : 1) * (isMe ? 1 : .85));
+    if (combo && !guarded) setTimeout(() => word(combo.name, (ax + dx) / 2, 3.1, (az + dz) / 2, 1.05), 120);
+    starBurst(dx, 1.75, dz, L.size * (guarded ? .5 : 1));
+    if (typeof Audio_ !== 'undefined') { const v = near(dx, dz); Audio_.noise(.05 + L.size * .04, (.28 + L.size * .22) * v, guarded ? 2600 : 380 + L.size * 160); }
+    if (a.lv === 'upper' && !guarded) toon('bonk', .6 * near(dx, dz)); else if (a.lv === 'hook' && !guarded) toon('boing', .25 * near(dx, dz));
+  }
+
+  /* little white star bursts at the point of the hit */
+  let starTex = null; const stars = [];
+  function starBurst(x, y, z, s) {
+    if (Math.hypot(x - P.x, z - P.z) > 60) return;
+    if (!starTex) {
+      const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+      g.translate(32, 32); g.fillStyle = '#fff7c2'; g.strokeStyle = '#111'; g.lineWidth = 3; g.beginPath();
+      for (let i = 0; i < 16; i++) { const r = i % 2 ? 11 : 29, a = i / 16 * Math.PI * 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      g.closePath(); g.fill(); g.stroke(); starTex = new T.CanvasTexture(c);
+    }
+    if (stars.length > 6) { const o = stars.shift(); scene.remove(o.sp); o.sp.material.dispose(); }
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: starTex, transparent: true, depthTest: false, depthWrite: false }));
+    sp.position.set(x, y, z); sp.renderOrder = 19; scene.add(sp); stars.push({ sp, t: 0, s: .9 * s });
+  }
+  function stepStars(dt) {
+    for (let i = stars.length - 1; i >= 0; i--) {
+      const o = stars[i]; o.t += dt; const k = o.t / .28;
+      if (k >= 1) { scene.remove(o.sp); o.sp.material.dispose(); stars.splice(i, 1); continue; }
+      o.sp.scale.setScalar(o.s * (.4 + k * 1.1)); o.sp.material.opacity = 1 - k * k; o.sp.material.rotation = k * .8;
+    }
+  }
+
+  /* ---------- the other fighter's choices ---------- */
+  function aiThink(dt) {
+    const p = bout.foe, d = dist(p, P);
+    if (it.act || it.stun > 0) return;
+    if ((it.think -= dt) > 0) return;
+    const reach = 1.95;
+    /* your punch is coming: guard it, or counter it if it is a slow one */
+    if (me.act && !me.act.done && me.act.t < me.act.wind + me.act.strike) {
+      if (me.act.lv !== 'jab' && d < reach && Math.random() < (it.style === 'counter' ? .75 : .45)) { throwPunch(it, 'jab'); it.think = .3; return; }
+      if (Math.random() < (it.style === 'counter' ? .5 : .3)) { it.guard = .45; it.think = .35; return; }
+    }
+    if (d > reach + .1) { it.think = .12; return; }
+    const last = it.hist.length ? it.hist[it.hist.length - 1] : null, recent = last && performance.now() - last.at < 1000 && !last.miss;
+    const w = { jab: 1.1, hook: .65, upper: .28 };
+    if (it.style === 'brawler') { w.hook += .45; w.upper += .3; w.jab -= .3; }
+    if (it.style === 'counter') { w.jab += .3; w.upper += .1; }
+    if (me.stun > 0) { w.upper += .9; w.hook += .4; }
+    w.upper += it.mom * .8; w.hook += it.mom * .3;
+    if (d > 1.7) { w.upper *= .3; w.hook *= .6; }
+    /* follow its own combinations */
+    if (recent && last.lv === 'jab') { w.hook += .7; w.jab += .2; }
+    if (recent && last.lv === 'hook') { w.upper += .5; }
+    if (me.mom > .6 && Math.random() < .3) { it.guard = .6; it.think = .5; return; }
+    const tot = w.jab + w.hook + w.upper; let r = Math.random() * tot, lv = 'jab';
+    for (const k of ['jab', 'hook', 'upper']) { r -= w[k]; if (r <= 0) { lv = k; break; } }
+    throwPunch(it, lv);
+    it.think = (recent ? rand(.08, .22) : rand(.35, .8)) * (1 - it.mom * .35);
+  }
+
+  /* ---------- poses ---------- */
+  function poseFighter(m, f, face, base, lunge) {
+    if (!m || !m.arms) return;
+    const [L_, R_] = m.arms;
+    let lx = -2.2, lz = .38, rx = -2.15, rz = -.42, lean = .08, twist = 0, y = 0, scL = 1, scR = 1;
+    if (f.guard > 0) { lx = -2.55; lz = .55; rx = -2.55; rz = -.6; lean = .02; }
+    const a = f.act;
+    if (a) {
+      const t = a.t;
+      if (a.lv === 'jab') {
+        if (t < a.wind) { const k = sm(t / a.wind); lx = lerp(-2.2, -2.0, k); }
+        else if (t < a.wind + a.strike) { const k = sm((t - a.wind) / a.strike); lx = lerp(-2.0, -1.57, k); lz = lerp(.38, .06, k); scL = 1 + .22 * k; lean = .08 + .14 * k; twist = -.18 * k; }
+        else { const k = sm((t - a.wind - a.strike) / a.rec); lx = lerp(-1.57, -2.2, k); lz = lerp(.06, .38, k); scL = 1.22 - .22 * k; lean = .22 - .14 * k; twist = -.18 * (1 - k); }
+      } else if (a.lv === 'hook') {
+        if (t < a.wind) { const k = sm(t / a.wind); rx = lerp(-2.15, -1.6, k); rz = lerp(-.42, 1.25, k); twist = .42 * k; }
+        else if (t < a.wind + a.strike) { const k = sm((t - a.wind) / a.strike); rx = -1.6; rz = lerp(1.25, -.55, k); twist = lerp(.42, -.38, k); lean = .14; scR = 1.08; }
+        else { const k = sm((t - a.wind - a.strike) / a.rec); rx = lerp(-1.6, -2.15, k); rz = lerp(-.55, -.42, k); twist = -.38 * (1 - k); }
+      } else {
+        if (t < a.wind) { const k = sm(t / a.wind); rx = lerp(-2.15, .35, k); rz = lerp(-.42, -.1, k); y = -.2 * k; lean = .08 + .18 * k; twist = .2 * k; }
+        else if (t < a.wind + a.strike) { const k = sm((t - a.wind) / a.strike); rx = lerp(.35, -2.75, k); rz = -.1; y = lerp(-.2, .06, k); lean = lerp(.26, -.08, k); twist = lerp(.2, -.15, k); scR = 1.1; }
+        else { const k = sm((t - a.wind - a.strike) / a.rec); rx = lerp(-2.75, -2.15, k); rz = lerp(-.1, -.42, k); y = .06 * (1 - k); lean = -.08 + .16 * k; twist = -.15 * (1 - k); }
+      }
+    }
+    if (lunge) { lx = rx = -1.57; lz = .1; rz = -.1; lean = .28 * lunge; }
+    if (f.react > 0) { const k = clamp(f.react / .3, 0, 1); lean -= (f.reactLv === 'upper' ? .55 : f.reactLv === 'hook' ? .3 : .18) * k; twist += (f.reactLv === 'hook' ? .5 : 0) * k; m.rotation.z = (f.reactLv === 'hook' ? .12 : 0) * k; y += f.reactLv === 'upper' ? .12 * k : 0; }
+    else m.rotation.z = 0;
+    if (f.stun > 0 && !f.act) { lx = -1.2; rx = -1.1; lz = .6; rz = -.6; }
+    L_.rotation.set(lx, 0, lz); R_.rotation.set(rx, 0, rz); L_.scale.y = scL; R_.scale.y = scR;
+    if (m.legs) { m.legs[0].rotation.x = -.22; m.legs[1].rotation.x = .25; }
+    m.rotation.x = lean; m.rotation.y = face + twist;
+    m.position.y = base + y;
+  }
+
+  /* ---------- health and momentum bars above the two heads ---------- */
+  const bars = [];
+  function barSprite() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 28;
+    const tex = new T.CanvasTexture(c), sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+    sp.scale.set(1.3, .28, 1); sp.renderOrder = 18; scene.add(sp);
+    return { c, g: c.getContext('2d'), tex, sp, sig: '' };
+  }
+  function drawBar(b, hp, mom, hot) {
+    const sig = `${hp.toFixed(2)}|${mom.toFixed(2)}|${hot}`; if (sig === b.sig) return; b.sig = sig;
+    const g = b.g; g.clearRect(0, 0, 128, 28);
+    g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(2, 2, 124, 11); g.fillRect(2, 16, 124, 9);
+    g.fillStyle = hp > .35 ? '#4ade80' : '#f87171'; g.fillRect(4, 4, 120 * clamp(hp, 0, 1), 7);
+    g.fillStyle = hot ? '#ff5d2a' : '#fbbf24'; g.fillRect(4, 18, 120 * clamp(mom, 0, 1), 5);
+    b.tex.needsUpdate = true;
+  }
+  function showBars() {
+    while (bars.length < 2) bars.push(barSprite());
+    const p = bout.foe;
+    bars[0].sp.visible = bars[1].sp.visible = true;
+    bars[0].sp.position.set(P.x, (P.y || 0) + 2.55, P.z); bars[1].sp.position.set(p.x, 2.55, p.z);
+    if ((bout.barsT -= 1) <= 0) { bout.barsT = 2; drawBar(bars[0], P.hp / MAX_HP, me.mom, me.mom > .85); drawBar(bars[1], p.hp / (p.boxMax || 80), it.mom, it.mom > .85); }
+  }
+  function hideBars() { for (const b of bars) b.sp.visible = false; }
+
+  /* ---------- the bout, every frame ---------- */
+  function stepFighter(f, dt, att, def, isMe) {
+    f.stun = Math.max(0, f.stun - dt); f.react = Math.max(0, f.react - dt); f.guard = Math.max(0, f.guard - dt);
+    f.mom = Math.max(0, f.mom - dt * .035);
+    const a = f.act; if (!a) return;
+    a.t += dt;
+    if (!a.done && a.t >= a.wind + a.strike * .55) { a.done = true; land(att, def, isMe); if (!bout.on) return; }
+    if (a.t >= a.wind + a.strike + a.rec) { f.act = null; if (isMe && me.buf) { const b = me.buf; me.buf = null; throwPunch(me, b); } }
+  }
+  const step = FXM.guard('boxing', dt => {
+    stepStars(dt);
+    if (!bout.on) {
+      /* someone unarmed squaring up to you starts a bout too */
+      if (canBox() && state === 'play') for (const p of peds) if (p.foe === 'me' && unarmed(p) && !p.job && dist(p, P) < 1.7) { startBout(p, false); break; }
+      return;
+    }
+    const p = bout.foe;
+    if (!p || p.dead || !peds.includes(p) || !unarmed(p)) return endBout('gone');
+    if (P.car || P.weapon !== 0 || KO || state !== 'play' || window.__ghostActive) return endBout('stop');
+    const d = dist(p, P);
+    bout.away = d > 4.5 ? bout.away + dt : 0;
+    if (bout.away > 1.6 || d > 12) return endBout('apart');
+    const faceMe = Math.atan2(p.x - P.x, p.z - P.z), faceIt = Math.atan2(P.x - p.x, P.z - p.z);
+    bout.t += dt;
+    if (bout.phase === 'shove') {
+      /* they push each other: first the one who was shoved, then the other, then someone swings */
+      const t = bout.t, ux = Math.sin(faceMe), uz = Math.cos(faceMe);
+      let lungeMe = 0, lungeIt = 0;
+      /* shove number n (0 or 1) runs from n*.5 to n*.5+.5; whoever started it pushes first */
+      const order = bout.first === 'them' ? ['me', 'it'] : ['it', 'me'];
+      for (let n = 0; n < 2; n++) {
+        const q = t - n * .5; if (q < 0 || q >= .5) continue;
+        const k = sm(clamp(q / .25, 0, 1)) * (1 - sm(clamp((q - .3) / .2, 0, 1)));
+        if (order[n] === 'me') { lungeMe = k; if (q < .3) { p.x += ux * dt * 1.6; p.z += uz * dt * 1.6; collide(p, .4); } }
+        else { lungeIt = k; if (q < .3) { P.x -= ux * dt * 1.6; P.z -= uz * dt * 1.6; collide(P, .45); } }
+        const key = 'w' + n;
+        if (!bout[key] && q > .18) {
+          bout[key] = 1; const x = order[n] === 'me' ? p.x : P.x, z = order[n] === 'me' ? p.z : P.z;
+          word(n ? 'PUSH!' : 'SHOVE!', x, 2.3, z, .75); if (typeof Audio_ !== 'undefined') Audio_.noise(.07, .25 * near(x, z), 700);
+        }
+      }
+      poseFighter(P.mesh, me, faceMe, P.y || 0, lungeMe);
+      poseFighter(p.mesh, it, faceIt, 0, lungeIt);
+      p.yaw = faceIt;
+      if (t > 1.25) {
+        bout.phase = 'fight'; bout.w0 = bout.w1 = 0;
+        if ((p.temper ?? .5) < .12) { word('NOPE!', p.x, 2.4, p.z, .8); return endBout('won'); }
+        if (!me.act) throwPunch(it, pick(['jab', 'jab', 'hook'])), (it.think = .6);
+      }
+      showBars();
+      return;
+    }
+    aiThink(dt);
+    stepFighter(me, dt, me, it, true); if (!bout.on) return;
+    stepFighter(it, dt, it, me, false); if (!bout.on) return;
+    poseFighter(P.mesh, me, faceMe, P.y || 0, 0);
+    poseFighter(p.mesh, it, faceIt, 0, 0);
+    p.yaw = faceIt;
+    showBars();
+    /* beaten down: the fight goes out of them */
+    if (p.hp < (p.boxMax || 80) * .18 && it.mom < .1 && Math.random() < dt * .5) { word('I GIVE UP!', p.x, 2.5, p.z, .8); endBout('won'); }
+  });
+  /* a bout is one on one: your crew mate and passers-by leave your opponent to you */
+  const _hitPedBX = hitPed;
+  hitPed = (p, dmg, by) => { if (bout.on && p === bout.foe && !by && !p.dead) return; _hitPedBX(p, dmg, by); };
+  const _tickBX = tick;
+  tick = dt => { _tickBX(dt); step(dt); };
+
+  /* the other fighter moves itself while a bout is on: in and out of range, circling a little */
+  const _thinkBX = think;
+  think = (p, dt) => {
+    if (!bout.on || p !== bout.foe) return _thinkBX(p, dt);
+    p.aiming = false; p.foe = 'me'; p.mad = Math.max(p.mad || 0, 20);
+    const d = dist(p, P); if (bout.phase === 'shove') return [P.x, P.z, 0];
+    const ax = (P.x - p.x) / (d || 1), az = (P.z - p.z) / (d || 1);
+    if ((p.circ = (p.circ || 0) - dt) <= 0) { p.circ = rand(.8, 1.8); p.side = pick([-1, 0, 0, 1]); }
+    const want = it.act ? 1.25 : it.guard > 0 ? 1.6 : it.mom > .5 ? 1.25 : 1.45;
+    if (d > want + .25) return [P.x, P.z, d > 3 ? 4.2 : 2.2];
+    if (d < want - .3) return [p.x - ax * 2, p.z - az * 2, 1.6];
+    return [p.x - az * (p.side || 0) * 2, p.z + ax * (p.side || 0) * 2, p.side ? .9 : 0];
+  };
+
+  /* your punches */
+  function myPunch(lv) {
+    if (!bout.on) {
+      if (!canBox()) return false;
+      const p = frontPed(2.6); if (!p) return false;
+      startBout(p, true);
+      return true;
+    }
+    if (bout.phase === 'shove') {
+      /* throwing during the shove is throwing the first punch */
+      if (bout.t < .45) return true;
+      bout.phase = 'fight'; bout.w0 = bout.w1 = 0; throwPunch(me, lv); return true;
+    }
+    if (me.act) { if (me.act.t > me.act.wind) me.buf = lv; return true; }
+    throwPunch(me, lv);
+    return true;
+  }
+  const _attackBX = attack;
+  attack = () => {
+    if (P.weapon === 0 && canBox() && (bout.on || frontPed(2.6))) { if (P.cool > 0 && !bout.on) return; if (myPunch('jab')) { P.cool = .12; return; } }
+    _attackBX();
+  };
+  addEventListener('keydown', e => {
+    if (!bout.on || e.repeat) return;
+    const lv = { Digit1: 'jab', Digit2: 'hook', Digit3: 'upper', Numpad1: 'jab', Numpad2: 'hook', Numpad3: 'upper' }[e.code];
+    if (!lv) return;
+    e.stopImmediatePropagation(); e.preventDefault(); myPunch(lv);
+  }, true);
+
+  /* ---------- buttons ---------- */
+  const ICON = {
+    jab: '<path d="M3 12h9"/><path d="M12 8h6a3 3 0 0 1 0 6h-6z"/><path d="M15 8v6"/>',
+    hook: '<path d="M4 18c0-7 4-11 10-11"/><path d="M14 4h5a3 3 0 0 1 0 6h-5z"/>',
+    upper: '<path d="M12 21v-9"/><path d="M9 3h6v6a3 3 0 0 1-6 0z"/><path d="M9 6h6"/>',
+  };
+  const padBtns = [];
+  function makePadButtons() {
+    const pad = document.getElementById('pad'); if (!pad || padBtns.length) return;
+    for (const [lv, cls, label] of [['jab', 'cyan', 'JAB'], ['hook', 'amber', 'HOOK'], ['upper', 'pink', 'UPPER']]) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = `gb ${cls} gb-p${lv}`;
+      b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[lv]}</svg><span>${label}</span>`; b.setAttribute('aria-label', label);
+      b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('down'); if (navigator.vibrate) navigator.vibrate(8); myPunch(lv); });
+      for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => b.classList.remove('down'));
+      pad.appendChild(b); padBtns.push(b);
+    }
+  }
+  makePadButtons();
+  /* the keys, on a keyboard, are shown in a small strip under the top HUD while a bout is on */
+  const keysEl = document.createElement('div'); keysEl.id = 'boxKeys';
+  keysEl.innerHTML = '<b>1</b> Jab <b>2</b> Hook <b>3</b> Uppercut <i>Click jabs, roll dodges</i>';
+  document.body.appendChild(keysEl);
+  function showKeys(on) {
+    makePadButtons();
+    const touch = document.getElementById('app') && document.getElementById('app').classList.contains('istouch');
+    keysEl.classList.toggle('show', !!on && !touch);
+    if (on && !touch) {
+      let top = 8;
+      for (const id of ['hudTop', 'ctlTop', 'obj', 'la-dispatch', 'hudBandTop']) { const el = document.getElementById(id); if (el && el.offsetParent !== null) { const r = el.getBoundingClientRect(); if (r.height) top = Math.max(top, r.bottom + 6); } }
+      keysEl.style.top = top + 'px';
+    }
+  }
+
+  window.__boxing = { get lastEnd() { return bout.lastEnd; }, get on() { return bout.on; }, get phase() { return bout.phase; }, get foe() { return bout.foe; }, me, it, punch: myPunch, end: endBout, LV };
+})();
 if (save.mission > 0 || save.money !== 40) $('go').textContent = 'Continue';
 for (let i = 0; i < 14; i++) spawnTraffic(true);
 for (let i = 0; i < 34; i++) spawnPed(true);

@@ -403,6 +403,9 @@ window.__homeFreeLook15 = {
   set: v => setFreeLook15(v),
   zoomBy: delta => { freeDist15 = clamp(freeDist15 + delta, 1.35, 13.0); return freeDist15; },
   get dist() { return freeDist15; },
+  get yaw() { return freeYaw15; },
+  get cam() { return [camera.position.x, camera.position.y, camera.position.z]; },
+  get stick() { return stick; },
 };
 
 /* Free Look drag-to-orbit, two-finger pinch-to-zoom, and desktop wheel zoom */
@@ -458,6 +461,22 @@ if (typeof canvas !== 'undefined' && canvas) {
   };
   addEventListener('pointerup', endFreePtr15, true);
   addEventListener('pointercancel', endFreePtr15, true);
+
+  /* a touch fallback, used only while no pointer drag is running, so a drag is never counted twice */
+  let tDrag15 = null;
+  const skipT15 = e => e.target && e.target.closest && e.target.closest('button, input, #home15, #pad, #stick, #lucia-bar, #luciaStick, #ask, #pause');
+  document.addEventListener('touchstart', e => {
+    if (!freeLook15 || !(me15 && me15.phase !== 'exit') || skipT15(e) || freePointers15.size) return;
+    const t = e.touches[0]; if (t) tDrag15 = { x: t.clientX, y: t.clientY, n: e.touches.length, pinch: e.touches.length > 1 ? Math.hypot(e.touches[1].clientX - t.clientX, e.touches[1].clientY - t.clientY) : 0 };
+  }, { passive: true, capture: true });
+  document.addEventListener('touchmove', e => {
+    if (!freeLook15 || !tDrag15 || freePointers15.size) return;
+    const t = e.touches[0]; if (!t) return;
+    if (e.touches.length > 1) { const nd = Math.hypot(e.touches[1].clientX - t.clientX, e.touches[1].clientY - t.clientY); if (tDrag15.pinch > 4) freeDist15 = clamp(freeDist15 + (tDrag15.pinch - nd) * 0.022, 1.35, 13.0); tDrag15.pinch = nd; return; }
+    freeYaw15 -= (t.clientX - tDrag15.x) * 0.0085; freePitch15 = clamp(freePitch15 + (t.clientY - tDrag15.y) * 0.0068, -0.22, 1.18);
+    tDrag15.x = t.clientX; tDrag15.y = t.clientY;
+  }, { passive: true, capture: true });
+  document.addEventListener('touchend', e => { if (!e.touches.length) tDrag15 = null; }, { passive: true, capture: true });
 
   canvas.addEventListener('wheel', e => {
     if (!freeLook15 || !(me15 && me15.phase !== 'exit')) return;
@@ -1436,7 +1455,8 @@ const _updatePlayer15 = updatePlayer;
 updatePlayer = dt => {
   /* while inside a home station enter/active/exit sequence, choreography owns player transform */
   if (me15 && state === 'play' && !P.car && !P.ride && !INNER.on) {
-    if (me15.phase !== 'exit' && (me15.phase === 'active' || me15.pt > .35) && Math.hypot(stick.x, stick.y) > .42) {
+    /* in Free Look the thumbstick turns the camera instead of getting you up */
+    if (me15.phase !== 'exit' && (me15.phase === 'active' || me15.pt > .35) && Math.hypot(stick.x, stick.y) > .42 && !freeLook15) {
       release15();
     }
     P.vx = P.vz = P.vy = 0;
@@ -1971,6 +1991,7 @@ updateCamera = dt => {
     const kbTurn = (keys.ArrowRight ? -1 : 0) + (keys.ArrowLeft ? 1 : 0);
     const kbTilt = (keys.ArrowUp ? 1 : 0) + (keys.ArrowDown ? -1 : 0);
     if (kbTurn) freeYaw15 += kbTurn * dt * 1.75;
+    if (Math.abs(stick.x) > .08 || Math.abs(stick.y) > .08) { freeYaw15 -= stick.x * dt * 2.1; freePitch15 = clamp(freePitch15 + stick.y * dt * 1.3, -0.22, 1.18); }
     if (kbTilt) freePitch15 = clamp(freePitch15 + kbTilt * dt * 1.15, -0.22, 1.18);
     const maxR = inHouseAt(p) ? 6.8 : 13.0;
     freeDist15 = clamp(freeDist15, 1.35, maxR);

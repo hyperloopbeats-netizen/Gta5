@@ -335,27 +335,30 @@ body.lucia-bar-on #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-
 body.ghost-mode #lucia-bar,body.ghost-wake #lucia-bar{display:none!important}
 
 
-/* Lucia's buttons docked in the bottom HUD, left of the pad's top row: small icons, no colour when off, colour when on (modules/lucia-dock.js) */
-body.lucia-docked #lucia-bar.docked{padding:0;gap:2px;align-items:stretch;border-radius:0;box-sizing:border-box;z-index:31;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-body.lucia-docked #lucia-bar.docked .lb-btn{width:var(--lb-s,34px);height:var(--lb-s,34px)!important;min-width:0;padding:0;border-radius:3px;background:none;border:1px solid rgba(255,255,255,.3);color:rgba(214,222,236,.72);box-shadow:none}
-body.lucia-docked #lucia-bar.docked .lb-btn svg{width:86%;height:86%;stroke-width:3}
-body.lucia-docked #lucia-bar.docked .lb-btn span,body.lucia-docked #lucia-bar.docked .lb-btn::after{display:none}
-body.lucia-docked #lucia-bar.docked .lb-btn.on{transform:scale(1.06);box-shadow:0 0 12px currentColor}
-body.lucia-docked #lucia-bar.docked .lb-hold.on{background:#ffd166;border-color:#ffe3a1;color:#2a1d00;box-shadow:0 0 14px rgba(255,209,102,.7)}
-body.lucia-docked #lucia-bar.docked .lb-follow.on{background:#3fe0c5;border-color:#a6f5e7;color:#00261f;box-shadow:0 0 14px rgba(63,224,197,.7)}
-body.lucia-docked #lucia-bar.docked .lb-rush.on{background:#ff5d78;border-color:#ffb3c0;color:#fff;box-shadow:0 0 14px rgba(255,93,120,.7)}
-body.lucia-docked #app.istouch #deck #bars{max-width:76px!important}
-body.lucia-bar-on.lucia-docked #app.istouch #promptCard{bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--pad-h) + 20px)}
-body.lucia-bar-on.lucia-docked #app.istouch #drive{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 12px)}
-body.lucia-bar-on.lucia-docked #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 46px)}
+/* Lucia's buttons inside the bottom HUD, in the thumbstick's column, right above it (modules/lucia-dock.js):
+   small icons, an outline when off, filled with colour when on */
+body.lucia-in-deck #lucia-bar{display:none!important}
+#app.istouch #deck #luciaStick{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;pointer-events:none}
+#app.istouch #deck #luciaRow{display:flex;gap:4px;height:14px;visibility:hidden;pointer-events:none}
+#app.istouch #deck #luciaRow.show{visibility:visible}
+#app.istouch #deck #luciaRow.show .lb-btn{pointer-events:auto}
+#app.istouch #deck #luciaRow .lb-btn{position:relative;appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:14px;height:14px;min-width:0;padding:0;margin:0;border-radius:4px;background:none;border:1px solid rgba(255,255,255,.34);color:rgba(214,222,236,.78);box-shadow:none;transform:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#app.istouch #deck #luciaRow .lb-btn svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#app.istouch #deck #luciaRow .lb-btn span,#app.istouch #deck #luciaRow .lb-btn::after{display:none}
+#app.istouch #deck #luciaRow .lb-btn::before{content:'';position:absolute;inset:-5px -2px -2px -2px}
+#app.istouch #deck #luciaRow .lb-hold.on{background:#ffd166;border-color:#ffe3a1;color:#2a1d00}
+#app.istouch #deck #luciaRow .lb-follow.on{background:#3fe0c5;border-color:#a6f5e7;color:#00261f}
+#app.istouch #deck #luciaRow .lb-rush.on{background:#ff5d78;border-color:#ffb3c0;color:#fff}
+/* nothing above the HUD needs to move out of the way any more */
+body.lucia-bar-on.lucia-in-deck #app.istouch #promptCard{bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--pad-h) + 20px)}
+body.lucia-bar-on.lucia-in-deck #app.istouch #drive{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 12px)}
+body.lucia-bar-on.lucia-in-deck #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 46px)}
+@media (orientation:landscape){
+  body.lucia-bar-on.lucia-in-deck #app.istouch #drive{bottom:max(6px,env(safe-area-inset-bottom))}
+  body.lucia-bar-on.lucia-in-deck #app.istouch #hudInfo{bottom:calc(max(6px,env(safe-area-inset-bottom)) + var(--pad-h) + 10px)}
+}
 /* the quick gun buttons at the top are gone (modules/hud-tidy.js); the guns are still on the GUN button and the weapon wheel */
 #la-quick{display:none!important}
-/* the docked Lucia icons are small, so each keeps a larger invisible touch area around it */
-body.lucia-docked #lucia-bar.docked .lb-btn::before{content:'';position:absolute;inset:-9px -1px}
-/* on touch screens, when the pad is not there to dock next to, Lucia's buttons are small icons too */
-#app.istouch #lucia-bar:not(.docked) .lb-btn,body:not(.lucia-docked) #app.istouch #lucia-bar .lb-btn{min-width:0;width:14px;height:14px;padding:0;border-radius:4px}
-body:not(.lucia-docked) #app.istouch #lucia-bar .lb-btn span{display:none}
-body:not(.lucia-docked) #app.istouch #lucia-bar .lb-btn svg{width:80%;height:80%}
 
 /* solid dark bands behind the top and bottom HUD on touch screens, sized by modules/hud-tidy.js */
 .hudBand{position:absolute;left:0;right:0;height:0;pointer-events:none;z-index:0;display:none}
@@ -391,8 +394,10 @@ body.hud-bands #app.istouch #deck{background:none!important;border-top:0!importa
 #holo{position:fixed;inset:0;z-index:28;pointer-events:none;font-family:'Barlow Condensed',sans-serif}
 #holo .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(80,255,230,.045) 0 1px,transparent 1px 4px),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,40,50,.45) 100%);mix-blend-mode:screen}
 #holo .frame{position:absolute;inset:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));border:1px solid rgba(111,240,224,.25);border-radius:22px;box-shadow:inset 0 0 40px rgba(63,224,197,.12)}
-#holo .chips{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 44px);display:flex;gap:3px;pointer-events:auto}
-#holo .holoChip{font:800 8px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;padding:4px 5px;border-radius:5px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:rgba(120,255,240,.06);color:rgba(230,255,250,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#holo .chips{position:absolute;left:50%;transform:translateX(-50%);top:120px;display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:calc(100vw - 24px);pointer-events:auto}
+#holo .holoChip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:34px;height:26px;padding:2px 0;border-radius:6px;font:800 6.5px/1 'Barlow Condensed',sans-serif;letter-spacing:.05em;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:rgba(120,255,240,.06);color:rgba(230,255,250,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#holo .holoChip svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#holo .holoChip span{pointer-events:none}
 #holo .holoChip.on{background:color-mix(in srgb,var(--c) 30%,transparent);color:#fff;box-shadow:0 0 8px color-mix(in srgb,var(--c) 60%,transparent)}
 #holo .holoMark{position:absolute;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--c);text-shadow:0 0 6px var(--c);white-space:nowrap}
 #holo .holoMark i{width:16px;height:16px;border:1.5px solid var(--c);border-radius:3px;transform:rotate(45deg);box-shadow:0 0 8px var(--c);order:3;margin-top:3px}
@@ -400,5 +405,17 @@ body.hud-bands #app.istouch #deck{background:none!important;border-top:0!importa
 #holo .holoMark small{font:700 8px/1 'Barlow Condensed',sans-serif;opacity:.85}
 #holo .holoMark.warn b{animation:holoWarn .5s steps(2) infinite}
 @keyframes holoWarn{50%{background:rgba(255,40,70,.6);color:#fff}}
-#holo .readout{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 64px);font:700 9px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:rgba(160,255,240,.8)}
+#holo .readout{position:absolute;left:50%;transform:translateX(-50%);top:150px;font:700 9px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:rgba(160,255,240,.8)}
 #holo .readout.warn{color:#ff8a9c}
+/* boxing: while a fist fight is on, the top row of the touch action buttons turns into the three punches */
+#pad .gb-pjab,#pad .gb-phook,#pad .gb-pupper{display:none!important}
+body.boxing #app.istouch #pad button.gb-jump,body.boxing #app.istouch #pad button.gb-alt,body.boxing #app.istouch #pad button.gb-reload,body.boxing #app.istouch #pad button.gb-focus{display:none!important}
+body.boxing #app.istouch #pad button.gb-pjab,body.boxing #app.istouch #pad button.gb-phook,body.boxing #app.istouch #pad button.gb-pupper{display:flex!important;grid-row:1!important}
+body.boxing #app.istouch #pad button.gb-pjab{grid-column:1 / 6!important}
+body.boxing #app.istouch #pad button.gb-phook{grid-column:6 / 11!important}
+body.boxing #app.istouch #pad button.gb-pupper{grid-column:11 / 16!important}
+body.boxing #app.istouch #pad button.gb-gun{grid-column:16 / 21!important}
+#boxKeys{position:fixed;left:50%;top:60px;transform:translateX(-50%);display:none;gap:6px;align-items:center;padding:4px 10px;border-radius:8px;background:rgba(10,12,18,.72);color:#eef2f8;font:600 11px/1.2 var(--fl,system-ui);pointer-events:none;z-index:30;white-space:nowrap}
+#boxKeys.show{display:flex}
+#boxKeys b{display:inline-block;min-width:16px;padding:1px 4px;border-radius:4px;background:#eef2f8;color:#111;text-align:center}
+#boxKeys i{opacity:.7;font-style:normal;margin-left:6px}

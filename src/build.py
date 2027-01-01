@@ -116,6 +116,7 @@ MODULES = [
     ('modules/airport.js', 'Saltline International Airport'),
     ('modules/media-tv.js', 'Your own songs and videos on the TV, and TV from bed'),
     ('modules/holo-glasses.js', 'Holo glasses'),
+    ('modules/boxing.js', 'Boxing'),
 ]
 CSS = ['glass.css', 'theme.css', 'ui.css', 'hud.css', 'law-arsenal.css', 'multiplayer.css']
 # The pictures (about 670 KB) are served as their own file, so the page is a third smaller and the browser keeps
