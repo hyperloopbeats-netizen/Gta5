@@ -287,7 +287,6 @@ function pointedItem14() {
 const edit14 = document.createElement('div'); edit14.id = 'edit14'; edit14.hidden = true;
 edit14.innerHTML = '<b></b><div><button data-a="grab">Pick up</button><button data-a="left">⟲ 15°</button><button data-a="right">15° ⟳</button><button data-a="near">Closer</button><button data-a="far">Further</button><button data-a="store">Store</button><button data-a="shop">Shop</button><button data-a="done">Done</button></div>';
 document.body.appendChild(edit14);
-const nearest14 = () => pointedItem14();
 const dropCarry = () => {
   if (!carry) return;
   const q = carry;
