@@ -1,12 +1,15 @@
-/* ---------- Lucia's three buttons: in the empty slot left of JUMP, in the bottom HUD ----------
-   On touch screens the ATTACK, STAY and DEFEND buttons move out of the floating bar and into the
-   bottom HUD's own layout. The left part of the HUD becomes a column the same height as the button
-   pad: on top, a row with the three buttons, level with the JUMP, ROLL, GUN, LOAD, FOCUS row and the
-   same height as JUMP; under it, the thumbstick and the HP/STM/HUN/FOC panel. The row fills the width
-   from the left edge of the screen to just left of JUMP, the three buttons share it evenly, and each
-   has its icon and its name. Nothing sits on top of them and they cover nothing, because they have
-   their own place in the layout. Off is an outline; on is filled with the button's colour
-   (ATTACK red, STAY yellow, DEFEND teal). */
+/* ---------- one slot for every button that comes and goes: bottom left, level with JUMP ----------
+   On touch screens the middle of the screen stays clear. Every button that appears for a moment goes
+   into one place in the bottom HUD's own layout: a row in the left column, level with and as tall as
+   the JUMP, ROLL, GUN, LOAD, FOCUS row, from the left edge of the screen to just left of JUMP, above the
+   thumbstick and the HP/STM/HUN/FOC panel. That covers:
+     - Lucia's ATTACK, STAY and DEFEND,
+     - the seat, sofa and bed buttons (CALL LUCIA, GET UP, ANGLE, FREE LOOK, zoom, TV channel, WATCH TV),
+     - the home repair buttons, the video player's buttons, DECORATE, GET OFF, the one-tap action
+       button for whatever is in reach, and the furniture editing buttons.
+   Their old panels move off the screen, and each button here works exactly like the one it stands for.
+   When there are more buttons than fit, the last place in the row is an arrow that shows the next few.
+   Off is an outline; on is filled (ATTACK red, STAY yellow, DEFEND teal, the rest teal). */
 try {
   const bar = $('lucia-bar'), app = $('app');
   if (bar && app) {
@@ -15,15 +18,88 @@ try {
     const low = document.createElement('div'); low.id = 'deckLow';
     left.append(row, low);
     const ORDER = ['rush', 'hold', 'follow'], NAME = { rush: 'ATTACK', hold: 'STAY', follow: 'DEFEND' };
-    const place = FXM.guard('lucia dock', () => {
+    /* the panels whose buttons come here, and how each of their buttons is pressed */
+    const SOURCES = [
+      ['#home15', 'button', 'click'], ['#mediaTV', 'button[data-a]', 'click'], ['#homeRepair', 'button', 'pointerdown'],
+      ['#ctx', null, 'click'], ['#deco', null, 'click'], ['#getoff', null, 'click'], ['#edit14', 'button', 'click'],
+      ['#negotiator', 'button[data-a]', 'pointerdown'], ['#negBreak', 'button[data-a]', 'pointerdown'],
+      ['#promptCard', null, 'pointerdown', el => el.classList.contains('on'), el => { const t = el.querySelector('.pcTxt'); return t && t.textContent; }],
+    ];
+    /* cards that also carry words: their buttons come to the slot, and their words show as a subtitle */
+    const CAPTIONS = [['#negotiator', 'p', 'Detective Hale'], ['#negBreak', 'p', 'Negotiation break']], saidCap = new Map();
+    function captions() {
+      for (const [sel, sub, who] of CAPTIONS) {
+        const c = document.querySelector(sel), el = c && c.querySelector(sub);
+        const txt = c && !c.hidden && el ? el.textContent.trim() : '';
+        if (txt && saidCap.get(sel) !== txt && typeof say === 'function') say(who, txt);
+        saidCap.set(sel, txt);
+      }
+    }
+    const SVG = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+    const ICONS = [
+      [/LUCIA|CALL/, '<circle cx="12" cy="7" r="3"/><path d="M6 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/>'],
+      [/GET UP|STAND/, '<path d="M12 19V5M6 11l6-6 6 6"/>'],
+      [/ANGLE|CAM/, '<rect x="3" y="7" width="14" height="11" rx="2"/><path d="M17 11l4-2v8l-4-2"/>'],
+      [/FREE|LOOK/, '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>'],
+      [/^\+$/, '<path d="M12 5v14M5 12h14"/>'],
+      [/^[−-]$/, '<path d="M5 12h14"/>'],
+      [/PAUSE/, '<path d="M8 5v14M16 5v14"/>'], [/PLAY/, '<path d="M7 4l12 8-12 8z"/>'], [/NEXT/, '<path d="M5 5l10 7-10 7zM18 5v14"/>'],
+      [/CLOSE|STOP/, '<path d="M6 6l12 12M18 6L6 18"/>'],
+      [/^WATCH$/, '<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3"/>'],
+      [/\bCH\b|CHANNEL|TV/, '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M9 21h6M8 2l4 4 4-4"/>'],
+      [/GIVE UP/, '<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>'], [/FIGHT/, '<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V5a1.5 1.5 0 0 1 3 0v6M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7s-5-2-6-5l-1.5-3a1.5 1.5 0 0 1 2.6-1.4L8 13"/>'], [/WAY OUT|EXIT/, '<path d="M14 4h5v16h-5M3 12h11M9 7l5 5-5 5"/>'],
+      [/FIX|REPAIR/, '<path d="M14 4a4 4 0 0 0-5 5L3 15l3 3 6-6a4 4 0 0 0 5-5l-3 2-2-2z"/>'],
+      [/DECORATE|PICK|⟲|⟳|CLOSER|FURTHER|DONE|PUT|DROP/, '<path d="M4 20l4-1 11-11-3-3L5 16z"/>'],
+      [/GET OFF/, '<path d="M15 12H3M9 6l-6 6 6 6M21 4v16"/>'],
+      [/SLEEP|BED|SIT|SOFA|USE|EAT|DINNER/, '<path d="M3 18v-6h18v6M3 14h18M6 12V8h5v4"/>'],
+    ];
+    const iconFor = t => { for (const [re, p] of ICONS) if (re.test(t)) return SVG(p); return SVG('<circle cx="12" cy="12" r="3.5"/>'); };
+    /* short labels, so each name fits its button */
+    const SHORT = [[/WATCH TV ON THE COUCH/, 'WATCH TV'], [/SIT DOWN FOR DINNER/, 'DINNER'], [/REST AT HOME UNTIL MORNING/, 'SLEEP'], [/MOVE ITEMS:?\s*(ON|OFF)/, 'MOVE ITEMS $1']];
+    const shortLabel = t => SHORT.reduce((a, [re, r]) => a.replace(re, r), t).replace(/\b(THE|A|AN)\s+/g, '').replace(/\s*·\s*/g, ' ').replace(/FIX NEAREST (WINDOW|WALL)/, 'FIX ONE').replace(/\s*\[[^\]]*\]\s*/g, ' ').trim().slice(0, 22);
+    const shown = el => {
+      if (!el || !el.isConnected || el.hidden) return false;
+      for (let q = el; q && q !== document.body; q = q.parentElement) if (q.hidden || (q.style && q.style.display === 'none')) return false;
+      if (typeof el.getClientRects === 'function') { try { const r = el.getClientRects(); if (r && r.length === 0 && document.body.getClientRects().length) return false; } catch (e) {} }
+      return true;
+    };
+    const proxies = new Map();   /* the original button -> its button in the row */
+    function proxyFor(orig, how, labelOf) {
+      let p = proxies.get(orig);
+      if (!p) {
+        p = document.createElement('button'); p.type = 'button'; p.className = 'lb-btn ctx-btn';
+        p.addEventListener('pointerdown', e => {
+          e.preventDefault(); e.stopPropagation();
+          if (how === 'pointerdown') orig.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }));
+          else orig.click();
+          if (navigator.vibrate) navigator.vibrate(8);
+          setTimeout(place, 60);
+        });
+        p.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
+        proxies.set(orig, p);
+      }
+      const label = shortLabel(((labelOf && labelOf(orig)) || orig.getAttribute('aria-label') || orig.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase());
+      const sig = label + '|' + orig.classList.contains('on') + '|' + !!orig.disabled;
+      if (p.dataset.sig !== sig) { p.dataset.sig = sig; p.innerHTML = `${iconFor(label)}<span>${label}</span>`; p.classList.toggle('on', orig.classList.contains('on')); p.disabled = !!orig.disabled; }
+      return p;
+    }
+    let page = 0, lastSig = '', place = () => {}, lastItems = [], lastVis = [];
+    const pager = document.createElement('button'); pager.type = 'button'; pager.className = 'lb-btn ctx-pager';
+    pager.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); page++; lastSig = ''; place(); });
+    pager.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
+    place = FXM.guard('bottom left slot', () => {
       const touch = app.classList.contains('istouch'), deck = $('deck'), stick = $('stick'), stats = $('bars');
       const ok = !!(touch && deck && stick);
       document.body.classList.toggle('lucia-in-deck', ok);
-      const isBtn = e => e && e.classList && e.classList.contains('lb-btn');
-      const btns = [...bar.children, ...row.children].filter(isBtn);
+      document.body.classList.toggle('ctx-slot', ok);
+      document.body.classList.toggle('on-foot', !(typeof P !== 'undefined' && P.car));
+      const isLucia = e => e && e.classList && e.classList.contains('lb-btn') && !e.classList.contains('ctx-btn') && !e.classList.contains('ctx-pager');
+      const lucia = [...new Set([...bar.children, ...row.children])].filter(isLucia);
       if (!ok) {
         /* a keyboard and mouse: everything goes back where it was */
-        for (const b of btns) { if (b.parentNode !== bar) bar.appendChild(b); const sp = b.querySelector('span'); if (sp && sp.dataset.was) sp.textContent = sp.dataset.was; }
+        for (const b of lucia) { b.style.display = ''; if (b.parentNode !== bar) bar.appendChild(b); const sp = b.querySelector('span'); if (sp && sp.dataset.was) sp.textContent = sp.dataset.was; }
+        for (const p of proxies.values()) if (p.parentNode) p.parentNode.removeChild(p);
+        if (pager.parentNode) pager.parentNode.removeChild(pager);
         if (left.parentNode) {
           const d = left.parentNode;
           if (stick && stick.parentNode === low) d.insertBefore(stick, left);
@@ -32,25 +108,57 @@ try {
         }
         return;
       }
-      /* the left column: Lucia's row on top, the thumbstick and the stats panel under it */
+      /* the left column: the slot on top, the thumbstick and the stats panel under it */
       if (left.parentNode !== deck) deck.insertBefore(left, deck.firstChild);
       if (stick.parentNode !== low) low.appendChild(stick);
       if (stats && stats.parentNode !== low) low.appendChild(stats);
       if (stick.parentNode === low && low.firstChild !== stick) low.insertBefore(stick, low.firstChild);
-      btns.sort((a, b) => ORDER.indexOf(a.dataset.order) - ORDER.indexOf(b.dataset.order));
-      for (const b of btns) {
-        if (b.parentNode !== row || row.lastChild !== b) row.appendChild(b);
-        const sp = b.querySelector('span'); const nm = NAME[b.dataset.order];
+      captions();
+      /* everything that wants to be on screen right now: the moment's buttons first, then Lucia's */
+      const items = [];
+      for (const [sel, sub, how, need, labelOf] of SOURCES) {
+        const host = document.querySelector(sel); if (!host || !host.isConnected) continue;
+        const btns = sub ? [...host.querySelectorAll(sub)] : [host];
+        for (const b of btns) if ((need ? need(b) && !b.hidden : shown(b))) items.push(proxyFor(b, how, labelOf));
+      }
+      lucia.sort((a, b) => ORDER.indexOf(a.dataset.order) - ORDER.indexOf(b.dataset.order));
+      for (const b of lucia) {
+        const sp = b.querySelector('span'), nm = NAME[b.dataset.order];
         if (sp && nm && sp.textContent !== nm) { if (!sp.dataset.was) sp.dataset.was = sp.textContent; sp.textContent = nm; }
       }
-      row.classList.toggle('show', bar.classList.contains('show'));
+      if (bar.classList.contains('show')) items.push(...lucia);
+      /* how many fit, and which page of them is showing */
+      const w = row.clientWidth || 180, cap = Math.max(2, Math.floor((w + 4) / 44));
+      const paged = items.length > cap, per = paged ? cap - 1 : cap, pages = Math.max(1, Math.ceil(items.length / per));
+      if (page >= pages) page = 0;
+      const vis = items.slice(page * per, page * per + per);
+      for (const p of proxies.values()) if (!items.includes(p) && p.parentNode) p.parentNode.removeChild(p);
+      for (const b of lucia) if (!items.includes(b)) { b.style.display = 'none'; if (b.parentNode !== row) row.appendChild(b); }
+      for (const b of items) b.style.display = vis.includes(b) ? '' : 'none';
+      if (paged) pager.innerHTML = `${SVG('<path d="M9 5l7 7-7 7"/>')}<span>${page + 1}/${pages}</span>`;
+      const sig = items.length + ':' + page + ':' + vis.map(b => b.dataset.sig || b.dataset.order).join(',');
+      if (sig !== lastSig) {
+        lastSig = sig;
+        for (const b of vis) row.appendChild(b);
+        for (const b of items) if (!vis.includes(b) && b.parentNode !== row) row.appendChild(b);
+        if (paged) row.appendChild(pager); else if (pager.parentNode) pager.parentNode.removeChild(pager);
+      }
+      row.classList.toggle('show', items.length > 0);
+      window.__ctxSlotCount = items.length; lastItems = items; lastVis = vis;
     });
     addEventListener('resize', place);
     addEventListener('orientationchange', () => setTimeout(place, 250));
     place();
     let t = 0;
     const _tickLD = tick;
-    tick = dt => { _tickLD(dt); if ((t -= dt) <= 0) { t = .25; place(); } };
-    window.__luciaDock = { place, get inDeck() { return document.body.classList.contains('lucia-in-deck'); } };
+    tick = dt => { _tickLD(dt); if ((t -= dt) <= 0) { t = .2; place(); } };
+    window.__luciaDock = {
+      place, get inDeck() { return document.body.classList.contains('lucia-in-deck'); },
+      get items() { return lastVis.map(b => b.dataset.sig ? b.dataset.sig.split('|')[0] : NAME[b.dataset.order] || ''); },
+      get all() { return lastItems.map(b => b.dataset.sig ? b.dataset.sig.split('|')[0] : NAME[b.dataset.order] || ''); },
+      get pages() { return row.contains && pager.parentNode === row ? pager.textContent : ''; },
+      nextPage() { page++; lastSig = ''; place(); },
+      press(label) { const b = lastVis.find(x => (x.dataset.sig ? x.dataset.sig.split('|')[0] : NAME[x.dataset.order]) === label); if (b) b.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true })); return !!b; },
+    };
   }
 } catch (e) { console.error('lucia-dock: this feature failed to start and is off', e); }

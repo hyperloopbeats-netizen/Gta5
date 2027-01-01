@@ -5,7 +5,7 @@
    The opening can still be skipped with Space, Enter or Esc, or by tapping the screen. */
 (() => {
   const cine = () => !!(
-    window.__introCineActive || window.__entryCineActive ||
+    window.__introCineActive || window.__entryCineActive || window.__dinnerCine ||
     (window.__airport && window.__airport.flight) ||
     (window.__arrest && (window.__arrest.stage === 'cuff' || window.__arrest.stage === 'ride')) ||
     window.__ghostMode === 'transition' || window.__ghostMode === 'wakeup'

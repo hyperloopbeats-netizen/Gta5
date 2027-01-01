@@ -1,0 +1,76 @@
+/* ================= long shots: less to draw, steadier picture =================
+   A wide shot over the city used to ask the phone to draw every house, fence, flower pot and light at
+   full detail at once, which is what broke the game on long shots. Now:
+     1. Detail fades out with distance from the camera (not from you), so a camera far away or high up
+        draws far less: small things (pots, lamps, chairs, toys, bulbs) drop out past about 90 m,
+        middle-sized things (fences, cars, sheds) past about 170 m, big things (small houses, trees)
+        past about 300 m, and only buildings and the ground go all the way to the fog.
+        It works on a small slice of the scene each frame, so it costs almost nothing.
+     2. In a long shot (camera more than about 35 m from you, or high in the air) the picture is drawn
+        at a lower resolution, the fog and the distance blur come in closer so far houses melt into
+        a soft haze instead of flickering, and the camera's depth range is tightened so distant roofs
+        stop fighting each other.
+   Nothing that you can walk up to or touch is removed: it is only left out of the picture while the
+   camera is far from it, and comes back as the camera gets closer. */
+(() => {
+  const CULL_LAYER = 3, SHOW = 1, HIDE = 1 << CULL_LAYER;
+  let list = [], info = new WeakMap(), at = 0, refreshT = 0, long = false, longK = 0;
+  const skip = o => { for (let q = o; q; q = q.parent) { if (q === camera || (q.userData && q.userData.noCull)) return true; if (q === scene) return false; } return true; };
+  function refresh() {
+    const next = [];
+    scene.updateMatrixWorld();
+    scene.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry) return;
+      if (skip(o)) return;
+      let r = info.get(o);
+      if (r === undefined) {
+        const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+        r = (g.boundingSphere ? g.boundingSphere.radius : 1) * o.matrixWorld.getMaxScaleOnAxis();
+        info.set(o, r);
+      }
+      if (r > 14) return;                           /* buildings and the ground always draw */
+      next.push(o);
+    });
+    list = next; at = 0;
+  }
+  const reach = r => r < 1.5 ? 90 : r < 4 ? 170 : 300;
+  function sweep(n) {
+    if (!list.length) return;
+    const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, k = long ? .75 : 1;
+    for (let i = 0; i < n && list.length; i++) {
+      if (at >= list.length) at = 0;
+      const o = list[at++], e = o.matrixWorld.elements, r = info.get(o) || 1;
+      const d = Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz) - r, lim = reach(r) * k;
+      const want = d > lim ? HIDE : SHOW;
+      if (o.layers.mask !== want && (o.layers.mask === SHOW || o.layers.mask === HIDE)) o.layers.mask = want;
+    }
+  }
+  /* long shots: lower resolution, closer fog and blur, tighter depth range */
+  const _uvtLS = updateViewTier;
+  updateViewTier = () => {
+    _uvtLS();
+    const camD = Math.hypot(camera.position.x - P.x, camera.position.z - P.z), high = camera.position.y - (P.y || 0);
+    long = state === 'title' || camD > 35 || high > 28;
+    longK += ((long ? 1 : 0) - longK) * .1;
+    if (longK > .02) {
+      VIEW_TIER.scaleCap = Math.min(VIEW_TIER.scaleCap, lerp(1, TOUCH ? .62 : .78, longK));
+      const far = lerp(camera.far, Math.min(camera.far, 380), longK);
+      if (Math.abs(camera.far - far) > 4) camera.far = far;
+      if (scene.fog) { scene.fog.near = lerp(scene.fog.near, Math.min(scene.fog.near, 70), longK); scene.fog.far = lerp(scene.fog.far, Math.min(scene.fog.far, 300), longK); }
+      VIEW_TIER.blurStrength = Math.max(VIEW_TIER.blurStrength, .9 * longK);
+    }
+    const near = lerp(.3, 1.1, longK);
+    if (Math.abs(camera.near - near) > .02) { camera.near = near; camera.updateProjectionMatrix(); }
+    else if (longK > .02) camera.updateProjectionMatrix();
+  };
+  const step = FXM.guard('long shot', dt => {
+    if ((refreshT -= dt) <= 0) { refreshT = 3; refresh(); }
+    sweep(long ? 2600 : 1400);
+  });
+  const _tickLS = tick;
+  tick = dt => { _tickLS(dt); step(dt); };
+  /* the title screen runs without tick, so it sweeps from the camera update too */
+  const _ucLS = updateCamera;
+  updateCamera = dt => { _ucLS(dt); if (state === 'title') step(dt || 1 / 30); };
+  window.__longShot = { get long() { return long; }, get tracked() { return list.length; }, hidden: () => list.filter(o => o.layers.mask === HIDE).length };
+})();

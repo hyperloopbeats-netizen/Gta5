@@ -118,10 +118,12 @@ MODULES = [
     ('modules/holo-glasses.js', 'Holo glasses'),
     ('modules/factory-islands.js', 'Saltline Motors and Saltline Silicon islands'),
     ('modules/boxing.js', 'Boxing'),
+    ('modules/parkour.js', 'Jumping onto things, climbing, vaulting and flips'),
     ('modules/home-meals.js', 'Dinner at home'),
     ('modules/grocery-stores.js', 'Grocery stores'),
     ('modules/aim-vancouver.js', 'AIM Vancouver logos'),
     ('modules/cine-clean.js', 'Clean screen during cinematics'),
+    ('modules/long-shot.js', 'Level of detail for long shots'),
 ]
 CSS = ['glass.css', 'theme.css', 'ui.css', 'hud.css', 'law-arsenal.css', 'multiplayer.css']
 # The pictures (about 670 KB) are served as their own file, so the page is a third smaller and the browser keeps
@@ -193,7 +195,7 @@ def page(js, art_js):
 def service_worker(html, art_js):
     # every file the game needs, so it can run offline; the version changes whenever any of them does
     files = ['./', 'index.html', 'manifest.webmanifest', art_src(art_js)]
-    for folder in ('assets/fonts', 'assets/icons'):
+    for folder in ('assets/fonts', 'assets/icons', 'assets/intro'):
         files += sorted(f'{folder}/{n}' for n in os.listdir(os.path.join(ROOT, folder)) if n.endswith(('.woff2', '.png')))
     h = hashlib.sha256(html.encode())
     h.update(art_js.encode())

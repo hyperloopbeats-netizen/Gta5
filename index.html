@@ -772,9 +772,16 @@ body.ghost-mode #lucia-bar,body.ghost-wake #lucia-bar{display:none!important}
 body.lucia-in-deck #lucia-bar{display:none!important}
 #app.istouch #deck #deckLeft{display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;gap:4px;flex:1 1 auto;min-width:0;pointer-events:none}
 #app.istouch #deck #deckLow{display:flex;align-items:flex-end;gap:5px;min-width:0}
-#app.istouch #deck #luciaRow{display:grid;grid-template-columns:repeat(3,minmax(0,76px));gap:4px;height:calc(var(--k) * .95);visibility:hidden;pointer-events:none}
+#app.istouch #deck #luciaRow{display:flex;flex-wrap:nowrap;gap:4px;height:calc(var(--k) * .95);visibility:hidden;pointer-events:none;overflow:hidden}
 #app.istouch #deck #luciaRow.show{visibility:visible}
 #app.istouch #deck #luciaRow.show .lb-btn{pointer-events:auto}
+#app.istouch #deck #luciaRow > .lb-btn{flex:1 1 0;min-width:40px;max-width:64px}
+#app.istouch #deck #luciaRow .ctx-btn.on{background:#3fe0c5;border-color:#a6f5e7;color:#00261f}
+#app.istouch #deck #luciaRow .ctx-btn span{max-width:100%;white-space:normal;text-align:center;line-height:1.05;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#app.istouch #deck #luciaRow .ctx-btn:disabled{opacity:.45}
+#app.istouch #deck #luciaRow .ctx-pager{flex:0 0 30px!important;min-width:30px!important;border-style:dashed}
+/* the panels whose buttons now sit in the bottom-left slot leave the screen */
+body.ctx-slot #home15,body.ctx-slot #mediaTV,body.ctx-slot #homeRepair,body.ctx-slot #ctx,body.ctx-slot #deco,body.ctx-slot #getoff,body.ctx-slot #edit14,body.ctx-slot #app.istouch #promptCard,body.ctx-slot #negotiator,body.ctx-slot #negBreak{position:fixed!important;left:-10000px!important;right:auto!important;top:0!important;bottom:auto!important;transform:none!important;opacity:0!important;pointer-events:none!important}
 #app.istouch #deck #luciaRow .lb-btn{position:relative;appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;min-width:0;min-height:0;padding:2px;margin:0;border-radius:10px;font:700 7px/1 var(--fl);letter-spacing:.03em;color:#eef2f8;background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.02)),rgba(16,24,40,.88);border:1px solid rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.35);touch-action:none;-webkit-user-drag:none;transform:none;opacity:1}
 #app.istouch #deck #luciaRow .lb-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #app.istouch #deck #luciaRow .lb-btn span{display:block;font:700 7px/1 var(--fl);letter-spacing:.03em;pointer-events:none}
@@ -861,6 +868,10 @@ body.boxing #app.istouch #pad button.gb-gun{grid-column:16 / 21!important}
 body.cine-on #app > :not(#view),body.cine-on > :not(#app):not(#mp-cine):not(script):not(style):not(#mediaHold){opacity:0!important;pointer-events:none!important;transition:opacity .25s}
 body.cine-on #app *:not(#view){pointer-events:none!important}
 body.cine-on #mp-cine-skip{display:none!important}
+
+/* subtitles sit right on top of the bottom HUD when on foot, so the middle of the screen stays clear */
+body.ctx-slot.on-foot #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 6px)!important}
+body.ctx-slot #app.istouch #say{max-width:min(340px,82%)}
 /* =================================================================
    POLICE TRACK & FIND RADAR, ANIME-COMIC BLAST FX & 400 HP READOUT
    ================================================================= */
@@ -1776,6 +1787,17 @@ body.cine-on #mp-cine-skip{display:none!important}
 .istouch #mp-bubbles {
   top: max(132px, calc(env(safe-area-inset-top) + 124px));
 }
+
+/* the opening: the GTAIM6 logo, the place caption and the speech bubble */
+#mp-cine-logo { position: absolute; left: 50%; top: 38%; width: min(78vw, 560px); transform: translate(-50%, -50%) scale(.86); opacity: 0; transition: opacity .45s ease, transform .9s cubic-bezier(.2, 1.4, .4, 1); filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .55)); pointer-events: none; }
+#mp-cine-logo.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+#mp-cine-cap { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: calc(11vh + 20px); opacity: 0; transform: translateY(6px); transition: opacity .5s ease, transform .5s ease; text-shadow: 0 2px 10px #000; pointer-events: none; }
+#mp-cine-cap.on { opacity: 1; transform: none; }
+#mp-cine-cap b { display: block; font: 800 clamp(20px, 5vw, 34px)/1 var(--fd, sans-serif); letter-spacing: .08em; color: #fff; }
+#mp-cine-cap span { display: block; margin-top: 4px; font: 700 clamp(11px, 2.4vw, 15px)/1 var(--fl, sans-serif); letter-spacing: .2em; text-transform: uppercase; color: #ff5d8f; }
+#mp-cine-bubble { position: absolute; left: 60%; top: 30%; transform: translate(-50%, -100%) scale(.2) rotate(-6deg); opacity: 0; padding: 14px 20px; background: #fff; color: #111; border: 4px solid #111; border-radius: 26px; font: 900 clamp(22px, 6vw, 38px)/1 'Pixelify Sans', var(--fd, sans-serif); letter-spacing: .02em; white-space: nowrap; box-shadow: 6px 6px 0 #111; transition: transform .25s cubic-bezier(.2, 1.6, .4, 1), opacity .15s ease; pointer-events: none; }
+#mp-cine-bubble::after { content: ''; position: absolute; left: 22%; bottom: -22px; border: 12px solid transparent; border-top: 16px solid #111; border-left: 6px solid #111; transform: skewX(18deg); }
+#mp-cine-bubble.on { opacity: 1; transform: translate(-50%, -100%) scale(1) rotate(-3deg); }
 </style>
 </head>
 <body>
@@ -6075,7 +6097,7 @@ const PAVE_FRAG = (slabs, puddle) => `{
 const WET_AFTER = 'roughnessFactor = mix(roughnessFactor, .04, wet_); metalnessFactor = mix(metalnessFactor, .78, wet_);';
 const roadify = m => worldShader(m, 'road', PAVE_FRAG(false, true), WET_AFTER);
 const walkify = m => worldShader(m, 'walk', PAVE_FRAG(true, true), WET_AFTER);
-await loadStep(0, 62, 'Building the city');
+await loadStep(0, 64, 'Building the city');
 const T = window.THREE;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -6143,7 +6165,8 @@ function collide(p, r) {
   let hit = null;
   const i0 = Math.floor((p.x - r) / 24), i1 = Math.floor((p.x + r) / 24), j0 = Math.floor((p.z - r) / 24), j1 = Math.floor((p.z + r) / 24);
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const c of buckets.get(bkey(i, j)) || []) {
-    if (c.y0 !== undefined && ((p.y || 0) < c.y0 - .2 || (p.y || 0) > c.h - .2)) continue;
+    /* above its top (standing on it or jumping over it) or below its bottom: it doesn't block you */
+    if ((p.y || 0) > c.h - .2 || (c.y0 !== undefined && (p.y || 0) < c.y0 - .2)) continue;
     const cx = clamp(p.x, c.x0, c.x1), cz = clamp(p.z, c.z0, c.z1);
     let dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
     if (d2 >= r * r) continue;
@@ -6932,7 +6955,7 @@ function updatePlayer(dt) {
   if (keys.Space && P.y === 0) P.vy = 6.2;
   P.vy -= 19 * dt; P.y = Math.max(0, P.y + P.vy * dt); if (P.y === 0) P.vy = 0;
   collide(P, .45);
-  for (const c of cars) { const o = c.def.l / 2 - c.def.w / 2; for (const k of [o, -o]) { const dx = P.x - c.x - Math.sin(c.yaw) * k, dz = P.z - c.z - Math.cos(c.yaw) * k, d = Math.hypot(dx, dz), r = c.def.w / 2 + .4; if (d < r && d > .001 && Math.abs(P.y - (c.y || 0)) < 1.2) { const v = Math.hypot(c.vx, c.vz); P.x += dx / d * (r - d); P.z += dz / d * (r - d); if (v > 9 && c.ai) { hurt(v * 1.2); c.vx *= .3; c.vz *= .3; } } } }
+  for (const c of cars) { const o = c.def.l / 2 - c.def.w / 2; for (const k of [o, -o]) { const dx = P.x - c.x - Math.sin(c.yaw) * k, dz = P.z - c.z - Math.cos(c.yaw) * k, d = Math.hypot(dx, dz), r = c.def.w / 2 + .4; if (d < r && d > .001 && P.y - (c.y || 0) > -1.2 && P.y - (c.y || 0) < .1 + c.def.h) { const v = Math.hypot(c.vx, c.vz); P.x += dx / d * (r - d); P.z += dz / d * (r - d); if (v > 9 && c.ai) { hurt(v * 1.2); c.vx *= .3; c.vz *= .3; } } } }
   if (!INNER.on) P.x = clamp(P.x, -XW - 245, XW + 245); if (!INNER.on) P.z = clamp(P.z, inAirport(P.x, P.z, 3) ? -680 : -EDGE - 108, EDGE + 165);
   if (!INNER.on && P.z < -EDGE) {
     const onPier = Math.abs(P.x - roadAt(4)) <= 18;
@@ -7755,7 +7778,7 @@ tick = rawDt => {
   updateRain(rawDt);
 };
 
-await loadStep(1, 62, 'Reflections and vehicles');
+await loadStep(1, 64, 'Reflections and vehicles');
 /* ================================================================================
    ENGINE 2: reflections, sparks, vehicle damage, motorcycle + helicopter
    ================================================================================ */
@@ -8268,7 +8291,7 @@ tick = raw => {
 };
 for (const c of cars) prepare(c);
 stock();
-await loadStep(2, 62, 'Sky, facades and weapons');
+await loadStep(2, 64, 'Sky, facades and weapons');
 /* ================================================================================
    ENGINE 3: sky, facades, car detail, weather audio, movement, guns, stores, partner
    ================================================================================ */
@@ -8924,7 +8947,7 @@ tick = raw => {
 const _frameAmb = updateRain;
 updateRain = dt => { _frameAmb(dt); Amb.update(dt); };
 updateSkyDome(0);
-await loadStep(3, 62, 'Controls');
+await loadStep(3, 64, 'Controls');
 /* ================================================================================
    ENGINE 4: black glass HUD and touch controls
    ================================================================================ */
@@ -9107,7 +9130,7 @@ if (TOUCH) {
   const _show = show;
   show = id => { if (id) { release.forEach(f => f()); firing = false; keys.Space = keys.KeyC = false; more.classList.remove('open'); moreBtn.classList.remove('on'); } _show(id); };
 }
-await loadStep(4, 62, 'Crews and venues');
+await loadStep(4, 64, 'Crews and venues');
 /* ================================================================================
    ENGINE 5: ballistics and glass, armed citizens, gangs and crews, big venues
    ================================================================================ */
@@ -9744,7 +9767,7 @@ tick = raw => {
   if (!INNER.on && Math.abs(P.x) > EDGE && !inAirport(P.x, P.z, 2)) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 44); }
   for (const p of peds) { p.mesh.visible = Math.abs(p.x - P.x) < 120 && Math.abs(p.z - P.z) < 120; if (p.swing > 0) { p.swing -= raw; p.mesh.arms[1].rotation.x = -1.6; } }
 };
-await loadStep(5, 62, 'The map');
+await loadStep(5, 64, 'The map');
 
 /* =================================================================
    ENGINE 6: map kernel (1 pixel = 1 metre) and working venue crews
@@ -10008,10 +10031,10 @@ panic = (x, z, r) => {
 };
 const _tick6 = tick;
 tick = dt => { _tick6(dt); if (state === 'play') updateCrews(dt); };
-await loadStep(6, 62, 'Pictures');
+await loadStep(6, 64, 'Pictures');
 /* the pictures are in assets/art.js, loaded by the page before this script */
 const ART = window.SALTLINE_ART || {};
-await loadStep(7, 62, 'Streets');
+await loadStep(7, 64, 'Streets');
 
 /* =================================================================
    ENGINE 7: one unified world from the supplied art, denser streets,
@@ -10328,7 +10351,7 @@ tick = dt => {
   for (let i = 0; i < shopSigns.length; i++) shopSigns[i].position.y = 8.4 + Math.sin(performance.now() / 600 + i) * .25;
 };
 daemon('load', 0, watchLoad);
-await loadStep(8, 62, 'Light and the beach');
+await loadStep(8, 64, 'Light and the beach');
 
 /* =================================================================
    ENGINE 8: richer light, walk-in places, daily life, the beach,
@@ -10715,7 +10738,7 @@ function clearLens() {
 const nightFill = new T.PointLight(0xc8d4ff, 0, 11, 1.4); scene.add(nightFill);
 const _tick8 = tick;
 tick = dt => { _tick8(dt); if (state !== 'play' && state !== 'down' && state !== 'title') return; nightFill.intensity = darkness() * 7; nightFill.position.set((P.x + camera.position.x) / 2, P.y + 3.4, (P.z + camera.position.z) / 2); clearLens(); updateContact(); updateUnits(); updateLife(dt); updateBeach(dt); };
-await loadStep(9, 62, 'Towers, crowds and music');
+await loadStep(9, 64, 'Towers, crowds and music');
 /* =================================================================
    ENGINE 9: towers, casino, outlets, posters, night spots, crowd,
    your own music, easing camera, finishing pass, frame budget
@@ -11395,7 +11418,7 @@ tick = raw => {
 };
 chip.hidden = true;
 for (const u of units) if (u.lid) fold(u.lid, 0);
-await loadStep(10, 62, 'Your home and the hills');
+await loadStep(10, 64, 'Your home and the hills');
 /* =================================================================
    ENGINE 10: your home, the hills, the west side, the long beach
    and waterpark, the Skyline train, flowing traffic, more of everyone
@@ -12185,7 +12208,7 @@ tick = raw => {
   winM.emissiveIntensity = darkness() * .9;
   if ((waveT -= raw) <= 0) { waveT = .1; }
 };
-await loadStep(11, 62, 'Indoors and radio');
+await loadStep(11, 64, 'Indoors and radio');
 /* =================================================================
    ENGINE 11: dry indoors, radio, solid people, street fights,
    a working casino, busy shops, shoppers, a bigger fleet, cyclists,
@@ -12924,7 +12947,7 @@ const dialog = (() => {
 const confirmBox = (title, text, yes, no = 'Cancel', style = 'main') => dialog.ask(title, text, [[no, false], [yes, true, style]]).then(v => v === true);
 /* a button on the Settings tab of the pause screen: label() is shown, fn() runs on click, then the game saves */
 const settingBtn = (label, fn) => { const b = menuBtn(label, fn); parked.appendChild(b); return b; };
-await loadStep(12, 62, 'Traffic');
+await loadStep(12, 64, 'Traffic');
 /* =================================================================
    ENGINE 12: solid traffic, carjacking, tills, five guns with blood
    and recoil, recorded-feel sound, two-floor buildings, a private
@@ -13649,7 +13672,7 @@ function feminine(m) {
 if (save.partner && !PARTNERS[save.partner]) save.partner = 'lucia';
 if (mate) feminine(mate.mesh);
 const hooks12 = ({ SFX, doors, flights, tills, goInside, goOut, rob, scare, inner12: () => inner, floor12: () => floor12, ctxNow: () => ctxNow, overlap, BLD, WEAPONS, save: () => save, enterCar: c => enterCar(c), jacked, lockDoor, P, peds, weaponSet: i => { P.weapon = i; }, shoot: () => fireGun() });
-await loadStep(13, 62, 'Residents and gardens');
+await loadStep(13, 64, 'Residents and gardens');
 
 /* ================= ENGINE 13: falls, residents, gardens, casino tables, fixtures, hunger ================= */
 
@@ -14124,7 +14147,7 @@ tick = dt => {
   updateRags(dt); updateParked(); updateCitizens(dt); updateOccupants(); updateCasino13(dt); updateStalls(); updateHunger(dt); updateLod(dt);
 };
 const hooks13 = ({ rags, citizens, parkedCars, stalls, casino13, occupants, feed: feed13, fixtureAt, hurtMe: n => hurt(n), killPed: (p, b) => killPed(p, b), stateNow: () => state, match13: () => match });
-await loadStep(14, 62, 'Homes, lots and garages');
+await loadStep(14, 64, 'Homes, lots and garages');
 
 /* =================================================================
    ENGINE 14: the residence grounds, movable belongings, the dog,
@@ -15173,7 +15196,7 @@ tick = dt => {
 };
 syncHome();
 const hooks14 = ({ lots, lotSlots, bays, job14: () => job14, nodes14, edges14, todo14, buildEdges, preload14, NAV, onLot, ST14, L14, POOL, dog14, editAct, placedG: () => placedG, ripples, puddleAt, cyclists14: () => cyclists, takeBike, freshCar, enterCar: c => enterCar(c), exitCar: () => exitCar(true), setWanted, setSave: () => save, inCrowd: () => crowd });
-await loadStep(15, 62, 'Birds and street life');
+await loadStep(15, 64, 'Birds and street life');
 /* =================================================================
    ENGINE 15: one car model everywhere, puddles that dry out, people
    who run from a drawn gun, birds, street planting, pay phones, and
@@ -18508,7 +18531,7 @@ const ACT_ONE_JOBS = MISSIONS.length;
     } else speedSig = '';
   };
 }
-await loadStep(16, 62, 'Upgrading Saltline');
+await loadStep(16, 64, 'Upgrading Saltline');
 /* ================================================================================
    WORLD UPGRADE:
    - Expanded parking lots around malls & painted empty parking lines in open areas
@@ -20167,7 +20190,7 @@ await loadStep(16, 62, 'Upgrading Saltline');
     playerPos: [P.x, P.y, P.z],
   });
 }
-await loadStep(17, 62, 'Ghost afterlife and hospital wake-up');
+await loadStep(17, 64, 'Ghost afterlife and hospital wake-up');
 /* =================================================================
    GHOST AFTERLIFE & CALDER GENERAL HOSPITAL RECOVERY
    After dying: player separates into a light-blue see-through ghost
@@ -21179,7 +21202,7 @@ await loadStep(17, 62, 'Ghost afterlife and hospital wake-up');
     skipWakeUp: () => { if (ghostPhase === 'wakeup') finishHospitalWakeUp(); },
   };
 }
-await loadStep(18, 62, 'Holiday lights and decor');
+await loadStep(18, 64, 'Holiday lights and decor');
 /* =================================================================
    HOLIDAY MODULE: indoor decorated Christmas tree (NO electric lights
    inside — lights exist strictly outside!), outdoor house/street/
@@ -22874,7 +22897,7 @@ await loadStep(18, 62, 'Holiday lights and decor');
     setMode: m => { if (H_MODES.includes(m)) { hCfg.mode = m; persist(); syncPanelUI(); } },
   };
 })();
-await loadStep(19, 62, 'Pool and ocean swimming');
+await loadStep(19, 64, 'Pool and ocean swimming');
 /* Improved swimming animations for Player, Lucia, Biscuit (dog14), and adopted pet
    in the home pool (POOL), waterpark pools (WP.pools), and the South Beach sea. */
 (() => {
@@ -23204,7 +23227,7 @@ await loadStep(19, 62, 'Pool and ocean swimming');
     petState,
   };
 })();
-await loadStep(20, 62, 'Gas stations and traffic');
+await loadStep(20, 64, 'Gas stations and traffic');
 /* Five full-service gas stations placed in verified open areas around Saltline City,
    complete with flush connecting asphalt roads, illuminated canopies, convenience marts,
    price pylons, interactive refuel/repair, and AI traffic visiting in and out. */
@@ -23835,7 +23858,7 @@ await loadStep(20, 62, 'Gas stations and traffic');
     roads: stationRoads,
   };
 })();
-await loadStep(21, 62, 'Beach holiday decor and fireworks');
+await loadStep(21, 64, 'Beach holiday decor and fireworks');
 /* Beach Christmas decorations (glowing trees, presents, pier festoon arches, candy-cane ramp posts,
    sandman, reindeer) plus huge 15-second aerial fireworks every night at 10pm (clock >= 1320). */
 (() => {
@@ -24589,7 +24612,7 @@ await loadStep(21, 62, 'Beach holiday decor and fireworks');
     mailboxesHit: mailboxes.filter(m => m.hit).length,
   });
 })();
-await loadStep(22, 62, 'Upgrading optics and weapons');
+await loadStep(22, 64, 'Upgrading optics and weapons');
 /* ================================================================================
    SCOPES, OPTICS, AIMING & FIRING UPGRADE:
    - Upgraded precision optics for scoped rifles (adjustable zoom via Q / mouse
@@ -24941,7 +24964,7 @@ await loadStep(22, 62, 'Upgrading optics and weapons');
     vapors: vaporTrails.length,
   });
 }
-await loadStep(23, 62, 'Adding biker ragdoll physics');
+await loadStep(23, 64, 'Adding biker ragdoll physics');
 /* ================================================================================
    BIKER & BIKE RAGDOLL PHYSICS:
    When a cyclist or motorcycle/bicycle rider is struck by a car, bullet, blast,
@@ -25396,7 +25419,7 @@ await loadStep(23, 62, 'Adding biker ragdoll physics');
     respawning: respawnQueue.length,
   });
 }
-await loadStep(24, 62, 'Adding bird hunting effects');
+await loadStep(24, 64, 'Adding bird hunting effects');
 /* ================================================================================
    SHOOTABLE BIRDS WITH 3 KILL ANIMATIONS, FEATHERS & FLYING PARTS:
    Lets players shoot pigeons, gulls, cardinals (birds15), and high sky gulls
@@ -25743,7 +25766,7 @@ await loadStep(24, 62, 'Adding bird hunting effects');
     spirals: spirals.length,
   });
 }
-await loadStep(25, 62, 'Adding map teleport and drop animations');
+await loadStep(25, 64, 'Adding map teleport and drop animations');
 /* =================================================================
    MAP TELEPORT, 3-FT DROP & 5 STUMBLE ANIMATIONS
    Tapping any location on the map (#bigmap) or location list moves
@@ -26121,7 +26144,7 @@ await loadStep(25, 62, 'Adding map teleport and drop animations');
     names: STUMBLE_NAMES,
   };
 })();
-await loadStep(26, 62, 'Upgrading home TV, bath, and lighting');
+await loadStep(26, 64, 'Upgrading home TV, bath, and lighting');
 /* =================================================================
    HOME EXPERIENCE UPGRADE
    - Live animated TV screen CanvasTexture (5 channels!) attached to
@@ -26614,7 +26637,7 @@ await loadStep(26, 62, 'Upgrading home TV, bath, and lighting');
     get bedBlend() { return bedBlend; },
   };
 })();
-await loadStep(27, 62, 'Adding Lucia touch and ragdoll physics');
+await loadStep(27, 64, 'Adding Lucia touch and ragdoll physics');
 /* =================================================================
    LUCIA SOLID TOUCH / BUMP & 3D RAGDOLL PHYSICS
    - Solid player-to-Lucia collision so you can walk into, touch, and
@@ -27017,7 +27040,7 @@ await loadStep(27, 62, 'Adding Lucia touch and ragdoll physics');
     get lastPos() { return { x: lastMateX, z: lastMateZ }; },
   };
 })();
-await loadStep(28, 62, 'Upgrading vehicle entry, traffic flow, and crowds');
+await loadStep(28, 64, 'Upgrading vehicle entry, traffic flow, and crowds');
 /* ============================================================================
    ENTRY CINEMATICS, COLLISION-AVOIDANCE TRAFFIC, 30s TOWING & PED REACTIONS
    1. Lucia always sits inside the cabin passenger seat next to the driver,
@@ -27912,7 +27935,7 @@ await loadStep(28, 62, 'Upgrading vehicle entry, traffic flow, and crowds');
     triggerTowNow: c => { if (c) { c.abandonedT = TOW_DELAY_SEC; startTowJob(c); } },
   };
 })();
-await loadStep(29, 62, 'Optimizing render pipeline');
+await loadStep(29, 64, 'Optimizing render pipeline');
 /* ================================================================================
    PIPELINE: Streaming, light-pooling, reflection-gating, spatial chunk culling,
    and frame-budget controller so Saltline runs smoothly while flying AND at home
@@ -28427,7 +28450,7 @@ await loadStep(29, 62, 'Optimizing render pipeline');
     totalChunks: streamList.length,
   });
 })();
-await loadStep(30, 62, 'Upgrading police pursuit & heavy arsenal');
+await loadStep(30, 64, 'Upgrading police pursuit & heavy arsenal');
 /* =====================================================================
    LAW ENFORCEMENT OVERHAUL, TRAFFIC YIELDING, TRACK-AND-FIND RADAR,
    IMPROVED POLICE CARS, HEAVY ARSENAL (MG / MINIGUN / BAZOOKA / GRENADE),
@@ -30346,7 +30369,7 @@ await loadStep(30, 62, 'Upgrading police pursuit & heavy arsenal');
     get maxHp() { return TARGET_HP; },
   };
 }
-await loadStep(31, 62, 'Adding blast ragdoll & vehicle impact physics');
+await loadStep(31, 64, 'Adding blast ragdoll & vehicle impact physics');
 /* =====================================================================
    SUPER UNIQUE RAGDOLL EXPLOSION & VEHICLE BLAST PHYSICS SYSTEM
    - Every explosion computes a blast profile scaled by size, power, and
@@ -31060,7 +31083,7 @@ await loadStep(31, 62, 'Adding blast ragdoll & vehicle impact physics');
     trigger: (x, y, z, r = 10, p = 320) => triggerBlastPhysics(x, y, z, r, p, null),
   };
 }
-await loadStep(32, 62, 'Syncing weapon ammo & gunplay FX');
+await loadStep(32, 64, 'Syncing weapon ammo & gunplay FX');
 /* =====================================================================
    WEAPON AMMO INTEGRITY + GUNPLAY VFX & ANIMATION UPGRADE
    - Canonical mag/reserve ammo table for ALL weapons (0..16), fixing
@@ -31573,7 +31596,7 @@ await loadStep(32, 62, 'Syncing weapon ammo & gunplay FX');
     onShot: f => shotHooks.push(f),
   };
 }
-await loadStep(33, 62, 'Adding Lucia commands & parkour moves');
+await loadStep(33, 64, 'Adding Lucia commands & parkour moves');
 /* =====================================================================
    LUCIA ACTION BAR (Stay / Follow / Attack) + JUMP & ROLL ANIMATIONS
    - Separate 3-button strip positioned just above the bottom bar.
@@ -31984,7 +32007,7 @@ await loadStep(33, 62, 'Adding Lucia commands & parkour moves');
   /* Initial sync */
   syncLuciaBar();
 })();
-await loadStep(34, 62, 'Setting up drone chase camera');
+await loadStep(34, 64, 'Setting up drone chase camera');
 /* =====================================================================
    CINEMATIC DRONE CHASING CAMERA FOR DRIVING
    - Smooth aerial drone follow that breathes organically closer and
@@ -32216,7 +32239,7 @@ await loadStep(34, 62, 'Setting up drone chase camera');
 
   window.__droneCam = dc;
 })();
-await loadStep(35, 62, 'Connecting Saltline Online');
+await loadStep(35, 64, 'Connecting Saltline Online');
 /* ================================================================================
    SALTLINE ONLINE — FIREBASE AUTH, PERSISTENT ACCOUNTS (AI STUDIO + NETLIFY),
    LIVE MULTIPLAYER MAP & 3D AVATARS, PHONE COMMUNICATION & LARGE SPEECH BUBBLES
@@ -32368,16 +32391,92 @@ await loadStep(35, 62, 'Connecting Saltline Online');
   cineSkip.type = 'button';
   cineSkip.textContent = 'Skip Intro';
   cineSkip.onclick = () => endIntroCine();
-  cineEl.append(cineFlash, cineCard, cineSkip);
+  const cineLogo = document.createElement('img');
+  cineLogo.id = 'mp-cine-logo'; cineLogo.alt = 'GTAIM6'; cineLogo.src = 'assets/intro/gtaim6-logo.png';
+  const cineCap = document.createElement('div');
+  cineCap.id = 'mp-cine-cap'; cineCap.innerHTML = '<b>CALDER HILLS</b><span>Port Calder · Saltline Open City</span>';
+  const cineBubble = document.createElement('div');
+  cineBubble.id = 'mp-cine-bubble'; cineBubble.textContent = 'Ok, now what?';
+  cineEl.append(cineFlash, cineLogo, cineCap, cineCard, cineSkip, cineBubble);
   document.body.appendChild(cineEl);
+  const bubbleV = new T.Vector3();
+  function showBubble(x, y, z) {
+    bubbleV.set(x, y, z).project(camera);
+    const sx = (bubbleV.x * .5 + .5) * innerWidth, sy = (-bubbleV.y * .5 + .5) * innerHeight;
+    cineBubble.style.left = Math.round(Math.min(innerWidth - 120, Math.max(120, sx + innerWidth * .12))) + 'px';
+    cineBubble.style.top = Math.round(Math.max(innerHeight * .14, sy - innerHeight * .2)) + 'px';
+    if (!cineBubble.classList.contains('on')) { cineBubble.classList.add('on'); try { Audio_.tone(880, .06, .12, 'square'); Audio_.tone(1320, .08, .1, 'square', Audio_.ctx && Audio_.ctx.currentTime + .07); } catch (e) {} }
+  }
+  function hideBubble() { cineBubble.classList.remove('on'); }
 
+  /* ---------- the intro music: a short funky groove made in code ----------
+     108 bpm in E: a drum machine (kick, snare with a clap, hats, an open hat), a slap bass riff, the
+     "E7#9" stab on the off-beats, and a whistle hook that answers itself; a riser and a big hit land on
+     the moment the camera jumps back and the game begins. About eleven seconds. */
+  const introMusic = (() => {
+    let bus = null, nodes = [];
+    const hzN = n => 440 * Math.pow(2, (n - 69) / 12);
+    function ctx() { try { if (typeof Audio_ !== 'undefined') { Audio_.init(); return Audio_.ctx; } } catch (e) {} return null; }
+    function env(ac, g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+    function osc(ac, type, f, t, dur, vol, dest, f2) {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      env(ac, g, t, .005, vol, dur); o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05); nodes.push(o);
+    }
+    function noise(ac, t, dur, vol, dest, hp) {
+      const len = Math.max(1, Math.floor(ac.sampleRate * dur)), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'highpass'; f.frequency.value = hp;
+      env(ac, g, t, .002, vol, dur); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + dur + .05); nodes.push(s);
+    }
+    function play() {
+      const ac = ctx(); if (!ac) return; stop();
+      try { if (ac.state === 'suspended') ac.resume(); } catch (e) {}
+      bus = ac.createGain(); bus.gain.value = .9; bus.connect(Audio_.out || ac.destination);
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(bus);
+      const t0 = ac.currentTime + .08, st = 60 / 108 / 4;           /* one sixteenth */
+      const E2 = 40, bassLine = [[0, E2, .18], [3, E2 + 12, .08], [6, E2 + 3, .14], [8, E2 + 5, .16], [10, E2 + 7, .1], [11, E2 + 10, .1], [14, E2 + 12, .08]];
+      const lpf = ac.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 900; lpf.Q.value = 6; lpf.connect(comp);
+      const hook = [[0, 76], [3, 79], [4, 81], [7, 76], [10, 79], [12, 83], [14, 81]];
+      for (let bar = 0; bar < 5; bar++) {
+        const b0 = t0 + bar * 16 * st, chordRoot = bar === 3 ? 45 : 40;
+        for (let s = 0; s < 16; s++) {
+          const t = b0 + s * st;
+          if ([0, 6, 8, 11].includes(s)) osc(ac, 'sine', 140, t, .22, .9, comp, 42);
+          if (s === 4 || s === 12) { noise(ac, t, .16, .45, comp, 1500); osc(ac, 'triangle', 200, t, .09, .25, comp, 140); }
+          if (s % 2 === 0) noise(ac, t, .035, .12, comp, 7000);
+          if (s === 14) noise(ac, t, .16, .14, comp, 6000);
+        }
+        for (const [s, n, d] of bassLine) { const nn = n + (bar === 3 ? 5 : 0); osc(ac, 'sawtooth', hzN(nn), b0 + s * st, d, .32, lpf); osc(ac, 'square', hzN(nn + 12), b0 + s * st, .03, .08, comp); }
+        /* the stab: E7#9 (A7 on the fourth bar) on the off-beats */
+        for (const s of [2, 10]) for (const iv of [0, 4, 10, 15]) osc(ac, 'sawtooth', hzN(chordRoot + 12 + iv), b0 + s * st, .12, .07, comp);
+        if (bar >= 1 && bar <= 3) for (const [s, n] of hook) osc(ac, 'triangle', hzN(n + (bar === 2 ? 2 : 0)), b0 + s * st, .16, .16, comp);
+      }
+      /* the riser into the jump back, and the hit */
+      const tj = t0 + 9.9 - .08;
+      const r = ac.createOscillator(), rg = ac.createGain(); r.type = 'sawtooth'; r.frequency.setValueAtTime(200, tj - 1.2); r.frequency.exponentialRampToValueAtTime(1600, tj);
+      rg.gain.setValueAtTime(0.0001, tj - 1.2); rg.gain.exponentialRampToValueAtTime(.08, tj - .05); rg.gain.exponentialRampToValueAtTime(0.0001, tj + .05); r.connect(rg); rg.connect(comp); r.start(tj - 1.2); r.stop(tj + .1); nodes.push(r);
+      osc(ac, 'sine', 120, tj, .6, 1, comp, 38); noise(ac, tj, .5, .5, comp, 300);
+      for (const iv of [0, 7, 12, 16, 19]) osc(ac, 'sawtooth', hzN(52 + iv), tj, .7, .07, comp);
+    }
+    function whoosh(k) { const ac = Audio_ && Audio_.ctx; if (!ac || !bus) return; const t = ac.currentTime; noise(ac, t, .25 * k, .12 * k, bus, 900); }
+    function stop(fade) {
+      const ac = Audio_ && Audio_.ctx;
+      if (bus && ac) { const g = bus.gain, t = ac.currentTime; try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + (fade || .05)); } catch (e) {} const old = bus, olds = nodes; setTimeout(() => { for (const n of olds) try { n.stop(); } catch (e) {} try { old.disconnect(); } catch (e) {} }, ((fade || .05) + .1) * 1000); }
+      bus = null; nodes = [];
+    }
+    return { play, stop, whoosh };
+  })();
+
+  const INTRO_DUR = 10.5;
+  const playCam = new T.Vector3(), playLook = new T.Vector3(), playFwd = new T.Vector3();
   let introCine = null; // { t, dur, shotIdx }
   function triggerCutFlash() {
     cineFlash.classList.add('hit');
     setTimeout(() => cineFlash.classList.remove('hit'), 80);
   }
   function startIntroCine() {
-    introCine = { t: 0, dur: 6.2, shotIdx: -1 };
+    introCine = { t: 0, dur: INTRO_DUR, shotIdx: -1 };
+    introMusic.play();
     const nm = (profile && profile.displayName) || (save.mission > 0 ? 'Rook Vance' : 'Welcome to Port Calder');
     cineCardSub.textContent = user ? `${nm} · Saltline Online` : nm;
     cineEl.classList.add('on');
@@ -32388,8 +32487,9 @@ await loadStep(35, 62, 'Connecting Saltline Online');
   function endIntroCine() {
     if (!introCine) return;
     introCine = null;
+    introMusic.stop(.6);
     cineEl.classList.remove('on');
-    cineCard.classList.remove('on');
+    cineCard.classList.remove('on'); cineLogo.classList.remove('on'); cineCap.classList.remove('on'); hideBubble();
     window.__introCineActive = false;
   }
 
@@ -33690,6 +33790,7 @@ await loadStep(35, 62, 'Connecting Saltline Online');
   if (goBtn) {
     goBtn.onclick = e => {
       if (e) e.preventDefault();
+      try { Audio_.init(); if (Audio_.ctx && Audio_.ctx.state === 'suspended') Audio_.ctx.resume(); } catch (e2) {}
       launchWithCinematic();
     };
   }
@@ -33721,33 +33822,62 @@ await loadStep(35, 62, 'Connecting Saltline Online');
   updateCamera = dt => {
     _updateCameraMP(dt);
     if (!introCine || state !== 'play') return;
+    /* where the gameplay camera sits this frame: the opening ends by jumping back to it */
+    playCam.copy(camera.position); camera.getWorldDirection(playFwd); playLook.copy(camera.position).addScaledVector(playFwd, 20);
     introCine.t += dt;
     const t = introCine.t;
     const px = P.x || 0, py = P.y || 0, pz = P.z || 0;
     const fy = P.yaw || 0;
 
-    /* the opening: a low camera flyby around your house, then it glides down and settles in front of you,
-       with you facing it. There is no high bird's-eye shot of the city. */
-    if (!introCine.angles) { introCine.angles = [fy]; introCine.dur = 7.4; }
+    /* the opening, about eleven seconds, in shots:
+         1. across the street at eye level, the GTAIM6 logo comes up over your house
+         2. low along the flower beds by the front path
+         3. round the boat on its trailer
+         4. the snowman and the reindeer in the front yard
+         5. in front of you, pushing in to your face: "Ok, now what?"
+         6. the camera jumps back to where it sits in play, and the game begins */
+    if (!introCine.angles) { introCine.angles = [fy]; introCine.dur = INTRO_DUR; }
     if (t >= introCine.dur) { endIntroCine(); return; }
     const hx = typeof HM !== 'undefined' ? HM.cx : px, hz = typeof HM !== 'undefined' ? HM.cz : pz;
-    const FLY = 4.4, sm_ = k => k * k * (3 - 2 * k);
-    /* where the flyby ends is where the glide begins, so the two join without a cut */
-    const endA = fy + .9, startA = endA - 2.3;
-    const orbit = (k) => { const a = lerp(startA, endA, k); return [hx + Math.sin(a) * 27, lerp(13, 9.5, k), hz + Math.cos(a) * 27]; };
+    const fz0 = typeof HM !== 'undefined' && HM.lot ? HM.lot.z0 : pz + 3, hz0 = typeof HM !== 'undefined' ? HM.z0 : hz - 9, hx0 = typeof HM !== 'undefined' ? HM.x0 : hx - 9;
+    const sm_ = k => k * k * (3 - 2 * k), seg = (a, b) => clamp((t - a) / (b - a), 0, 1);
+    const SH = [0, 2.6, 4.4, 6.0, 7.6, 9.9, INTRO_DUR];
+    let shot = SH.findIndex((s, i) => t >= s && t < SH[i + 1]); if (shot < 0) shot = 5;
     let cx, cy, cz, lx, ly, lz;
-    if (t < FLY) {
-      const k = sm_(t / FLY); [cx, cy, cz] = orbit(k);
-      lx = lerp(hx, px, k * .35); ly = lerp(4.2, 3.2, k); lz = lerp(hz, pz, k * .35);
-    } else {
-      const k = sm_((t - FLY) / (introCine.dur - FLY)), [ox, oy, oz] = orbit(1);
-      const fx = px + Math.sin(fy) * 5.2, fz = pz + Math.cos(fy) * 5.2;
-      cx = lerp(ox, fx, k); cy = lerp(oy, py + 1.9, k); cz = lerp(oz, fz, k);
-      lx = lerp(lerp(hx, px, .35), px, k); ly = lerp(3.2, py + 1.5, k); lz = lerp(lerp(hz, pz, .35), pz, k);
+    const faceX = px + Math.sin(fy) * 1, faceZ = pz + Math.cos(fy) * 1;
+    if (shot === 0) {                           /* across the street, a slow truck to the side */
+      const k = sm_(seg(0, 2.6));
+      cx = hx + lerp(-14, -4, k); cy = 1.7 + k * .6; cz = fz0 - 17;
+      lx = hx; ly = 4.2; lz = hz;
+    } else if (shot === 1) {                    /* low along the flower beds toward the front door */
+      const k = sm_(seg(2.6, 4.4)), bz = (fz0 + hz0) / 2;
+      cx = hx + 3.6; cy = .75; cz = lerp(fz0 + 1.5, hz0 - 3.5, k);
+      lx = hx + 2.6; ly = .3; lz = lerp(bz, hz0 - .5, k);
+    } else if (shot === 2) {                    /* round the boat on its trailer */
+      const k = sm_(seg(4.4, 6.0)), bx = hx0 - 7.5, bz = hz + 1, a = lerp(-2.2, -.9, k);
+      cx = bx + Math.sin(a) * 7; cy = 2.6; cz = bz + Math.cos(a) * 7;
+      lx = bx; ly = 1.7; lz = bz;
+    } else if (shot === 3) {                    /* the snowman and the reindeer */
+      const k = sm_(seg(6.0, 7.6));
+      cx = hx + lerp(-9, -2, k); cy = 1.5; cz = fz0 + 2.2;
+      lx = hx + lerp(-4, 3, k); ly = 1.1; lz = fz0 + 7.4;
+    } else if (shot === 4) {                    /* in front of you, pushing in to your face */
+      const k = sm_(seg(7.6, 9.2)), d = lerp(7, 1.35, k);
+      cx = px + Math.sin(fy) * d; cy = py + lerp(1.9, 1.78, k); cz = pz + Math.cos(fy) * d;
+      lx = px; ly = py + 1.78; lz = pz;
+      if (t > 8.5) showBubble(px, py + 2.1, pz); else hideBubble();
+    } else {                                    /* the camera jumps back to where it sits in play */
+      hideBubble();
+      const k = seg(9.9, INTRO_DUR), e = 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * .08;
+      const fx = px + Math.sin(fy) * 1.35, fzz = pz + Math.cos(fy) * 1.35;
+      cx = lerp(fx, playCam.x, e); cy = lerp(py + 1.78, playCam.y, e); cz = lerp(fzz, playCam.z, e);
+      lx = lerp(px, playLook.x, e); ly = lerp(py + 1.78, playLook.y, e); lz = lerp(pz, playLook.z, e);
     }
-    const u = t / introCine.dur;
-    if (u > .55 && u < .95) cineCard.classList.add('on'); else cineCard.classList.remove('on');
-    if (introCine.shotIdx !== 0) { introCine.shotIdx = 0; triggerCutFlash(); }
+    void faceX; void faceZ;
+    if (introCine.shotIdx !== shot) { introCine.shotIdx = shot; if (shot > 0) { triggerCutFlash(); introMusic.whoosh(shot === 5 ? 1.4 : .7); } }
+    cineLogo.classList.toggle('on', t > .25 && t < 2.5);
+    cineCap.classList.toggle('on', t > .9 && t < 2.5);
+    cineCard.classList.toggle('on', t > 6.1 && t < 7.5);
 
     const [sx, sy, sz] = clampCineShot(cx, cy, cz, lx, ly, lz);
     camera.position.set(sx, sy, sz);
@@ -33833,7 +33963,7 @@ await loadStep(35, 62, 'Connecting Saltline Online');
     sendBubble: (text, toUid = 'all') => sendChatMessage(text, toUid, toUid === 'all' ? 'All Players' : 'Player'),
   };
 })();
-await loadStep(36, 62, 'Tracers and muzzle blasts');
+await loadStep(36, 64, 'Tracers and muzzle blasts');
 /* =====================================================================
    GUN VISUALS AND HANDLING
    - Every gun class leaves its own tracer colour, thickness, speed and
@@ -34214,7 +34344,7 @@ try {
 
   window.__wallDamage = { get spots() { return spots.size; }, wallHit, blastWalls, chunk, puffDust };
 } catch (e) { console.error('wall-damage: this feature failed to start and is off', e); }
-await loadStep(37, 62, 'HD sound');
+await loadStep(37, 64, 'HD sound');
 /* =====================================================================
    HD AUDIO
    Every sound in the game is made in code, so "HD" here means better
@@ -34597,7 +34727,7 @@ try {
   setup();
   HD.playBuf = playBuf;
 } catch (e) { console.error('hd-audio: this feature failed to start and is off', e); }
-await loadStep(38, 62, 'Police waves and barricades');
+await loadStep(38, 64, 'Police waves and barricades');
 /* =====================================================================
    POLICE UPGRADE
    Builds on law-arsenal.js (its waves, tracking and property siege):
@@ -35021,15 +35151,18 @@ try {
 
   window.__policeUpgrade = { get plan() { return plan; }, barricades, choppers, placeBarricade, launchChopper, copBlast, get siege() { return siege; } };
 } catch (e) { console.error('police-upgrade: this feature failed to start and is off', e); }
-/* ---------- Lucia's three buttons: in the empty slot left of JUMP, in the bottom HUD ----------
-   On touch screens the ATTACK, STAY and DEFEND buttons move out of the floating bar and into the
-   bottom HUD's own layout. The left part of the HUD becomes a column the same height as the button
-   pad: on top, a row with the three buttons, level with the JUMP, ROLL, GUN, LOAD, FOCUS row and the
-   same height as JUMP; under it, the thumbstick and the HP/STM/HUN/FOC panel. The row fills the width
-   from the left edge of the screen to just left of JUMP, the three buttons share it evenly, and each
-   has its icon and its name. Nothing sits on top of them and they cover nothing, because they have
-   their own place in the layout. Off is an outline; on is filled with the button's colour
-   (ATTACK red, STAY yellow, DEFEND teal). */
+/* ---------- one slot for every button that comes and goes: bottom left, level with JUMP ----------
+   On touch screens the middle of the screen stays clear. Every button that appears for a moment goes
+   into one place in the bottom HUD's own layout: a row in the left column, level with and as tall as
+   the JUMP, ROLL, GUN, LOAD, FOCUS row, from the left edge of the screen to just left of JUMP, above the
+   thumbstick and the HP/STM/HUN/FOC panel. That covers:
+     - Lucia's ATTACK, STAY and DEFEND,
+     - the seat, sofa and bed buttons (CALL LUCIA, GET UP, ANGLE, FREE LOOK, zoom, TV channel, WATCH TV),
+     - the home repair buttons, the video player's buttons, DECORATE, GET OFF, the one-tap action
+       button for whatever is in reach, and the furniture editing buttons.
+   Their old panels move off the screen, and each button here works exactly like the one it stands for.
+   When there are more buttons than fit, the last place in the row is an arrow that shows the next few.
+   Off is an outline; on is filled (ATTACK red, STAY yellow, DEFEND teal, the rest teal). */
 try {
   const bar = $('lucia-bar'), app = $('app');
   if (bar && app) {
@@ -35038,15 +35171,88 @@ try {
     const low = document.createElement('div'); low.id = 'deckLow';
     left.append(row, low);
     const ORDER = ['rush', 'hold', 'follow'], NAME = { rush: 'ATTACK', hold: 'STAY', follow: 'DEFEND' };
-    const place = FXM.guard('lucia dock', () => {
+    /* the panels whose buttons come here, and how each of their buttons is pressed */
+    const SOURCES = [
+      ['#home15', 'button', 'click'], ['#mediaTV', 'button[data-a]', 'click'], ['#homeRepair', 'button', 'pointerdown'],
+      ['#ctx', null, 'click'], ['#deco', null, 'click'], ['#getoff', null, 'click'], ['#edit14', 'button', 'click'],
+      ['#negotiator', 'button[data-a]', 'pointerdown'], ['#negBreak', 'button[data-a]', 'pointerdown'],
+      ['#promptCard', null, 'pointerdown', el => el.classList.contains('on'), el => { const t = el.querySelector('.pcTxt'); return t && t.textContent; }],
+    ];
+    /* cards that also carry words: their buttons come to the slot, and their words show as a subtitle */
+    const CAPTIONS = [['#negotiator', 'p', 'Detective Hale'], ['#negBreak', 'p', 'Negotiation break']], saidCap = new Map();
+    function captions() {
+      for (const [sel, sub, who] of CAPTIONS) {
+        const c = document.querySelector(sel), el = c && c.querySelector(sub);
+        const txt = c && !c.hidden && el ? el.textContent.trim() : '';
+        if (txt && saidCap.get(sel) !== txt && typeof say === 'function') say(who, txt);
+        saidCap.set(sel, txt);
+      }
+    }
+    const SVG = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+    const ICONS = [
+      [/LUCIA|CALL/, '<circle cx="12" cy="7" r="3"/><path d="M6 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/>'],
+      [/GET UP|STAND/, '<path d="M12 19V5M6 11l6-6 6 6"/>'],
+      [/ANGLE|CAM/, '<rect x="3" y="7" width="14" height="11" rx="2"/><path d="M17 11l4-2v8l-4-2"/>'],
+      [/FREE|LOOK/, '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>'],
+      [/^\+$/, '<path d="M12 5v14M5 12h14"/>'],
+      [/^[−-]$/, '<path d="M5 12h14"/>'],
+      [/PAUSE/, '<path d="M8 5v14M16 5v14"/>'], [/PLAY/, '<path d="M7 4l12 8-12 8z"/>'], [/NEXT/, '<path d="M5 5l10 7-10 7zM18 5v14"/>'],
+      [/CLOSE|STOP/, '<path d="M6 6l12 12M18 6L6 18"/>'],
+      [/^WATCH$/, '<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3"/>'],
+      [/\bCH\b|CHANNEL|TV/, '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M9 21h6M8 2l4 4 4-4"/>'],
+      [/GIVE UP/, '<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>'], [/FIGHT/, '<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V5a1.5 1.5 0 0 1 3 0v6M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7s-5-2-6-5l-1.5-3a1.5 1.5 0 0 1 2.6-1.4L8 13"/>'], [/WAY OUT|EXIT/, '<path d="M14 4h5v16h-5M3 12h11M9 7l5 5-5 5"/>'],
+      [/FIX|REPAIR/, '<path d="M14 4a4 4 0 0 0-5 5L3 15l3 3 6-6a4 4 0 0 0 5-5l-3 2-2-2z"/>'],
+      [/DECORATE|PICK|⟲|⟳|CLOSER|FURTHER|DONE|PUT|DROP/, '<path d="M4 20l4-1 11-11-3-3L5 16z"/>'],
+      [/GET OFF/, '<path d="M15 12H3M9 6l-6 6 6 6M21 4v16"/>'],
+      [/SLEEP|BED|SIT|SOFA|USE|EAT|DINNER/, '<path d="M3 18v-6h18v6M3 14h18M6 12V8h5v4"/>'],
+    ];
+    const iconFor = t => { for (const [re, p] of ICONS) if (re.test(t)) return SVG(p); return SVG('<circle cx="12" cy="12" r="3.5"/>'); };
+    /* short labels, so each name fits its button */
+    const SHORT = [[/WATCH TV ON THE COUCH/, 'WATCH TV'], [/SIT DOWN FOR DINNER/, 'DINNER'], [/REST AT HOME UNTIL MORNING/, 'SLEEP'], [/MOVE ITEMS:?\s*(ON|OFF)/, 'MOVE ITEMS $1']];
+    const shortLabel = t => SHORT.reduce((a, [re, r]) => a.replace(re, r), t).replace(/\b(THE|A|AN)\s+/g, '').replace(/\s*·\s*/g, ' ').replace(/FIX NEAREST (WINDOW|WALL)/, 'FIX ONE').replace(/\s*\[[^\]]*\]\s*/g, ' ').trim().slice(0, 22);
+    const shown = el => {
+      if (!el || !el.isConnected || el.hidden) return false;
+      for (let q = el; q && q !== document.body; q = q.parentElement) if (q.hidden || (q.style && q.style.display === 'none')) return false;
+      if (typeof el.getClientRects === 'function') { try { const r = el.getClientRects(); if (r && r.length === 0 && document.body.getClientRects().length) return false; } catch (e) {} }
+      return true;
+    };
+    const proxies = new Map();   /* the original button -> its button in the row */
+    function proxyFor(orig, how, labelOf) {
+      let p = proxies.get(orig);
+      if (!p) {
+        p = document.createElement('button'); p.type = 'button'; p.className = 'lb-btn ctx-btn';
+        p.addEventListener('pointerdown', e => {
+          e.preventDefault(); e.stopPropagation();
+          if (how === 'pointerdown') orig.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }));
+          else orig.click();
+          if (navigator.vibrate) navigator.vibrate(8);
+          setTimeout(place, 60);
+        });
+        p.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
+        proxies.set(orig, p);
+      }
+      const label = shortLabel(((labelOf && labelOf(orig)) || orig.getAttribute('aria-label') || orig.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase());
+      const sig = label + '|' + orig.classList.contains('on') + '|' + !!orig.disabled;
+      if (p.dataset.sig !== sig) { p.dataset.sig = sig; p.innerHTML = `${iconFor(label)}<span>${label}</span>`; p.classList.toggle('on', orig.classList.contains('on')); p.disabled = !!orig.disabled; }
+      return p;
+    }
+    let page = 0, lastSig = '', place = () => {}, lastItems = [], lastVis = [];
+    const pager = document.createElement('button'); pager.type = 'button'; pager.className = 'lb-btn ctx-pager';
+    pager.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); page++; lastSig = ''; place(); });
+    pager.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
+    place = FXM.guard('bottom left slot', () => {
       const touch = app.classList.contains('istouch'), deck = $('deck'), stick = $('stick'), stats = $('bars');
       const ok = !!(touch && deck && stick);
       document.body.classList.toggle('lucia-in-deck', ok);
-      const isBtn = e => e && e.classList && e.classList.contains('lb-btn');
-      const btns = [...bar.children, ...row.children].filter(isBtn);
+      document.body.classList.toggle('ctx-slot', ok);
+      document.body.classList.toggle('on-foot', !(typeof P !== 'undefined' && P.car));
+      const isLucia = e => e && e.classList && e.classList.contains('lb-btn') && !e.classList.contains('ctx-btn') && !e.classList.contains('ctx-pager');
+      const lucia = [...new Set([...bar.children, ...row.children])].filter(isLucia);
       if (!ok) {
         /* a keyboard and mouse: everything goes back where it was */
-        for (const b of btns) { if (b.parentNode !== bar) bar.appendChild(b); const sp = b.querySelector('span'); if (sp && sp.dataset.was) sp.textContent = sp.dataset.was; }
+        for (const b of lucia) { b.style.display = ''; if (b.parentNode !== bar) bar.appendChild(b); const sp = b.querySelector('span'); if (sp && sp.dataset.was) sp.textContent = sp.dataset.was; }
+        for (const p of proxies.values()) if (p.parentNode) p.parentNode.removeChild(p);
+        if (pager.parentNode) pager.parentNode.removeChild(pager);
         if (left.parentNode) {
           const d = left.parentNode;
           if (stick && stick.parentNode === low) d.insertBefore(stick, left);
@@ -35055,29 +35261,61 @@ try {
         }
         return;
       }
-      /* the left column: Lucia's row on top, the thumbstick and the stats panel under it */
+      /* the left column: the slot on top, the thumbstick and the stats panel under it */
       if (left.parentNode !== deck) deck.insertBefore(left, deck.firstChild);
       if (stick.parentNode !== low) low.appendChild(stick);
       if (stats && stats.parentNode !== low) low.appendChild(stats);
       if (stick.parentNode === low && low.firstChild !== stick) low.insertBefore(stick, low.firstChild);
-      btns.sort((a, b) => ORDER.indexOf(a.dataset.order) - ORDER.indexOf(b.dataset.order));
-      for (const b of btns) {
-        if (b.parentNode !== row || row.lastChild !== b) row.appendChild(b);
-        const sp = b.querySelector('span'); const nm = NAME[b.dataset.order];
+      captions();
+      /* everything that wants to be on screen right now: the moment's buttons first, then Lucia's */
+      const items = [];
+      for (const [sel, sub, how, need, labelOf] of SOURCES) {
+        const host = document.querySelector(sel); if (!host || !host.isConnected) continue;
+        const btns = sub ? [...host.querySelectorAll(sub)] : [host];
+        for (const b of btns) if ((need ? need(b) && !b.hidden : shown(b))) items.push(proxyFor(b, how, labelOf));
+      }
+      lucia.sort((a, b) => ORDER.indexOf(a.dataset.order) - ORDER.indexOf(b.dataset.order));
+      for (const b of lucia) {
+        const sp = b.querySelector('span'), nm = NAME[b.dataset.order];
         if (sp && nm && sp.textContent !== nm) { if (!sp.dataset.was) sp.dataset.was = sp.textContent; sp.textContent = nm; }
       }
-      row.classList.toggle('show', bar.classList.contains('show'));
+      if (bar.classList.contains('show')) items.push(...lucia);
+      /* how many fit, and which page of them is showing */
+      const w = row.clientWidth || 180, cap = Math.max(2, Math.floor((w + 4) / 44));
+      const paged = items.length > cap, per = paged ? cap - 1 : cap, pages = Math.max(1, Math.ceil(items.length / per));
+      if (page >= pages) page = 0;
+      const vis = items.slice(page * per, page * per + per);
+      for (const p of proxies.values()) if (!items.includes(p) && p.parentNode) p.parentNode.removeChild(p);
+      for (const b of lucia) if (!items.includes(b)) { b.style.display = 'none'; if (b.parentNode !== row) row.appendChild(b); }
+      for (const b of items) b.style.display = vis.includes(b) ? '' : 'none';
+      if (paged) pager.innerHTML = `${SVG('<path d="M9 5l7 7-7 7"/>')}<span>${page + 1}/${pages}</span>`;
+      const sig = items.length + ':' + page + ':' + vis.map(b => b.dataset.sig || b.dataset.order).join(',');
+      if (sig !== lastSig) {
+        lastSig = sig;
+        for (const b of vis) row.appendChild(b);
+        for (const b of items) if (!vis.includes(b) && b.parentNode !== row) row.appendChild(b);
+        if (paged) row.appendChild(pager); else if (pager.parentNode) pager.parentNode.removeChild(pager);
+      }
+      row.classList.toggle('show', items.length > 0);
+      window.__ctxSlotCount = items.length; lastItems = items; lastVis = vis;
     });
     addEventListener('resize', place);
     addEventListener('orientationchange', () => setTimeout(place, 250));
     place();
     let t = 0;
     const _tickLD = tick;
-    tick = dt => { _tickLD(dt); if ((t -= dt) <= 0) { t = .25; place(); } };
-    window.__luciaDock = { place, get inDeck() { return document.body.classList.contains('lucia-in-deck'); } };
+    tick = dt => { _tickLD(dt); if ((t -= dt) <= 0) { t = .2; place(); } };
+    window.__luciaDock = {
+      place, get inDeck() { return document.body.classList.contains('lucia-in-deck'); },
+      get items() { return lastVis.map(b => b.dataset.sig ? b.dataset.sig.split('|')[0] : NAME[b.dataset.order] || ''); },
+      get all() { return lastItems.map(b => b.dataset.sig ? b.dataset.sig.split('|')[0] : NAME[b.dataset.order] || ''); },
+      get pages() { return row.contains && pager.parentNode === row ? pager.textContent : ''; },
+      nextPage() { page++; lastSig = ''; place(); },
+      press(label) { const b = lastVis.find(x => (x.dataset.sig ? x.dataset.sig.split('|')[0] : NAME[x.dataset.order]) === label); if (b) b.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true })); return !!b; },
+    };
   }
 } catch (e) { console.error('lucia-dock: this feature failed to start and is off', e); }
-await loadStep(39, 62, 'Top HUD tidy-up');
+await loadStep(39, 64, 'Top HUD tidy-up');
 /* ---------- Top HUD tidy-up on touch screens ----------
    - The four quick gun buttons (MG, MINI, RPG, NADE) are gone; those guns are
      still picked with the GUN button and the weapon wheel.
@@ -35392,7 +35630,7 @@ try {
   tick = dt => { _tickHL(dt); if (state === 'play' || state === 'down') updateHL(Math.min(.05, Math.max(.001, dt || .016))); };
   window.__headlights = { get highBeam() { return highBeam; }, slots };
 } catch (e) { console.error('headlights: this feature failed to start and is off', e); }
-await loadStep(40, 62, 'Home damage and repair');
+await loadStep(40, 64, 'Home damage and repair');
 /* =====================================================================
    HOME DAMAGE AND REPAIR
    Your house (engine10's Residence) now takes damage piece by piece:
@@ -35744,7 +35982,7 @@ try {
   const _tickEX = tick, exStep = FXM.guard('extras', dt => { stepRoom(dt); stepGearHud(dt); stepFires(dt); });
   tick = raw => { _tickEX(raw); exStep(Math.min(.05, Math.max(.001, raw || .016))); };
 } catch (e) { console.error('extras: this feature failed to start and is off', e); }
-await loadStep(41, 62, 'Parks and buildings for empty lots');
+await loadStep(41, 64, 'Parks and buildings for empty lots');
 /* =====================================================================
    CITY FILL: parks and buildings for the empty lots
    At start-up this scans the land on a 20 m grid for ground that has
@@ -35859,7 +36097,7 @@ try {
   if (litMats.length) daemon('cityfill-lights', 2, () => { const k = clamp((darkness() - .25) * 2, 0, 1) * .9; for (const m of litMats) m.emissiveIntensity = k; });
   window.__cityFill = made;
 } catch (e) { console.error('city-fill: this feature failed to start and is off', e); }
-await loadStep(42, 62, 'Glass and blood');
+await loadStep(42, 64, 'Glass and blood');
 /* =====================================================================
    BREAKING GLASS AND BLOOD SPLATTERS
    Glass: every break now throws shards of three shapes along the hit,
@@ -36065,7 +36303,7 @@ try {
   tick = dt => { _tickGB(dt); if (state === 'play' || state === 'down') stepGB(Math.min(dt, .05)); };
   window.__glassBlood = { burst, splat, get shards() { return shards.reduce((n, a) => n + a.filter(s => s.t > 0).length, 0); }, get carpet() { return carpet.length; } };
 } catch (e) { console.error('glass-blood: this feature failed to start and is off', e); }
-await loadStep(43, 62, 'Pro aim');
+await loadStep(43, 64, 'Pro aim');
 /* =====================================================================
    PRO AIM
    Holding AIM now zooms in on what you point at, like a real shooter:
@@ -36162,7 +36400,7 @@ try {
   };
   window.__proAim = { get target() { return target; }, get locked() { return locked; }, get zoom() { return zoomFov; } };
 } catch (e) { console.error('pro-aim: this feature failed to start and is off', e); }
-await loadStep(44, 62, 'Comic police chases');
+await loadStep(44, 64, 'Comic police chases');
 /* =====================================================================
    COMIC POLICE CHASES, LOUDSPEAKER AND THE NEGOTIATOR
    - Chases look and sound like a cartoon: POW / BAM / WHAM / SCREECH /
@@ -36417,7 +36655,7 @@ try {
   tick = dt => { _tickCP(dt); if (state === 'play' || state === 'down') stepAll(Math.min(dt, .05)); };
   window.__comicPolice = { pop, TOON, get negotiator() { return neg.on; }, speak: (t) => speak(t, 1), endNegotiator };
 } catch (e) { console.error('comic-police: this feature failed to start and is off', e); }
-await loadStep(45, 62, 'Saltline State Prison');
+await loadStep(45, 64, 'Saltline State Prison');
 /* =====================================================================
    SALTLINE STATE PRISON (80 parts: 50 below, and 30 more in the second list)
    A new district past the far west edge, reached by a causeway from the
@@ -36812,7 +37050,7 @@ try {
     parts: 80,
   };
 } catch (e) { console.error('prison: this feature failed to start and is off', e); }
-await loadStep(46, 62, 'Arrests and booking');
+await loadStep(46, 64, 'Arrests and booking');
 /* =====================================================================
    ARRESTS: CUFFS, THE RIDE, PROCESSING, RELEASE
    Police can now arrest you:
@@ -37001,7 +37239,7 @@ try {
   tick = dt => { _tickAR(dt); stepG(Math.min(dt, .05)); };
   window.__arrest = { surrender, get busy() { return !!S.stage; }, get stage() { return S.stage; }, state: S, skip: () => { if (S.stage === 'process') { stepI = steps.length; showStep(); } } };
 } catch (e) { console.error('arrest: this feature failed to start and is off', e); }
-await loadStep(47, 62, 'SWAT and the command post');
+await loadStep(47, 64, 'SWAT and the command post');
 /* =====================================================================
    HEAVY POLICE: ENFORCER TRUCKS, SWAT TRANSPORTERS, THE COMMAND POST,
    NEGOTIATION BREAKS AND A WAY OUT
@@ -37300,7 +37538,7 @@ try {
   clearCops = () => { _clearCopsSW(); teams.length = 0; if (cmd.on) teardown(false); cmd.gone = false; };
   window.__swatCommand = { teams, cmd, nb, deploy, makeHeavy, startBreak, markExit };
 } catch (e) { console.error('swat-command: this feature failed to start and is off', e); }
-await loadStep(48, 62, 'Police tactics and breaching');
+await loadStep(48, 64, 'Police tactics and breaching');
 /* =====================================================================
    POLICE GO IN AFTER YOU, AND THEIR TACTICS CHANGE WITH THEIR NUMBERS
    - Buildings: hide inside a shop, office or flat while wanted and the
@@ -37474,7 +37712,7 @@ try {
   tick = dt => { _tickPB(dt); if (state === 'play') stepAll(Math.min(dt, .05)); };
   window.__policeBreach = { bld, home, tac };
 } catch (e) { console.error('police-breach: this feature failed to start and is off', e); }
-await loadStep(49, 62, 'Hospital staff');
+await loadStep(49, 64, 'Hospital staff');
 /* =====================================================================
    CALDER GENERAL: A LIVING WARD AND A BEDSIDE TEAM WHEN YOU WAKE UP
    - Staff move through the ward: a nurse pushing a patient in a
@@ -37538,7 +37776,7 @@ try {
   tick = dt => { _tickHL(dt); stepG(Math.min(dt, .05)); };
   window.__hospitalLife = { walkers, bedside };
 } catch (e) { console.error('hospital-life: this feature failed to start and is off', e); }
-await loadStep(50, 62, 'Lucia commando');
+await loadStep(50, 64, 'Lucia commando');
 /* =====================================================================
    LUCIA THE COMMANDO (the ATTACK order)
    On ATTACK Lucia no longer runs straight at the nearest enemy. She:
@@ -37676,7 +37914,7 @@ try {
   };
   window.__luciaCommando = cm;
 } catch (e) { console.error('lucia-commando: this feature failed to start and is off', e); }
-await loadStep(51, 62, 'Prison or a job');
+await loadStep(51, 64, 'Prison or a job');
 /* ---------- The job card: prison, or a job ----------
    The game no longer opens on a job offer. The first time the player
    commits a crime, and every time after that when the police would arrest
@@ -37793,7 +38031,7 @@ try {
   };
   window.__jobCard = { offer, get open() { return open; }, get busy() { return open || retryT > 0 || retryAfterDown || firstT > 0; } };
 } catch (e) { console.error('job-card: this feature failed to start and is off', e); }
-await loadStep(52, 62, 'Courts, cafes and lights by the parks');
+await loadStep(52, 64, 'Courts, cafes and lights by the parks');
 /* ---------- Park life: courts, a cafe, more green, paths, benches and lights ----------
    Beside every park (the city's park blocks and the parks in the open lots)
    this adds, where there is free ground next to it:
@@ -37999,7 +38237,7 @@ try {
 
   window.__parkLife = { parks: parks.length, courts, cafes: cafesN, lawns, lamps: lampsAt.length, placed };
 } catch (e) { console.error('park-life: this feature failed to start and is off', e); }
-await loadStep(53, 62, 'Saltline International Airport');
+await loadStep(53, 64, 'Saltline International Airport');
 /* ---------- Saltline International Airport ----------
    A new island off the north shore, reached by a causeway road from the
    east district (and listed under Travel on the phone). It has:
@@ -38424,7 +38662,7 @@ try {
   tick = dt => { _tickAP(dt); stepAll(dt); };
   window.__airport = { planes, get flight() { return flight ? { t: flight.t, phase: flight.phase, s: flight.s, len: flight.len, y: flight.plane.position.y, to: flight.name } : null; }, flights: FLIGHTS.map(f => [f[0], f[1], f[2]]), ticketDesk, bounds: { x0: X0, x1: X1, z0: Z0, z1: Z1 }, desk: { x: 610, z: TZ1 + 7 } };
 } catch (e) { console.error('airport: this feature failed to start and is off', e); }
-await loadStep(54, 62, 'Your own songs and videos on the TV, and TV from bed');
+await loadStep(54, 64, 'Your own songs and videos on the TV, and TV from bed');
 /* ---------- Your own MP3s and videos on the TV, and TV from bed ----------
    1. The music player gets a "TV: MP3s and videos" button. Pick MP3s or
       videos from the phone (several at once is fine) and they play in order:
@@ -38608,7 +38846,7 @@ try {
   tick = dt => { _tickMT(dt); step(); };
   window.__mediaTV = { addFiles, get playing() { return !!window.__mediaTVOn; }, get list() { return list.map(q => q.name); }, startBedTV, endBedTV, get bed() { return !!bed; }, get wrist() { return wrist; }, setWrist, get fpWatch() { return fpWatch.visible; }, get onWatch() { return watchScreen.material === watchVidM; } };
 } catch (e) { console.error('media-tv: this feature failed to start and is off', e); }
-await loadStep(55, 62, 'Holo glasses');
+await loadStep(55, 64, 'Holo glasses');
 /* ---------- Holo glasses ----------
    A glasses button sits with the buttons at the top right. Put the glasses
    on and the view goes to first person with a holographic overlay. A row of
@@ -38740,7 +38978,7 @@ try {
   tick = dt => { _tickHG(dt); step(dt); };
   window.__holoGlasses = { get on() { return wearing; }, set: setGlasses, cats: () => [...on], toggle: k => { const b = chips.querySelector(`[data-k="${k}"]`); if (b) b.click(); }, get shown() { return pool.filter(d => d.style.display !== 'none').length; } };
 } catch (e) { console.error('holo-glasses: this feature failed to start and is off', e); }
-await loadStep(56, 62, 'Saltline Motors and Saltline Silicon islands');
+await loadStep(56, 64, 'Saltline Motors and Saltline Silicon islands');
 /* ================= two factory islands beside the airport =================
    West of Saltline International, two more islands of the same size as the airport's:
      Saltline Motors, a car factory: a huge assembly hall with a sawtooth roof and smoking stacks, an open
@@ -38976,7 +39214,7 @@ try {
   tick = dt => { _tickFI(dt); step(dt); };
   window.__factories = { motors: CI, silicon: PI_, barriers: barriers.length, shells: shells.length, robots: robots.length, newCars: lot.length, leds: leds.length };
 } catch (e) { console.error('factory-islands: this feature failed to start and is off', e); }
-await loadStep(57, 62, 'Boxing');
+await loadStep(57, 64, 'Boxing');
 /* ================= boxing: fist fights as a proper bout =================
    A fist fight now opens with the two of them shoving each other, then one of them throws the first punch.
    There are three punches, each with its own wind-up, strike and recovery:
@@ -39367,60 +39605,544 @@ await loadStep(57, 62, 'Boxing');
 
   window.__boxing = { get lastEnd() { return bout.lastEnd; }, get on() { return bout.on; }, get phase() { return bout.phase; }, get foe() { return bout.foe; }, me, it, punch: myPunch, end: endBout, LV };
 })();
-await loadStep(58, 62, 'Dinner at home');
-/* ================= dinner at home =================
-   Sitting down at your dining table at home is a meal: two plates with food appear in front of you and
-   whoever sits across from you, you eat (the food on the plate goes down bite by bite) and the meal bar
-   fills all the way up over about eight seconds. Getting up clears the table. */
+await loadStep(58, 64, 'Jumping onto things, climbing, vaulting and flips');
+/* ================= parkour: stand on things, climb, vault, flip =================
+   - Jump onto anything you can reach and stand on it: cars (the bonnet, the boot and the roof), benches,
+     tables, walls, crates, steps and other low things. Walk off the edge and you drop down again; jump
+     again from the top to get higher.
+   - Fences and other thin barriers up to about two and a half metres: run into one, or jump at it, and
+     you climb up and over to the other side.
+   - Running fast at something waist high (a bench, a low wall, a planter, a car's bonnet) and you vault
+     over it without stopping, hands on top.
+   - Press ROLL twice quickly: you roll, then spring up into a backflip. */
 (() => {
-  const M = { on: false, spec: null, plates: [], t: 0, start: 0, said: false };
-  const plateM = mat(0xf4f1e8, { roughness: .4 }), foodMs = [cm(0xc9762f), cm(0x4f9a3a), cm(0xe8c15a), cm(0x9b3b2a)];
-  const plateG = new T.CylinderGeometry(.19, .16, .03, 18), bowlG = new T.SphereGeometry(.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-  function plateAt(tbl, tx, tz) {
-    /* on the table top, 0.38 m in from its centre toward where the diner sits, kept on the top */
-    const top = (tbl.y || 0) + .855, dx = tx - tbl.x, dz = tz - tbl.z, d = Math.hypot(dx, dz) || 1;
-    const r = tbl.r || 0, c = Math.cos(r), s = Math.sin(r);
-    let lx = (dx * c - dz * s) / d * .38, lz = (dx * s + dz * c) / d * .38;
-    lx = clamp(lx * 2.2, -.85, .85); lz = clamp(lz, -.38, .38);
+  const PK = { climb: null, vault: null, flip: null, lastRoll: -9, t: 0, top: 0, on: null, bumpT: 0 };
+  const near = (x, z, r, f) => {
+    const i0 = Math.floor((x - r) / 24), i1 = Math.floor((x + r) / 24), j0 = Math.floor((z - r) / 24), j1 = Math.floor((z + r) / 24);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const c of buckets.get(bkey(i, j)) || []) f(c);
+  };
+  /* the highest thing you can stand on under (x, z) that is no higher than y + up */
+  function topAt(x, z, y, up) {
+    let best = 0, what = null;
+    near(x, z, .3, c => {
+      if (c.pane || (c.y0 || 0) > .3 || c.h < .25 || c.h > 6.5) return;
+      if (c.x1 - c.x0 < .34 || c.z1 - c.z0 < .34) return;            /* fences and posts: climb them, don't stand on them */
+      if (x < c.x0 - .12 || x > c.x1 + .12 || z < c.z0 - .12 || z > c.z1 + .12) return;
+      if (c.h > y + up || c.h <= best) return;
+      best = c.h; what = c;
+    });
+    for (const c of cars) {
+      if (c.dead || c === P.car || c.def.air || c.def.boat || c.def.bike || (c.mesh && !c.mesh.parent)) continue;
+      const dx = x - c.x, dz = z - c.z; if (dx * dx + dz * dz > 40) continue;
+      const s = Math.sin(c.yaw), co = Math.cos(c.yaw), lz = dx * s + dz * co, lx = dx * co - dz * s, d = c.def;
+      if (Math.abs(lx) > d.w / 2 || Math.abs(lz) > d.l / 2) continue;
+      let h = (c.y || 0) + .45 + d.h;
+      const [cw, ch, cl, cz] = d.cab; if (Math.abs(lx) < cw / 2 && Math.abs(lz - cz) < cl / 2) h += ch;
+      if (h > y + up || h <= best) continue;
+      best = h; what = c;
+    }
+    return { h: best, what };
+  }
+  /* something thin to climb, or low to vault, just ahead along the way you are going */
+  function ahead(dirx, dirz, reach) {
+    let hit = null;
+    near(P.x + dirx * reach / 2, P.z + dirz * reach / 2, reach, c => {
+      if (c.pane || (c.y0 || 0) > .3 || c.h < .4 || c.h > 2.7 || c.h <= P.y + .25) return;
+      const w = c.x1 - c.x0, d = c.z1 - c.z0;
+      for (let s = .2; s <= reach; s += .2) {
+        const x = P.x + dirx * s, z = P.z + dirz * s;
+        if (x > c.x0 - .05 && x < c.x1 + .05 && z > c.z0 - .05 && z < c.z1 + .05) {
+          /* how deep it is along the way you are going */
+          const depth = Math.abs(dirx) > Math.abs(dirz) ? w : d;
+          if (!hit || s < hit.s) hit = { c, s, depth, thin: Math.min(w, d) < .5 };
+          break;
+        }
+      }
+    });
+    return hit;
+  }
+  const clearAt = (x, z) => { const p = { x, z, y: 0 }; const ox = p.x, oz = p.z; collide(p, .4); return Math.hypot(p.x - ox, p.z - oz) < .05; };
+  function startMove(kind, hit, dirx, dirz) {
+    const over = hit.s + hit.depth + .55;
+    const tx = P.x + dirx * over, tz = P.z + dirz * over;
+    const land = topAt(tx, tz, hit.c.h + .3, .5);
+    if (!clearAt(tx, tz) && !land.h) return false;
+    PK[kind] = { t: 0, dur: kind === 'climb' ? .8 + hit.c.h * .12 : .42, x0: P.x, z0: P.z, y0: P.y, x1: tx, z1: tz, y1: land.h, top: hit.c.h, yaw: Math.atan2(dirx, dirz) };
+    P.vy = 0;
+    try { Audio_.noise(.08, .18, kind === 'climb' ? 900 : 600); } catch (e) {}
+    return true;
+  }
+  const dirNow = () => { const v = Math.hypot(move.vx, move.vz); return v > .3 ? [move.vx / v, move.vz / v, v] : [Math.sin(P.yaw), Math.cos(P.yaw), 0]; };
+  const indoor = () => (typeof INNER !== 'undefined' && INNER.on) || (typeof floorNo !== 'undefined' && floorNo > 0) || (typeof inHouse === 'function' && inHouse());
+  const free = () => state === 'play' && !P.car && !P.ride && !(typeof me15 !== 'undefined' && me15) && !(typeof swim !== 'undefined' && swim.on) && !window.__ghostActive && !(typeof KO !== 'undefined' && KO) && !(window.__boxing && window.__boxing.on);
+
+  /* ROLL twice quickly: a roll, then a backflip */
+  const _dodgePK = dodge;
+  dodge = () => {
+    const now = performance.now() / 1000;
+    if (free() && now - PK.lastRoll < .5 && !PK.flip && !PK.climb && !PK.vault) {
+      PK.flip = { t: 0, dur: .78 }; P.vy = 8.2; if (typeof move !== 'undefined') { move.roll = 0; move.cool = .5; }
+      PK.lastRoll = -9; try { Audio_.noise(.1, .22, 700); Audio_.tone(520, .12, .08, 'triangle'); } catch (e) {}
+      return;
+    }
+    const before = move.roll; _dodgePK(); if (move.roll > before) PK.lastRoll = now;
+  };
+
+  const _updatePlayerPK = updatePlayer;
+  updatePlayer = dt => {
+    if (!free() || (indoor() && !PK.flip)) { PK.climb = PK.vault = null; if (!free()) PK.flip = null; PK.top = 0; PK.on = null; return _updatePlayerPK(dt); }
+    const mv = PK.climb || PK.vault;
+    if (mv) {
+      /* climbing over or vaulting: the move carries you, nothing else does */
+      mv.t += dt; const k = Math.min(1, mv.t / mv.dur);
+      const lift = PK.climb ? (k < .55 ? k / .55 : 1) : Math.sin(k * Math.PI);
+      const along = PK.climb ? (k < .45 ? k * .35 : .16 + (k - .45) / .55 * .84) : k;
+      P.x = lerp(mv.x0, mv.x1, along); P.z = lerp(mv.z0, mv.z1, along);
+      const topY = mv.top + (PK.climb ? .15 : .35);
+      P.y = k < .6 ? lerp(mv.y0, topY, PK.climb ? lift : Math.min(1, k * 2.2)) : lerp(topY, mv.y1, (k - .6) / .4);
+      if (PK.vault) P.y = Math.max(lerp(mv.y0, mv.y1, k), mv.y0 + (topY - mv.y0) * Math.sin(k * Math.PI));
+      P.yaw = mv.yaw; P.vy = 0; P.gy = k >= 1 ? mv.y1 : P.y;
+      if (k >= 1) { PK.climb = PK.vault = null; PK.top = mv.y1; P.y = mv.y1; P.gy = mv.y1; }
+      if (P.mesh) { P.mesh.position.set(P.x, P.y, P.z); P.mesh.rotation.y = P.yaw; }
+      return;
+    }
+    /* jumping from the top of something (the core only jumps from the ground) */
+    const standing = PK.top > 0 && Math.abs(P.y - PK.top) < .02;
+    if (keys.Space && (standing || (P.y === 0 && !PK.jumpHeld))) { P.vy = 7.3; P.y += .02; PK.jumpHeld = true; }
+    if (!keys.Space) PK.jumpHeld = false;
+    const py0 = P.y, vyBefore = P.vy;
+    /* on top of something, the core would let gravity pull you through it, so carry the height in */
+    const carried = PK.top > 0 && standing && vyBefore <= 0;
+    _updatePlayerPK(dt);
+    if (carried) { P.y = Math.max(P.y, PK.top); }
+    /* riding on a moving car */
+    if (PK.on && PK.on.vx !== undefined && standing) { P.x += (PK.on.vx || 0) * dt; P.z += (PK.on.vz || 0) * dt; }
+    /* land on, or stay on, whatever is under you */
+    const falling = P.vy <= 0 || carried;
+    /* near the top of a jump you can pull yourself up onto something a little higher, like a car's bonnet */
+    const grab = !falling && P.y > .45 && P.vy < 3.2;
+    const t = topAt(P.x, P.z, Math.max(P.y, py0), falling ? (P.y > .45 ? .42 : .12) : grab ? .6 : 0);
+    if (t.h > 0 && (falling || grab) && P.y <= t.h + .05 && py0 >= t.h - (grab ? .8 : .5)) {
+      if (P.y < t.h - .02 && vyBefore < -6) { try { Audio_.noise(.06, .2, 300); } catch (e) {} }
+      P.y = t.h; P.vy = 0; PK.top = t.h; PK.on = t.what; P.gy = t.h;
+    } else if (t.h === 0 || P.y > t.h + .05) {
+      if (PK.top && P.y <= PK.top + .05 && !t.h) { PK.top = 0; PK.on = null; P.gy = 0; P.vy = Math.min(P.vy, -.5); }
+      else if (P.y > (t.h || 0) + .05) { PK.top = t.h > 0 ? PK.top : 0; }
+    }
+    if (P.y > 0 && P.vy < 0 && P.y < (t.h || 0)) P.y = t.h;
+    if (P.mesh && PK.top) P.mesh.position.y = P.y;
+    /* running at something: a low thing is vaulted, a fence is climbed (also when you jump at it) */
+    const [dx, dz, v] = dirNow();
+    if (!PK.flip && (v > 1.2 || keys.Space)) {
+      const hit = ahead(dx, dz, v > 5.5 ? 1.5 : .9);
+      if (hit) {
+        const rel = hit.c.h - P.y;
+        if (v > 5.5 && rel < 1.35 && hit.depth < 2.6) startMove('vault', hit, dx, dz);
+        else if (hit.thin && rel < 2.6 && hit.s < .8) { PK.bumpT += dt; if (PK.bumpT > .22 || keys.Space) { PK.bumpT = 0; startMove('climb', hit, dx, dz); } }
+      } else PK.bumpT = 0;
+    }
+    /* the backflip */
+    if (PK.flip) {
+      PK.flip.t += dt; P.x -= Math.sin(P.yaw) * dt * 1.6; P.z -= Math.cos(P.yaw) * dt * 1.6;
+      if (PK.flip.t >= PK.flip.dur && P.y <= (PK.top || 0) + .05) PK.flip = null;
+      if (PK.flip && PK.flip.t > 1.6) PK.flip = null;
+    }
+  };
+
+  /* poses: climbing, vaulting and the flip, drawn after everything else has posed you */
+  const pose = FXM.guard('parkour pose', () => {
+    const m = P.mesh; if (!m || !m.arms || P.car) return;
+    if (PK.climb) {
+      const k = Math.min(1, PK.climb.t / PK.climb.dur), reach = Math.sin(PK.climb.t * 9);
+      m.arms[0].rotation.set(-2.7 + reach * .35, 0, .15); m.arms[1].rotation.set(-2.7 - reach * .35, 0, -.15);
+      m.legs[0].rotation.x = -.9 * Math.max(0, reach); m.legs[1].rotation.x = -.9 * Math.max(0, -reach);
+      m.rotation.x = k > .45 && k < .75 ? .5 : .1;
+    } else if (PK.vault) {
+      const k = Math.min(1, PK.vault.t / PK.vault.dur);
+      m.arms[0].rotation.set(-1.2, 0, .1); m.arms[1].rotation.set(-1.2, 0, -.1);
+      m.legs[0].rotation.x = -1.2 * Math.sin(k * Math.PI); m.legs[1].rotation.x = -1.5 * Math.sin(k * Math.PI);
+      m.rotation.order = 'YXZ'; m.rotation.x = .35 * Math.sin(k * Math.PI); m.rotation.z = .5 * Math.sin(k * Math.PI);
+    } else if (PK.flip) {
+      const k = Math.min(1, PK.flip.t / PK.flip.dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      m.rotation.order = 'YXZ'; m.rotation.x = -e * Math.PI * 2; m.rotation.z = 0;
+      const tuck = Math.sin(k * Math.PI);
+      m.legs[0].rotation.x = m.legs[1].rotation.x = -1.6 * tuck; m.arms[0].rotation.set(-2.4 * tuck, 0, .2); m.arms[1].rotation.set(-2.4 * tuck, 0, -.2);
+      m.position.y = P.y + tuck * .35;
+    } else if (m.rotation.z && !PK.climb) m.rotation.z = 0;
+  });
+  const _tickPK = tick;
+  tick = dt => { _tickPK(dt); pose(); };
+  window.__parkour = { get top() { return PK.top; }, get climbing() { return !!PK.climb; }, get vaulting() { return !!PK.vault; }, get flipping() { return !!PK.flip; }, topAt };
+})();
+await loadStep(59, 64, 'Dinner at home');
+/* ================= dinner at home: three dinner cutscenes =================
+   Sitting down at your dining table at home plays a dinner scene of about 17.5 seconds, with no HUD on
+   screen, while the meal bar fills all the way up:
+     1. You pull out Lucia's chair, she sits, you push it in, walk round and sit down.
+     2. The camera flies slowly over the table: the meals, the drinks and the desserts.
+     3. It pulls back to a side view of the two of you eating, chatting, raising a toast, drinking and
+        eating again, with little speech bubbles.
+   The table is laid for the scene: a cloth runner, a plate with food, a fork, a knife, a cup or glass
+   and a napkin for each of you, serving dishes, drinks and desserts, and a chair for Lucia if there is
+   none. Three dinners take turns, each with its own food, drinks, table and camera moves:
+     Italian night, sushi and noodles, and a holiday roast.
+   Esc or a tap on the picture skips to the end (the meal bar still fills). Getting up clears the table. */
+(() => {
+  const V3 = T.Vector3;
+  const std = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .55, metalness: 0 }, o));
+  const M_ = {
+    plate: std(0xf6f3ea, { roughness: .3 }), rim: std(0xd9b25a, { metalness: .6, roughness: .3 }),
+    silver: std(0xd8dde4, { metalness: .9, roughness: .22 }), glass: std(0xcfe8ff, { transparent: true, opacity: .35, roughness: .05 }),
+    wine: std(0x7a1028, { transparent: true, opacity: .85, roughness: .1 }), bubbly: std(0xf3d67a, { transparent: true, opacity: .8, roughness: .1 }),
+    tea: std(0x8a5a2a, { roughness: .2 }), bottleG: std(0x1d4a2a, { roughness: .15, metalness: .2 }), bottleD: std(0x1a1410, { roughness: .2 }),
+    flame: new T.MeshBasicMaterial({ color: 0xffc36a }), wax: std(0xf7f0de), gold: std(0xd9b25a, { metalness: .7, roughness: .3 }),
+    bowl: std(0x2d3a52, { roughness: .35 }), wood: std(0x7b5230), black: std(0x16181d), white: std(0xfbfbf7),
+  };
+  const F = {
+    pasta: std(0xf2cf6b), sauce: std(0xb8321e), meat: std(0x6d3a22), basil: std(0x3f8f35), bread: std(0xd9a352), cheese: std(0xf5e6a8),
+    rice: std(0xfaf8f2), nori: std(0x1c2a1e), salmon: std(0xf08a5d), tuna: std(0xc2344a), egg: std(0xf3c94a), noodle: std(0xf0d890), broth: std(0xc98a3d),
+    green: std(0x5aa843), roast: std(0x9a5a26), potato: std(0xe0b357), carrot: std(0xe8742a), pea: std(0x7fc04a), gravy: std(0x6a3b1e),
+    cake: std(0x4a2615), cream: std(0xfff3e0), berry: std(0xc2184b), mochiP: std(0xf7b6c8), mochiG: std(0xb9e3a1), mochiW: std(0xfbf5ea),
+    tira: std(0xc9a17a), cocoa: std(0x5a3520), orange: std(0xf2992e), grape: std(0x6d2a6e),
+  };
+  const cyl = (rt, rb, h, m, seg = 16) => new T.Mesh(new T.CylinderGeometry(rt, rb, h, seg), m);
+  const sph = (r, m, sx = 1, sy = 1, sz = 1) => { const o = new T.Mesh(new T.SphereGeometry(r, 12, 8), m); o.scale.set(sx, sy, sz); return o; };
+  const bx = (w, h, d, m) => new T.Mesh(new T.BoxGeometry(w, h, d), m);
+  const at = (o, x, y, z, parent) => { o.position.set(x, y, z); if (parent) parent.add(o); return o; };
+
+  /* ---------- the three dinners ---------- */
+  const DINNERS = [
+    { name: 'Italian night', cloth: 0xb3262e, napkin: 0xf4efe4, cup: 'wine', candles: true, cam: 'dolly',
+      plate: g => { for (let i = 0; i < 6; i++) { const n = at(new T.Mesh(new T.TorusGeometry(.06 - i * .006, .012, 6, 14), F.pasta), (i % 2) * .02, .02 + i * .008, 0, g); n.rotation.x = Math.PI / 2; } at(sph(.05, F.sauce, 1, .4, 1), 0, .065, 0, g); for (const a of [0, 2.1, 4.2]) at(sph(.025, F.meat), Math.cos(a) * .07, .05, Math.sin(a) * .07, g); at(sph(.012, F.basil), .02, .09, .01, g); },
+      centre: [
+        g => { at(cyl(.2, .14, .09, M_.plate), 0, .045, 0, g); for (let i = 0; i < 8; i++) { const n = at(new T.Mesh(new T.TorusGeometry(.13 - i * .012, .016, 6, 16), F.pasta), 0, .08 + i * .01, 0, g); n.rotation.x = Math.PI / 2; } at(sph(.09, F.sauce, 1, .35, 1), 0, .14, 0, g); for (let i = 0; i < 5; i++) at(sph(.03, F.meat), Math.cos(i * 1.25) * .1, .13, Math.sin(i * 1.25) * .1, g); },
+        g => { at(bx(.34, .03, .16, M_.wood), 0, .015, 0, g); for (let i = 0; i < 5; i++) { const b = at(bx(.06, .04, .12, F.bread), -.13 + i * .065, .05, 0, g); b.rotation.z = .2; } },
+        g => { at(cyl(.13, .08, .08, M_.bowl), 0, .04, 0, g); for (let i = 0; i < 9; i++) at(sph(.03, i % 3 ? F.green : F.sauce), Math.cos(i) * .07, .08, Math.sin(i) * .07, g); },
+        g => { at(cyl(.045, .045, .26, M_.bottleD), 0, .13, 0, g); at(cyl(.016, .04, .08, M_.bottleD), 0, .3, 0, g); at(cyl(.046, .046, .09, M_.gold), 0, .14, 0, g); },
+        g => { at(cyl(.11, .11, .02, M_.plate), 0, .01, 0, g); for (const x of [-.045, .045]) { at(bx(.07, .025, .07, F.tira), x, .035, 0, g); at(bx(.07, .02, .07, F.cream), x, .057, 0, g); at(bx(.07, .006, .07, F.cocoa), x, .07, 0, g); } },
+        g => { at(cyl(.11, .11, .02, M_.plate), 0, .01, 0, g); for (let i = 0; i < 4; i++) at(sph(.03, F.cheese, 1, .7, 1), Math.cos(i * 1.6) * .05, .035, Math.sin(i * 1.6) * .05, g); at(sph(.03, F.grape), 0, .04, 0, g); },
+      ] },
+    { name: 'Sushi and noodles', cloth: 0x1f2a3a, napkin: 0xd94c5c, cup: 'tea', candles: false, cam: 'orbit',
+      plate: g => { for (let i = 0; i < 4; i++) { const x = -.06 + (i % 2) * .12, z = -.04 + Math.floor(i / 2) * .08; at(cyl(.03, .03, .04, F.nori, 12), x, .035, z, g); at(cyl(.024, .024, .042, F.rice, 12), x, .036, z, g); at(cyl(.014, .014, .044, i % 2 ? F.salmon : F.tuna, 8), x, .037, z, g); } at(sph(.02, F.green), .07, .03, .06, g); },
+      centre: [
+        g => { at(bx(.42, .03, .16, M_.wood), 0, .015, 0, g); for (let i = 0; i < 6; i++) { const x = -.17 + i * .068; at(bx(.05, .03, .09, F.rice), x, .045, 0, g); at(bx(.052, .014, .092, i % 3 === 0 ? F.salmon : i % 3 === 1 ? F.tuna : F.egg), x, .066, 0, g); } },
+        g => { at(cyl(.12, .07, .09, M_.black), 0, .045, 0, g); at(cyl(.11, .11, .01, F.broth), 0, .085, 0, g); for (let i = 0; i < 6; i++) { const n = at(new T.Mesh(new T.TorusGeometry(.05 + (i % 3) * .015, .006, 4, 14), F.noodle), 0, .09, 0, g); n.rotation.x = Math.PI / 2; } at(sph(.025, F.egg, 1, .6, 1), .04, .095, .02, g); at(sph(.015, F.green), -.04, .095, -.02, g); },
+        g => { at(sph(.08, M_.white, 1, .85, 1), 0, .07, 0, g); at(cyl(.012, .02, .09, M_.white), .09, .09, 0, g).rotation.z = -1; at(cyl(.02, .02, .02, M_.white), 0, .14, 0, g); },
+        g => { at(cyl(.1, .1, .02, M_.plate), 0, .01, 0, g); [F.mochiP, F.mochiG, F.mochiW].forEach((m, i) => at(sph(.034, m, 1, .8, 1), Math.cos(i * 2.1) * .045, .04, Math.sin(i * 2.1) * .045, g)); },
+        g => { at(cyl(.12, .1, .03, M_.plate), 0, .015, 0, g); for (let i = 0; i < 7; i++) at(sph(.03, [F.orange, F.grape, F.berry, F.green][i % 4]), Math.cos(i * .9) * .07, .045, Math.sin(i * .9) * .07, g); },
+        g => { at(cyl(.08, .06, .06, M_.bowl), 0, .03, 0, g); at(sph(.06, F.green, 1, .4, 1), 0, .06, 0, g); },
+      ] },
+    { name: 'Holiday roast', cloth: 0x1e5a34, napkin: 0xd9b25a, cup: 'flute', candles: true, cam: 'crane',
+      plate: g => { at(bx(.09, .025, .06, F.roast), -.03, .03, 0, g); for (let i = 0; i < 3; i++) at(sph(.022, F.potato), .05, .03, -.04 + i * .04, g); for (let i = 0; i < 4; i++) at(bx(.045, .014, .014, F.carrot), -.02 + i * .02, .025, .06, g); for (let i = 0; i < 6; i++) at(sph(.009, F.pea), -.06 + i * .012, .025, -.06, g); },
+      centre: [
+        g => { at(cyl(.22, .18, .03, M_.plate), 0, .015, 0, g); at(sph(.13, F.roast, 1.25, .75, 1), 0, .1, 0, g); for (const s of [-1, 1]) { at(sph(.045, F.roast, 1.4, .8, .8), s * .15, .08, .07, g); at(cyl(.008, .008, .05, M_.white), s * .2, .09, .09, g).rotation.z = s * 1.2; } for (let i = 0; i < 8; i++) at(sph(.028, i % 2 ? F.potato : F.carrot), Math.cos(i * .8) * .19, .04, Math.sin(i * .8) * .19, g); },
+        g => { at(sph(.05, M_.white, 1.6, .6, .9), 0, .03, 0, g); at(cyl(.045, .045, .01, F.gravy), 0, .05, 0, g); },
+        g => { at(cyl(.12, .09, .06, M_.bowl), 0, .03, 0, g); for (let i = 0; i < 6; i++) at(sph(.03, F.bread, 1, .8, 1), Math.cos(i) * .06, .07, Math.sin(i) * .06, g); },
+        g => { at(cyl(.045, .045, .25, M_.bottleG), 0, .125, 0, g); at(cyl(.016, .04, .08, M_.bottleG), 0, .29, 0, g); at(cyl(.02, .02, .04, M_.gold), 0, .35, 0, g); },
+        g => { at(cyl(.13, .13, .02, M_.plate), 0, .01, 0, g); at(new T.Mesh(new T.CylinderGeometry(.1, .1, .1, 24, 1, false, .6, Math.PI * 2 - .9), F.cake), 0, .07, 0, g); at(new T.Mesh(new T.CylinderGeometry(.102, .102, .015, 24, 1, false, .6, Math.PI * 2 - .9), F.cream), 0, .125, 0, g); for (let i = 0; i < 6; i++) at(sph(.012, F.berry), Math.cos(i + 1.4) * .07, .135, Math.sin(i + 1.4) * .07, g); },
+        g => { for (let i = 0; i < 3; i++) { const x = -.08 + i * .08; at(cyl(.028, .022, .04, M_.gold), x, .02, 0, g); at(sph(.03, F.cream, 1, .8, 1), x, .055, 0, g); at(sph(.01, F.berry), x, .08, 0, g); } },
+      ] },
+  ];
+
+  /* ---------- small speech bubbles ---------- */
+  const bubbleTex = {};
+  function bubble(word) {
+    if (!bubbleTex[word]) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.strokeStyle = '#111'; x.lineWidth = 6;
+      x.beginPath(); if (x.roundRect) x.roundRect(8, 8, 240, 84, 30); else x.rect(8, 8, 240, 84); x.fill(); x.stroke();
+      x.beginPath(); x.moveTo(90, 90); x.lineTo(70, 122); x.lineTo(124, 90); x.fill(); x.stroke();
+      x.fillStyle = '#111'; x.font = '800 44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(word, 128, 52);
+      bubbleTex[word] = new T.CanvasTexture(c);
+    }
+    const s = new T.Sprite(new T.SpriteMaterial({ map: bubbleTex[word], transparent: true, depthTest: false }));
+    s.scale.set(.5, .25, 1); s.renderOrder = 20; return s;
+  }
+  const WORDS = [['So good!', 'Mmm', 'Haha!', 'Love it', 'Tell me more', 'Really?'], ['Cheers!', 'To us!']];
+
+  /* ---------- state ---------- */
+  const DUR = 17.6;
+  const D = { on: false, spec: null, t: 0, v: 0, dress: null, start: 0, said: false, cine: false,
+    her: null, herPose: null, myPose: null, herChair: null, chairHome: null, tempChair: null, fov: 0, settings: [], bubbles: [] };
+  const tmp = new V3(), tmp2 = new V3(), camPos = new V3(), camLook = new V3();
+  const ease = k => k * k * (3 - 2 * k), seg = (t, a, b) => ease(clamp((t - a) / (b - a), 0, 1));
+  const clampIn = p => (typeof HM !== 'undefined' ? { x: clamp(p.x, HM.x0 + .6, HM.x1 - .6), z: clamp(p.z, HM.z0 + .6, HM.z1 - .6) } : p);
+
+  function endCine() {
+    if (!D.cine) return;
+    D.cine = false; window.__dinnerCine = false;
+    if (D.fov) { camera.fov = D.fov; camera.updateProjectionMatrix(); }
+  }
+  function clearAll() {
+    if (D.dress) scene.remove(D.dress);
+    if (D.tempChair) scene.remove(D.tempChair);
+    if (D.herChair && D.chairHome) D.herChair.position.copy(D.chairHome);
+    for (const b of D.bubbles) if (b.s.parent) b.s.parent.remove(b.s);
+    endCine();
+    Object.assign(D, { on: false, spec: null, dress: null, tempChair: null, herChair: null, chairHome: null, settings: [], bubbles: [] });
+  }
+  function finish() {
+    if (save.hunger !== 'off') save.food = 100;
+    if (typeof hungerSaid !== 'undefined') hungerSaid = 0;
+    D.t = Math.max(D.t, DUR); endCine();
+    if (D.herChair && D.chairHome) D.herChair.position.copy(D.chairHome);
+    for (const s of D.settings) { s.fork.position.copy(s.rest.fork); s.fork.rotation.x = 0; s.cup.position.copy(s.rest.cup); s.cup.rotation.x = 0; s.food.scale.setScalar(.2); }
+    if (!D.said) { D.said = true; if (typeof persist === 'function') persist(); banner('Full', 'Meal bar 100%', '#8ff0a4', 2); }
+  }
+
+  /* lay the table: a runner, a place setting for each of you and the serving dishes in the middle */
+  function layTable(tbl, diners) {
+    const v = DINNERS[D.v], top = (tbl.y || 0) + .855, r = tbl.r || 0, c = Math.cos(r), s = Math.sin(r);
+    const g = new T.Group(); g.position.set(tbl.x, top, tbl.z); g.rotation.y = r; scene.add(g); D.dress = g;
+    const toLocal = p => { const dx = p.x - tbl.x, dz = p.z - tbl.z; return { x: dx * c - dz * s, z: dx * s + dz * c }; };
+    at(bx(2.0, .006, .42, std(v.cloth, { roughness: .9 })), 0, .003, 0, g);
+    const spots = [];
+    for (const who of diners) {
+      const L = toLocal(who.seat), d = Math.hypot(L.x, L.z) || 1, ux = L.x / d, uz = L.z / d;
+      const px = clamp(ux * 2, -.78, .78), pz = clamp(uz * 2, -.36, .36);
+      const st = new T.Group(); st.position.set(px, 0, pz); st.rotation.y = Math.atan2(ux, uz); g.add(st);
+      at(cyl(.2, .17, .018, M_.plate, 24), 0, .012, 0, st); at(new T.Mesh(new T.TorusGeometry(.185, .006, 4, 28), M_.rim), 0, .02, 0, st).rotation.x = Math.PI / 2;
+      const food = new T.Group(); at(food, 0, .012, 0, st); v.plate(food);
+      const fork = new T.Group(); at(bx(.018, .006, .17, M_.silver), 0, .006, 0, fork); for (const x of [-.008, 0, .008]) at(bx(.003, .005, .04, M_.silver), x, .006, -.1, fork);
+      at(fork, -.25, .004, 0, st);
+      const knife = new T.Group(); at(bx(.016, .006, .12, M_.silver), 0, .006, .03, knife); at(bx(.022, .004, .09, M_.silver), .003, .006, -.07, knife);
+      at(knife, .25, .004, 0, st);
+      const napM = std(v.napkin, { roughness: .95 });
+      at(bx(.13, .012, .13, napM), -.36, .008, .02, st).rotation.y = .35;
+      at(new T.Mesh(new T.ConeGeometry(.05, .12, 3), napM), -.36, .07, .02, st).rotation.x = .1;
+      const cup = new T.Group();
+      if (v.cup === 'wine') { at(cyl(.045, .03, .002, M_.glass), 0, .001, 0, cup); at(cyl(.004, .004, .1, M_.glass), 0, .05, 0, cup); at(cyl(.045, .03, .08, M_.glass), 0, .14, 0, cup); at(cyl(.038, .028, .035, M_.wine), 0, .125, 0, cup); }
+      else if (v.cup === 'flute') { at(cyl(.035, .035, .002, M_.glass), 0, .001, 0, cup); at(cyl(.004, .004, .08, M_.glass), 0, .04, 0, cup); at(cyl(.028, .016, .14, M_.glass), 0, .15, 0, cup); at(cyl(.024, .014, .1, M_.bubbly), 0, .14, 0, cup); }
+      else { at(cyl(.04, .032, .07, M_.white), 0, .035, 0, cup); at(cyl(.034, .034, .005, M_.tea), 0, .068, 0, cup); }
+      at(cup, .3, 0, -.16, st);
+      D.settings.push({ who, st, food, fork, knife, cup, rest: { fork: fork.position.clone(), cup: cup.position.clone() } });
+      spots.push({ x: px, z: pz });
+    }
+    /* serving dishes, drinks and desserts in the free places in the middle */
+    const slots = [];
+    for (const x of [-.72, -.45, -.18, .18, .45, .72]) for (const z of [-.32, 0, .32]) {
+      if (Math.abs(x) < .3 && Math.abs(z) < .22) continue;
+      if (spots.some(p => Math.hypot(p.x - x, p.z - z) < .48)) continue;
+      slots.push({ x, z });
+    }
+    slots.sort((a, b) => Math.hypot(a.x, a.z * 1.6) - Math.hypot(b.x, b.z * 1.6));
+    v.centre.forEach((make, i) => { const sl = slots[i]; if (!sl) return; const h = new T.Group(); h.position.set(sl.x, .006, sl.z); h.rotation.y = i * .7; g.add(h); make(h); });
+    if (v.candles) for (const z of [-.16, .16]) { at(cyl(.03, .035, .03, M_.gold), 0, .02, z, g); at(cyl(.016, .016, .2, M_.wax), 0, .13, z, g); at(sph(.014, M_.flame, 1, 2, 1), 0, .25, z, g).userData.flame = 1; }
+    g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+  }
+
+  /* a chair for Lucia when there is none across from you */
+  function tempChairAt(seat, tbl, base) {
     const g = new T.Group();
-    g.position.set(tbl.x + lx * c + lz * s, top, tbl.z - lx * s + lz * c);
-    g.add(new T.Mesh(plateG, plateM));
-    const food = new T.Group(); food.position.y = .02; g.add(food);
-    for (let i = 0; i < 3; i++) { const m = new T.Mesh(bowlG, foodMs[(i + (tx > tbl.x ? 1 : 0)) % foodMs.length]); m.position.set((i - 1) * .07, 0, (i % 2) * .05 - .02); m.scale.set(.8, .55, .8); food.add(m); }
-    scene.add(g); return { g, food };
+    try { FURN.chair[2](g); } catch (e) { at(bx(.6, .08, .6, M_.wood), 0, .54, 0, g); at(bx(.6, .7, .08, M_.wood), 0, .9, .26, g); }
+    g.rotation.y = Math.atan2(-(tbl.x - seat.x), -(tbl.z - seat.z)); g.position.set(seat.x, base, seat.z); scene.add(g); return g;
   }
-  function clear() { for (const p of M.plates) scene.remove(p.g); M.plates = []; M.on = false; M.spec = null; }
-  function start(spec) {
-    clear(); M.on = true; M.spec = spec; M.t = 0; M.start = save.food; M.said = false;
-    const tbl = spec.pairTable; if (!tbl) return;
-    const mine = spec.p || P; M.plates.push(plateAt(tbl, mine.x, mine.z));
-    if (spec.oppChair) M.plates.push(plateAt(tbl, spec.oppChair.x, spec.oppChair.z));
-    banner('Dinner at home', 'Eat up: your meal bar is filling', '#8ff0a4', 2.2);
+
+  function start(m) {
+    clearAll();
+    const spec = m.spec, tbl = spec.pairTable;
+    D.on = true; D.spec = spec; D.t = 0; D.start = save.food; D.said = false;
+    save.dinnerN = (save.dinnerN || 0) + 1; D.v = (save.dinnerN - 1) % 3;
+    D.myPose = m.pose;
+    const diners = [{ seat: m.pose.seat, me: true }];
+    /* Lucia joins you: she is your partner, so she comes to dinner */
+    if (typeof mate !== 'undefined' && !mate && !save.alone && typeof PARTNERS !== 'undefined' && PARTNERS.lucia && typeof spawnMate === 'function') { try { spawnMate(save.partner && PARTNERS[save.partner] ? save.partner : 'lucia'); } catch (e) {} }
+    D.her = (typeof mate !== 'undefined' && mate && mate.mesh) ? mate : null;
+    D.herPose = null;
+    if (D.her) {
+      D.herPose = stationPoses15(spec, true);
+      Object.assign(her15, { mode: 'use', use: spec.p, spec, pose: D.herPose, called: true, t: 0, roll: 0, left: 1e9, route: [], phaseT: 0 });
+      diners.push({ seat: D.herPose.seat, me: false });
+      const q = spec.oppChair && placedG.find(o => o.p === spec.oppChair);
+      if (q && q.g) { D.herChair = q.g; D.chairHome = q.g.position.clone(); }
+      else { D.tempChair = tempChairAt(D.herPose.seat, tbl, D.herPose.baseY || tbl.y || 0); D.herChair = D.tempChair; D.chairHome = D.tempChair.position.clone(); }
+      const ax = D.herPose.seat.x - tbl.x, az = D.herPose.seat.z - tbl.z, al = Math.hypot(ax, az) || 1;
+      D.away = { x: ax / al, z: az / al };
+      D.herStart = clampIn({ x: D.herPose.approach.x + D.away.x * 1.4 + D.away.z * .6, z: D.herPose.approach.z + D.away.z * 1.4 - D.away.x * .6 });
+      D.behind = clampIn({ x: D.herPose.seat.x + D.away.x * .78, z: D.herPose.seat.z + D.away.z * .78 });
+    }
+    D.meStart = { x: m.start.x, z: m.start.z };
+    layTable(tbl, diners);
+    D.cine = true; window.__dinnerCine = true; D.fov = camera.fov;
   }
-  const step = FXM.guard('home meals', dt => {
+
+  /* ---------- people ---------- */
+  function walkPose(mesh, x, y, z, yaw, phase, moving) {
+    mesh.position.set(x, y, z); mesh.rotation.order = 'XYZ'; mesh.rotation.set(0, yaw, 0);
+    const s = moving ? Math.sin(phase) * .6 : 0;
+    mesh.legs[0].rotation.set(s, 0, 0); mesh.legs[1].rotation.set(-s, 0, 0);
+    mesh.arms[0].rotation.set(-s * .7, 0, 0); mesh.arms[1].rotation.set(s * .7, 0, 0);
+  }
+  const yawTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+  function path(pts, k) {
+    const n = pts.length - 1, f = clamp(k, 0, 1) * n, i = Math.min(n - 1, Math.floor(f)), u = f - i;
+    return { x: lerp(pts[i].x, pts[i + 1].x, u), z: lerp(pts[i].z, pts[i + 1].z, u) };
+  }
+  function choreo(t) {
+    const me = P.mesh, her = D.her && D.her.mesh, tbl = D.spec.pairTable, baseMe = D.myPose.baseY || 0;
+    if (!her) {
+      /* dinner for one: you walk to your chair and sit */
+      if (t < 1.6) { const p = path([D.meStart, D.myPose.approach], seg(t, 0, 1.4)); walkPose(me, p.x, baseMe, p.z, yawTo(D.meStart, D.myPose.approach), t * 9, t < 1.4); }
+      else if (t < 2.5) applyStationPose15(me, D.myPose, false, t, seg(t, 1.6, 2.5), 0, false, null);
+      return;
+    }
+    const hp = D.herPose, baseH = hp.baseY || 0, away = D.away;
+    /* you pull her chair out (1.3 to 1.9 s) and push it back in as she sits (2.2 to 2.8 s) */
+    const pull = seg(t, 1.3, 1.9) - seg(t, 2.2, 2.8);
+    if (D.herChair && D.chairHome) D.herChair.position.set(D.chairHome.x + away.x * .42 * pull, D.chairHome.y, D.chairHome.z + away.z * .42 * pull);
+    if (t < 2.8) {
+      if (t < 1.3) { const p = path([D.meStart, D.behind], seg(t, 0, 1.3)); walkPose(me, p.x, baseMe, p.z, yawTo(D.meStart, D.behind), t * 9, true); }
+      else {
+        const k = .42 * pull; walkPose(me, D.behind.x + away.x * k, baseMe, D.behind.z + away.z * k, Math.atan2(-away.x, -away.z), 0, false);
+        me.arms[0].rotation.x = me.arms[1].rotation.x = -1.2;
+      }
+    } else if (t < 3.8) {
+      const p = path([D.behind, D.myPose.approach], seg(t, 2.8, 3.8)); walkPose(me, p.x, baseMe, p.z, yawTo(D.behind, D.myPose.approach), t * 9, true);
+    } else if (t < 4.5) applyStationPose15(me, D.myPose, false, t, seg(t, 3.8, 4.5), 0, false, null);
+    /* her: she walks in, waits by her chair, and sits as you push it in */
+    if (t < 1.6) { const p = path([D.herStart, hp.approach], seg(t, 0, 1.5)); walkPose(her, p.x, baseH, p.z, t < 1.5 ? yawTo(D.herStart, hp.approach) : yawTo(hp.approach, tbl), t * 9, t < 1.5); }
+    else if (t < 2.7) { const r = applyStationPose15(her, hp, true, t, seg(t, 1.6, 2.7), 0, false, null); D.her.x = r.x; D.her.z = r.z; }
+  }
+
+  /* what each of you does once seated: eat, chat, toast, drink, eat again */
+  const PLAN = {
+    me: [[4.5, 11.6, 'eat'], [11.6, 13.2, 'chat'], [13.2, 14.8, 'toast'], [14.8, DUR, 'eat']],
+    her: [[4.5, 9.6, 'eat'], [9.6, 11.0, 'chat'], [11.0, 13.2, 'eat'], [13.2, 14.8, 'toast'], [14.8, 16.2, 'chat'], [16.2, DUR, 'eat']],
+  };
+  let lastClink = 0;
+  const mouthOf = (mesh, out) => out.set(0, 1.72, .26).applyMatrix4(mesh.matrixWorld);
+  function dirTo(s) {
+    const o = D.settings.find(x => x !== s); if (!o) return new V3();
+    return new V3(o.who.seat.x - s.who.seat.x, 0, o.who.seat.z - s.who.seat.z).normalize();
+  }
+  function say3d(mesh, word) { const s = bubble(word); mouthOf(mesh, s.position); s.position.y += .55; scene.add(s); D.bubbles.push({ s, t: 0, y: s.position.y }); }
+  const tone = (f, d, v, when) => { try { Audio_.tone(f, d, v, 'sine', when); } catch (e) {} };
+  function actions(t, dt) {
+    const mid = new V3(0, .36, 0); D.dress.localToWorld(mid);
+    for (const s of D.settings) {
+      const mesh = s.who.me ? P.mesh : (D.her && D.her.mesh); if (!mesh) continue;
+      const a = PLAN[s.who.me ? 'me' : 'her'].find(p => t >= p[0] && t < p[1]) || [0, 0, 'wait'];
+      const ph = t - a[0], arm = mesh.arms[1], arm2 = mesh.arms[0];
+      mesh.updateMatrixWorld(true);
+      let forkK = 0, cupTo = null, cupK = 0;
+      if (a[2] === 'eat' && t >= 4.6 && (s.who.me ? t >= 4.5 : t >= 2.8)) {
+        const bite = Math.max(0, Math.sin(ph * 4.6 + (s.who.me ? 0 : 1.3)));
+        arm.rotation.x = -.95 - bite * 1.25; arm.rotation.z = s.who.me ? .12 : -.12; forkK = bite;
+        if (bite > .97 && performance.now() - lastClink > 380) { lastClink = performance.now(); tone(rand(2600, 3400), .05, .03); if (typeof SFX !== 'undefined' && SFX.munch && Math.random() < .5) SFX.munch(); }
+      } else if (a[2] === 'chat') {
+        arm2.rotation.x = -.75 + Math.sin(t * 4.2) * .28; arm2.rotation.z = Math.sin(t * 2.6) * .25; arm.rotation.x = -.6;
+        if (s.talked !== a[0]) { s.talked = a[0]; say3d(mesh, WORDS[0][Math.floor(rand(0, WORDS[0].length)) % WORDS[0].length]); }
+      } else if (a[2] === 'toast') {
+        const up = seg(ph, 0, .6), drink = seg(ph, .9, 1.25) - seg(ph, 1.35, 1.6);
+        arm2.rotation.x = -1.15 - up * .35 - drink * .4;
+        if (ph < .9) { cupTo = tmp.copy(mid).addScaledVector(dirTo(s), s.who.me ? -.07 : .07); cupK = up; }
+        else { cupTo = mouthOf(mesh, tmp); cupK = ph < 1.35 ? seg(ph, .9, 1.25) : drink; }
+        if (ph >= .6 && !s.clinked) { s.clinked = 1; if (s.who.me) { tone(3136, .3, .06); tone(4186, .25, .04, Audio_.ctx ? Audio_.ctx.currentTime + .02 : undefined); say3d(mesh, WORDS[1][Math.floor(rand(0, 2)) % 2]); } }
+      }
+      /* fork to mouth */
+      const fw = tmp2.copy(s.rest.fork); s.st.localToWorld(fw);
+      fw.lerp(mouthOf(mesh, new V3()), forkK * .85); s.fork.position.copy(s.st.worldToLocal(fw)); s.fork.rotation.x = -forkK * .9;
+      /* cup to the middle for the toast, then to the mouth */
+      const cw = new V3().copy(s.rest.cup); s.st.localToWorld(cw);
+      if (cupTo) cw.lerp(cupTo, cupK);
+      s.cup.position.copy(s.st.worldToLocal(cw)); s.cup.rotation.x = cupTo && ph > .9 ? -.9 * cupK : 0;
+      /* the food goes down bite by bite */
+      s.food.scale.setScalar(Math.max(.2, 1 - clamp((t - 4.5) / (DUR - 4.5), 0, 1) * .8));
+      if (t < 13.2) s.clinked = 0;
+    }
+    D.dress.traverse(o => { if (o.userData.flame) o.scale.set(1, 2 + Math.sin(t * 17 + o.position.z * 40) * .35, 1); });
+    for (let i = D.bubbles.length - 1; i >= 0; i--) {
+      const b = D.bubbles[i]; b.t += dt; b.s.position.y = b.y + b.t * .12; b.s.material.opacity = clamp(2.2 - b.t, 0, 1) * clamp(b.t * 5, 0, 1);
+      if (b.t > 2.2) { scene.remove(b.s); D.bubbles.splice(i, 1); }
+    }
+  }
+
+  /* ---------- the camera ---------- */
+  function shot(t) {
+    const tbl = D.spec.pairTable, top = (tbl.y || 0) + .855, v = DINNERS[D.v];
+    const me = D.myPose.seat, her = D.herPose ? D.herPose.seat : { x: tbl.x * 2 - me.x, z: tbl.z * 2 - me.z };
+    const dx = her.x - me.x, dz = her.z - me.z, dl = Math.hypot(dx, dz) || 1, ux = dx / dl, uz = dz / dl;
+    let nx = -uz, nz = ux;
+    /* the side of the table with more room in the house */
+    const room = (sx, sz) => { let d = 0; for (let k = .5; k <= 4; k += .5) { const x = tbl.x + sx * k, z = tbl.z + sz * k; if (typeof HM !== 'undefined' && (x < HM.x0 + .4 || x > HM.x1 - .4 || z < HM.z0 + .4 || z > HM.z1 - .4)) break; d = k; } return d; };
+    if (room(-nx, -nz) > room(nx, nz)) { nx = -nx; nz = -nz; }
+    const side = Math.max(1.6, Math.min(3.4, room(nx, nz) + .2));
+    if (t < 4.5) {
+      /* the chair: three quarters on her chair, drifting toward the table */
+      const h = D.herPose ? D.herPose.seat : me, a = t / 4.5, d = Math.min(2.5, side);
+      camPos.set(h.x + nx * d - ux * (1.2 - a * .6), top + .75 - a * .1, h.z + nz * d - uz * (1.2 - a * .6));
+      camLook.set(lerp(h.x, tbl.x, a * .6), top + .2, lerp(h.z, tbl.z, a * .6)); return 48;
+    }
+    if (t < 9.6) {
+      const a = (t - 4.5) / 5.1, ak = ease(a);
+      if (v.cam === 'dolly') {
+        /* slowly along the table, low over the plates */
+        const along = lerp(-1.25, 1.25, ak);
+        camPos.set(tbl.x + ux * along + nx * .62, top + .52 - Math.sin(a * Math.PI) * .12, tbl.z + uz * along + nz * .62);
+        camLook.set(tbl.x + ux * (along + .55), top + .02, tbl.z + uz * (along + .55)); return 44;
+      }
+      if (v.cam === 'orbit') {
+        /* round the table */
+        const ang = Math.atan2(nz, nx) - .9 + ak * 2.1, rr = 1.25 - Math.sin(a * Math.PI) * .2;
+        camPos.set(tbl.x + Math.cos(ang) * rr, top + .62, tbl.z + Math.sin(ang) * rr);
+        camLook.set(tbl.x + Math.cos(ang + 2.2) * .25, top + .04, tbl.z + Math.sin(ang + 2.2) * .25); return 46;
+      }
+      /* crane: down from above the middle, then across the desserts */
+      const drop = ease(clamp(a / .55, 0, 1)), glide = ease(clamp((a - .45) / .55, 0, 1));
+      camPos.set(tbl.x + nx * lerp(.15, .7, drop) + ux * lerp(0, .9, glide), top + lerp(2.1, .5, drop), tbl.z + nz * lerp(.15, .7, drop) + uz * lerp(0, .9, glide));
+      camLook.set(tbl.x + ux * lerp(0, .5, glide), top, tbl.z + uz * lerp(0, .5, glide)); return 48;
+    }
+    if (t >= 13.2 && t < 14.8) {
+      /* the toast, up close */
+      const a = (t - 13.2) / 1.6;
+      camPos.set(tbl.x + nx * (1.25 + a * .15), top + .55, tbl.z + nz * (1.25 + a * .15));
+      camLook.set(tbl.x, top + .45, tbl.z); return 42;
+    }
+    /* the side view: the two of you eating, chatting and drinking */
+    const a = t < 13.2 ? (t - 9.6) / 3.6 : (t - 14.8) / (DUR - 14.8), back = t < 13.2 ? 0 : 1;
+    const dist = Math.max(1.6, side - .3 * (1 - a) + (back ? .2 : 0)), slide = back ? -.35 + a * .5 : .35 - a * .5;
+    camPos.set(tbl.x + nx * dist + ux * slide, top + .5 + (back ? .15 : 0), tbl.z + nz * dist + uz * slide);
+    camLook.set(tbl.x, top + .3, tbl.z); return 50;
+  }
+
+  /* ---------- each frame ---------- */
+  const step = FXM.guard('dinner scenes', dt => {
     const m = typeof me15 !== 'undefined' ? me15 : null;
     const dining = m && m.spec && m.spec.mode === 'dine' && m.spec.pairTable && m.phase !== 'exit' && state === 'play';
-    if (!dining) { if (M.on) clear(); return; }
-    if (!M.on || M.spec !== m.spec) start(m.spec);
-    if (m.phase !== 'active') return;
-    M.t += dt;
-    const k = clamp(M.t / 8, 0, 1);
-    if (save.hunger !== 'off') save.food = Math.max(save.food, M.start + (100 - M.start) * k);
+    if (!dining) { if (D.on) clearAll(); return; }
+    if (!D.on || D.spec !== m.spec) start(m);
+    D.t += dt;
+    const t = D.t;
+    if (save.hunger !== 'off') save.food = Math.max(save.food, D.start + (100 - D.start) * clamp(t / DUR, 0, 1));
     if (typeof hungerSaid !== 'undefined') hungerSaid = 0;
-    /* the food goes down bite by bite */
-    const left = 1 - k * .85;
-    for (const p of M.plates) p.food.scale.setScalar(Math.max(.15, left));
-    /* fork to mouth with the right hand about once a second */
-    const bite = Math.max(0, Math.sin(M.t * 5.5)), arm = P.mesh && P.mesh.arms && P.mesh.arms[1];
-    if (arm && k < 1) arm.rotation.x = -1.0 - bite * 1.25;
-    if (Math.floor(M.t * 5.5 / Math.PI / 2) !== Math.floor((M.t - dt) * 5.5 / Math.PI / 2) && k < 1 && typeof SFX !== 'undefined' && SFX.munch) SFX.munch();
-    if (k >= 1 && !M.said) { M.said = true; if (typeof persist === 'function') persist(); banner('Full', 'Meal bar 100%', '#8ff0a4', 2); }
+    if (D.cine && t < DUR) { choreo(t); actions(t, dt); }
+    else if (D.cine || !D.said) finish();
   });
   const _tickHM = tick;
-  tick = dt => { _tickHM(dt); step(dt); };
-  window.__homeMeal = { get on() { return M.on; }, get plates() { return M.plates.length; }, get t() { return M.t; } };
+  tick = dt => { _tickHM(dt); step(Math.min(.05, Math.max(.001, dt || .016))); };
+  const camStep = FXM.guard('dinner camera', () => shot(D.t));
+  const _camHM = updateCamera;
+  updateCamera = dt => {
+    _camHM(dt);
+    if (!D.on || !D.cine || D.t >= DUR) return;
+    const fov = camStep();
+    if (!fov) return;
+    camera.position.copy(camPos); camera.lookAt(camLook);
+    if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  };
+  /* Esc or a tap on the picture skips to the end */
+  addEventListener('keydown', e => { if (D.cine && (e.key === 'Escape' || e.code === 'Escape')) finish(); });
+  const view = document.getElementById('view');
+  if (view) view.addEventListener('pointerup', () => { if (D.cine && D.t > .6) finish(); });
+  window.__homeMeal = {
+    get on() { return D.on; }, get plates() { return D.settings.length; }, get t() { return D.t; }, get cine() { return D.cine; },
+    get dinner() { return DINNERS[D.v].name; }, get her() { return !!D.her; }, get tempChair() { return !!D.tempChair; },
+    get parts() { let n = 0; if (D.dress) D.dress.traverse(o => { if (o.isMesh) n++; }); return n; },
+    get cam() { return [camera.position.x, camera.position.y, camera.position.z].map(v => +v.toFixed(2)); }, skip: finish, DUR,
+  };
 })();
-await loadStep(59, 62, 'Grocery stores');
+await loadStep(60, 64, 'Grocery stores');
 /* ================= grocery stores around the map =================
    Up to seven grocery stores, spread out over the city and the roads outside it. Each one is placed on
    free ground right beside a road and only where the whole lot is clear: no road, building, collider,
@@ -39582,7 +40304,7 @@ let built = false, waitGS = 1.2;
 const _tickGS = tick;
 tick = dt => { if (!built && (waitGS -= dt) <= 0) { built = true; buildGroceries(); } _tickGS(dt); };
 })();
-await loadStep(60, 62, 'AIM Vancouver logos');
+await loadStep(61, 64, 'AIM Vancouver logos');
 /* ================= AIM Vancouver music branding =================
    The AIM Vancouver music logo (drawn in code: mountains over a sound wave, AIM in big letters,
    VANCOUVER and MUSIC under it) goes on:
@@ -39715,7 +40437,7 @@ await loadStep(60, 62, 'AIM Vancouver logos');
   tick = dt => { _tickAV(dt); step(dt); };
   window.__aimVancouver = { get screens() { return screens.length; }, trucks: () => cars.filter(c => c.mesh && c.mesh.children.some(o => o.material === decalM)).length };
 })();
-await loadStep(61, 62, 'Clean screen during cinematics');
+await loadStep(62, 64, 'Clean screen during cinematics');
 /* ================= nothing on screen during cinematic moments =================
    Whenever a cinematic moment plays, every menu, button and part of the HUD is hidden, so only the
    picture is on screen. That covers the opening flyby, getting into a vehicle, the flight, the arrest
@@ -39723,7 +40445,7 @@ await loadStep(61, 62, 'Clean screen during cinematics');
    The opening can still be skipped with Space, Enter or Esc, or by tapping the screen. */
 (() => {
   const cine = () => !!(
-    window.__introCineActive || window.__entryCineActive ||
+    window.__introCineActive || window.__entryCineActive || window.__dinnerCine ||
     (window.__airport && window.__airport.flight) ||
     (window.__arrest && (window.__arrest.stage === 'cuff' || window.__arrest.stage === 'ride')) ||
     window.__ghostMode === 'transition' || window.__ghostMode === 'wakeup'
@@ -39748,6 +40470,83 @@ await loadStep(61, 62, 'Clean screen during cinematics');
     });
   }
   window.__cineClean = { get on() { return on; } };
+})();
+await loadStep(63, 64, 'Level of detail for long shots');
+/* ================= long shots: less to draw, steadier picture =================
+   A wide shot over the city used to ask the phone to draw every house, fence, flower pot and light at
+   full detail at once, which is what broke the game on long shots. Now:
+     1. Detail fades out with distance from the camera (not from you), so a camera far away or high up
+        draws far less: small things (pots, lamps, chairs, toys, bulbs) drop out past about 90 m,
+        middle-sized things (fences, cars, sheds) past about 170 m, big things (small houses, trees)
+        past about 300 m, and only buildings and the ground go all the way to the fog.
+        It works on a small slice of the scene each frame, so it costs almost nothing.
+     2. In a long shot (camera more than about 35 m from you, or high in the air) the picture is drawn
+        at a lower resolution, the fog and the distance blur come in closer so far houses melt into
+        a soft haze instead of flickering, and the camera's depth range is tightened so distant roofs
+        stop fighting each other.
+   Nothing that you can walk up to or touch is removed: it is only left out of the picture while the
+   camera is far from it, and comes back as the camera gets closer. */
+(() => {
+  const CULL_LAYER = 3, SHOW = 1, HIDE = 1 << CULL_LAYER;
+  let list = [], info = new WeakMap(), at = 0, refreshT = 0, long = false, longK = 0;
+  const skip = o => { for (let q = o; q; q = q.parent) { if (q === camera || (q.userData && q.userData.noCull)) return true; if (q === scene) return false; } return true; };
+  function refresh() {
+    const next = [];
+    scene.updateMatrixWorld();
+    scene.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry) return;
+      if (skip(o)) return;
+      let r = info.get(o);
+      if (r === undefined) {
+        const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+        r = (g.boundingSphere ? g.boundingSphere.radius : 1) * o.matrixWorld.getMaxScaleOnAxis();
+        info.set(o, r);
+      }
+      if (r > 14) return;                           /* buildings and the ground always draw */
+      next.push(o);
+    });
+    list = next; at = 0;
+  }
+  const reach = r => r < 1.5 ? 90 : r < 4 ? 170 : 300;
+  function sweep(n) {
+    if (!list.length) return;
+    const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, k = long ? .75 : 1;
+    for (let i = 0; i < n && list.length; i++) {
+      if (at >= list.length) at = 0;
+      const o = list[at++], e = o.matrixWorld.elements, r = info.get(o) || 1;
+      const d = Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz) - r, lim = reach(r) * k;
+      const want = d > lim ? HIDE : SHOW;
+      if (o.layers.mask !== want && (o.layers.mask === SHOW || o.layers.mask === HIDE)) o.layers.mask = want;
+    }
+  }
+  /* long shots: lower resolution, closer fog and blur, tighter depth range */
+  const _uvtLS = updateViewTier;
+  updateViewTier = () => {
+    _uvtLS();
+    const camD = Math.hypot(camera.position.x - P.x, camera.position.z - P.z), high = camera.position.y - (P.y || 0);
+    long = state === 'title' || camD > 35 || high > 28;
+    longK += ((long ? 1 : 0) - longK) * .1;
+    if (longK > .02) {
+      VIEW_TIER.scaleCap = Math.min(VIEW_TIER.scaleCap, lerp(1, TOUCH ? .62 : .78, longK));
+      const far = lerp(camera.far, Math.min(camera.far, 380), longK);
+      if (Math.abs(camera.far - far) > 4) camera.far = far;
+      if (scene.fog) { scene.fog.near = lerp(scene.fog.near, Math.min(scene.fog.near, 70), longK); scene.fog.far = lerp(scene.fog.far, Math.min(scene.fog.far, 300), longK); }
+      VIEW_TIER.blurStrength = Math.max(VIEW_TIER.blurStrength, .9 * longK);
+    }
+    const near = lerp(.3, 1.1, longK);
+    if (Math.abs(camera.near - near) > .02) { camera.near = near; camera.updateProjectionMatrix(); }
+    else if (longK > .02) camera.updateProjectionMatrix();
+  };
+  const step = FXM.guard('long shot', dt => {
+    if ((refreshT -= dt) <= 0) { refreshT = 3; refresh(); }
+    sweep(long ? 2600 : 1400);
+  });
+  const _tickLS = tick;
+  tick = dt => { _tickLS(dt); step(dt); };
+  /* the title screen runs without tick, so it sweeps from the camera update too */
+  const _ucLS = updateCamera;
+  updateCamera = dt => { _ucLS(dt); if (state === 'title') step(dt || 1 / 30); };
+  window.__longShot = { get long() { return long; }, get tracked() { return list.length; }, hidden: () => list.filter(o => o.layers.mask === HIDE).length };
 })();
 if (save.mission > 0 || save.money !== 40) $('go').textContent = 'Continue';
 for (let i = 0; i < 14; i++) spawnTraffic(true);

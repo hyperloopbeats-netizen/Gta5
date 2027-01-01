@@ -149,16 +149,92 @@
   cineSkip.type = 'button';
   cineSkip.textContent = 'Skip Intro';
   cineSkip.onclick = () => endIntroCine();
-  cineEl.append(cineFlash, cineCard, cineSkip);
+  const cineLogo = document.createElement('img');
+  cineLogo.id = 'mp-cine-logo'; cineLogo.alt = 'GTAIM6'; cineLogo.src = 'assets/intro/gtaim6-logo.png';
+  const cineCap = document.createElement('div');
+  cineCap.id = 'mp-cine-cap'; cineCap.innerHTML = '<b>CALDER HILLS</b><span>Port Calder · Saltline Open City</span>';
+  const cineBubble = document.createElement('div');
+  cineBubble.id = 'mp-cine-bubble'; cineBubble.textContent = 'Ok, now what?';
+  cineEl.append(cineFlash, cineLogo, cineCap, cineCard, cineSkip, cineBubble);
   document.body.appendChild(cineEl);
+  const bubbleV = new T.Vector3();
+  function showBubble(x, y, z) {
+    bubbleV.set(x, y, z).project(camera);
+    const sx = (bubbleV.x * .5 + .5) * innerWidth, sy = (-bubbleV.y * .5 + .5) * innerHeight;
+    cineBubble.style.left = Math.round(Math.min(innerWidth - 120, Math.max(120, sx + innerWidth * .12))) + 'px';
+    cineBubble.style.top = Math.round(Math.max(innerHeight * .14, sy - innerHeight * .2)) + 'px';
+    if (!cineBubble.classList.contains('on')) { cineBubble.classList.add('on'); try { Audio_.tone(880, .06, .12, 'square'); Audio_.tone(1320, .08, .1, 'square', Audio_.ctx && Audio_.ctx.currentTime + .07); } catch (e) {} }
+  }
+  function hideBubble() { cineBubble.classList.remove('on'); }
 
+  /* ---------- the intro music: a short funky groove made in code ----------
+     108 bpm in E: a drum machine (kick, snare with a clap, hats, an open hat), a slap bass riff, the
+     "E7#9" stab on the off-beats, and a whistle hook that answers itself; a riser and a big hit land on
+     the moment the camera jumps back and the game begins. About eleven seconds. */
+  const introMusic = (() => {
+    let bus = null, nodes = [];
+    const hzN = n => 440 * Math.pow(2, (n - 69) / 12);
+    function ctx() { try { if (typeof Audio_ !== 'undefined') { Audio_.init(); return Audio_.ctx; } } catch (e) {} return null; }
+    function env(ac, g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+    function osc(ac, type, f, t, dur, vol, dest, f2) {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      env(ac, g, t, .005, vol, dur); o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05); nodes.push(o);
+    }
+    function noise(ac, t, dur, vol, dest, hp) {
+      const len = Math.max(1, Math.floor(ac.sampleRate * dur)), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'highpass'; f.frequency.value = hp;
+      env(ac, g, t, .002, vol, dur); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + dur + .05); nodes.push(s);
+    }
+    function play() {
+      const ac = ctx(); if (!ac) return; stop();
+      try { if (ac.state === 'suspended') ac.resume(); } catch (e) {}
+      bus = ac.createGain(); bus.gain.value = .9; bus.connect(Audio_.out || ac.destination);
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(bus);
+      const t0 = ac.currentTime + .08, st = 60 / 108 / 4;           /* one sixteenth */
+      const E2 = 40, bassLine = [[0, E2, .18], [3, E2 + 12, .08], [6, E2 + 3, .14], [8, E2 + 5, .16], [10, E2 + 7, .1], [11, E2 + 10, .1], [14, E2 + 12, .08]];
+      const lpf = ac.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 900; lpf.Q.value = 6; lpf.connect(comp);
+      const hook = [[0, 76], [3, 79], [4, 81], [7, 76], [10, 79], [12, 83], [14, 81]];
+      for (let bar = 0; bar < 5; bar++) {
+        const b0 = t0 + bar * 16 * st, chordRoot = bar === 3 ? 45 : 40;
+        for (let s = 0; s < 16; s++) {
+          const t = b0 + s * st;
+          if ([0, 6, 8, 11].includes(s)) osc(ac, 'sine', 140, t, .22, .9, comp, 42);
+          if (s === 4 || s === 12) { noise(ac, t, .16, .45, comp, 1500); osc(ac, 'triangle', 200, t, .09, .25, comp, 140); }
+          if (s % 2 === 0) noise(ac, t, .035, .12, comp, 7000);
+          if (s === 14) noise(ac, t, .16, .14, comp, 6000);
+        }
+        for (const [s, n, d] of bassLine) { const nn = n + (bar === 3 ? 5 : 0); osc(ac, 'sawtooth', hzN(nn), b0 + s * st, d, .32, lpf); osc(ac, 'square', hzN(nn + 12), b0 + s * st, .03, .08, comp); }
+        /* the stab: E7#9 (A7 on the fourth bar) on the off-beats */
+        for (const s of [2, 10]) for (const iv of [0, 4, 10, 15]) osc(ac, 'sawtooth', hzN(chordRoot + 12 + iv), b0 + s * st, .12, .07, comp);
+        if (bar >= 1 && bar <= 3) for (const [s, n] of hook) osc(ac, 'triangle', hzN(n + (bar === 2 ? 2 : 0)), b0 + s * st, .16, .16, comp);
+      }
+      /* the riser into the jump back, and the hit */
+      const tj = t0 + 9.9 - .08;
+      const r = ac.createOscillator(), rg = ac.createGain(); r.type = 'sawtooth'; r.frequency.setValueAtTime(200, tj - 1.2); r.frequency.exponentialRampToValueAtTime(1600, tj);
+      rg.gain.setValueAtTime(0.0001, tj - 1.2); rg.gain.exponentialRampToValueAtTime(.08, tj - .05); rg.gain.exponentialRampToValueAtTime(0.0001, tj + .05); r.connect(rg); rg.connect(comp); r.start(tj - 1.2); r.stop(tj + .1); nodes.push(r);
+      osc(ac, 'sine', 120, tj, .6, 1, comp, 38); noise(ac, tj, .5, .5, comp, 300);
+      for (const iv of [0, 7, 12, 16, 19]) osc(ac, 'sawtooth', hzN(52 + iv), tj, .7, .07, comp);
+    }
+    function whoosh(k) { const ac = Audio_ && Audio_.ctx; if (!ac || !bus) return; const t = ac.currentTime; noise(ac, t, .25 * k, .12 * k, bus, 900); }
+    function stop(fade) {
+      const ac = Audio_ && Audio_.ctx;
+      if (bus && ac) { const g = bus.gain, t = ac.currentTime; try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + (fade || .05)); } catch (e) {} const old = bus, olds = nodes; setTimeout(() => { for (const n of olds) try { n.stop(); } catch (e) {} try { old.disconnect(); } catch (e) {} }, ((fade || .05) + .1) * 1000); }
+      bus = null; nodes = [];
+    }
+    return { play, stop, whoosh };
+  })();
+
+  const INTRO_DUR = 10.5;
+  const playCam = new T.Vector3(), playLook = new T.Vector3(), playFwd = new T.Vector3();
   let introCine = null; // { t, dur, shotIdx }
   function triggerCutFlash() {
     cineFlash.classList.add('hit');
     setTimeout(() => cineFlash.classList.remove('hit'), 80);
   }
   function startIntroCine() {
-    introCine = { t: 0, dur: 6.2, shotIdx: -1 };
+    introCine = { t: 0, dur: INTRO_DUR, shotIdx: -1 };
+    introMusic.play();
     const nm = (profile && profile.displayName) || (save.mission > 0 ? 'Rook Vance' : 'Welcome to Port Calder');
     cineCardSub.textContent = user ? `${nm} · Saltline Online` : nm;
     cineEl.classList.add('on');
@@ -169,8 +245,9 @@
   function endIntroCine() {
     if (!introCine) return;
     introCine = null;
+    introMusic.stop(.6);
     cineEl.classList.remove('on');
-    cineCard.classList.remove('on');
+    cineCard.classList.remove('on'); cineLogo.classList.remove('on'); cineCap.classList.remove('on'); hideBubble();
     window.__introCineActive = false;
   }
 
@@ -1471,6 +1548,7 @@
   if (goBtn) {
     goBtn.onclick = e => {
       if (e) e.preventDefault();
+      try { Audio_.init(); if (Audio_.ctx && Audio_.ctx.state === 'suspended') Audio_.ctx.resume(); } catch (e2) {}
       launchWithCinematic();
     };
   }
@@ -1502,33 +1580,62 @@
   updateCamera = dt => {
     _updateCameraMP(dt);
     if (!introCine || state !== 'play') return;
+    /* where the gameplay camera sits this frame: the opening ends by jumping back to it */
+    playCam.copy(camera.position); camera.getWorldDirection(playFwd); playLook.copy(camera.position).addScaledVector(playFwd, 20);
     introCine.t += dt;
     const t = introCine.t;
     const px = P.x || 0, py = P.y || 0, pz = P.z || 0;
     const fy = P.yaw || 0;
 
-    /* the opening: a low camera flyby around your house, then it glides down and settles in front of you,
-       with you facing it. There is no high bird's-eye shot of the city. */
-    if (!introCine.angles) { introCine.angles = [fy]; introCine.dur = 7.4; }
+    /* the opening, about eleven seconds, in shots:
+         1. across the street at eye level, the GTAIM6 logo comes up over your house
+         2. low along the flower beds by the front path
+         3. round the boat on its trailer
+         4. the snowman and the reindeer in the front yard
+         5. in front of you, pushing in to your face: "Ok, now what?"
+         6. the camera jumps back to where it sits in play, and the game begins */
+    if (!introCine.angles) { introCine.angles = [fy]; introCine.dur = INTRO_DUR; }
     if (t >= introCine.dur) { endIntroCine(); return; }
     const hx = typeof HM !== 'undefined' ? HM.cx : px, hz = typeof HM !== 'undefined' ? HM.cz : pz;
-    const FLY = 4.4, sm_ = k => k * k * (3 - 2 * k);
-    /* where the flyby ends is where the glide begins, so the two join without a cut */
-    const endA = fy + .9, startA = endA - 2.3;
-    const orbit = (k) => { const a = lerp(startA, endA, k); return [hx + Math.sin(a) * 27, lerp(13, 9.5, k), hz + Math.cos(a) * 27]; };
+    const fz0 = typeof HM !== 'undefined' && HM.lot ? HM.lot.z0 : pz + 3, hz0 = typeof HM !== 'undefined' ? HM.z0 : hz - 9, hx0 = typeof HM !== 'undefined' ? HM.x0 : hx - 9;
+    const sm_ = k => k * k * (3 - 2 * k), seg = (a, b) => clamp((t - a) / (b - a), 0, 1);
+    const SH = [0, 2.6, 4.4, 6.0, 7.6, 9.9, INTRO_DUR];
+    let shot = SH.findIndex((s, i) => t >= s && t < SH[i + 1]); if (shot < 0) shot = 5;
     let cx, cy, cz, lx, ly, lz;
-    if (t < FLY) {
-      const k = sm_(t / FLY); [cx, cy, cz] = orbit(k);
-      lx = lerp(hx, px, k * .35); ly = lerp(4.2, 3.2, k); lz = lerp(hz, pz, k * .35);
-    } else {
-      const k = sm_((t - FLY) / (introCine.dur - FLY)), [ox, oy, oz] = orbit(1);
-      const fx = px + Math.sin(fy) * 5.2, fz = pz + Math.cos(fy) * 5.2;
-      cx = lerp(ox, fx, k); cy = lerp(oy, py + 1.9, k); cz = lerp(oz, fz, k);
-      lx = lerp(lerp(hx, px, .35), px, k); ly = lerp(3.2, py + 1.5, k); lz = lerp(lerp(hz, pz, .35), pz, k);
+    const faceX = px + Math.sin(fy) * 1, faceZ = pz + Math.cos(fy) * 1;
+    if (shot === 0) {                           /* across the street, a slow truck to the side */
+      const k = sm_(seg(0, 2.6));
+      cx = hx + lerp(-14, -4, k); cy = 1.7 + k * .6; cz = fz0 - 17;
+      lx = hx; ly = 4.2; lz = hz;
+    } else if (shot === 1) {                    /* low along the flower beds toward the front door */
+      const k = sm_(seg(2.6, 4.4)), bz = (fz0 + hz0) / 2;
+      cx = hx + 3.6; cy = .75; cz = lerp(fz0 + 1.5, hz0 - 3.5, k);
+      lx = hx + 2.6; ly = .3; lz = lerp(bz, hz0 - .5, k);
+    } else if (shot === 2) {                    /* round the boat on its trailer */
+      const k = sm_(seg(4.4, 6.0)), bx = hx0 - 7.5, bz = hz + 1, a = lerp(-2.2, -.9, k);
+      cx = bx + Math.sin(a) * 7; cy = 2.6; cz = bz + Math.cos(a) * 7;
+      lx = bx; ly = 1.7; lz = bz;
+    } else if (shot === 3) {                    /* the snowman and the reindeer */
+      const k = sm_(seg(6.0, 7.6));
+      cx = hx + lerp(-9, -2, k); cy = 1.5; cz = fz0 + 2.2;
+      lx = hx + lerp(-4, 3, k); ly = 1.1; lz = fz0 + 7.4;
+    } else if (shot === 4) {                    /* in front of you, pushing in to your face */
+      const k = sm_(seg(7.6, 9.2)), d = lerp(7, 1.35, k);
+      cx = px + Math.sin(fy) * d; cy = py + lerp(1.9, 1.78, k); cz = pz + Math.cos(fy) * d;
+      lx = px; ly = py + 1.78; lz = pz;
+      if (t > 8.5) showBubble(px, py + 2.1, pz); else hideBubble();
+    } else {                                    /* the camera jumps back to where it sits in play */
+      hideBubble();
+      const k = seg(9.9, INTRO_DUR), e = 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * .08;
+      const fx = px + Math.sin(fy) * 1.35, fzz = pz + Math.cos(fy) * 1.35;
+      cx = lerp(fx, playCam.x, e); cy = lerp(py + 1.78, playCam.y, e); cz = lerp(fzz, playCam.z, e);
+      lx = lerp(px, playLook.x, e); ly = lerp(py + 1.78, playLook.y, e); lz = lerp(pz, playLook.z, e);
     }
-    const u = t / introCine.dur;
-    if (u > .55 && u < .95) cineCard.classList.add('on'); else cineCard.classList.remove('on');
-    if (introCine.shotIdx !== 0) { introCine.shotIdx = 0; triggerCutFlash(); }
+    void faceX; void faceZ;
+    if (introCine.shotIdx !== shot) { introCine.shotIdx = shot; if (shot > 0) { triggerCutFlash(); introMusic.whoosh(shot === 5 ? 1.4 : .7); } }
+    cineLogo.classList.toggle('on', t > .25 && t < 2.5);
+    cineCap.classList.toggle('on', t > .9 && t < 2.5);
+    cineCard.classList.toggle('on', t > 6.1 && t < 7.5);
 
     const [sx, sy, sz] = clampCineShot(cx, cy, cz, lx, ly, lz);
     camera.position.set(sx, sy, sz);
