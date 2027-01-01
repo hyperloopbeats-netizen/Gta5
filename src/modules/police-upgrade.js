@@ -45,12 +45,14 @@ try {
   const grenadeG = new T.SphereGeometry(.13, 8, 6), rocketG = gbox(.14, .14, .7);
   const olive = mat(0x3f4a34, { roughness: .6 }), flameM = new T.MeshBasicMaterial({ color: 0xffb040, toneMapped: false });
   function lob(from, tx, ty, tz) {
+    if (window.__policeHold) return;             /* a negotiation break: no one throws (modules/swat-command.js) */
     const m = new T.Mesh(grenadeG, olive); m.position.copy(from); scene.add(m);
     const dx = tx - from.x, dz = tz - from.z, d = Math.hypot(dx, dz), tFly = clamp(d / 14, .6, 1.5);
     shots.push({ kind: 'grenade', m, vx: dx / tFly, vy: (ty - from.y) / tFly + 9 * tFly * .5 * 1.1, vz: dz / tFly, fuse: tFly + .7 });
     SFX.osc(.12 * vol(from.x, from.z), .12, 'triangle', 900, 500);
   }
   function rocket(from, tx, ty, tz) {
+    if (window.__policeHold) return;
     const m = new T.Mesh(rocketG, olive); m.position.copy(from); scene.add(m);
     const f = new T.Mesh(new T.SphereGeometry(.14, 6, 4), flameM); f.position.z = -.4; m.add(f);
     const d = new T.Vector3(tx - from.x, ty - from.y, tz - from.z).normalize();
@@ -232,7 +234,7 @@ try {
     say('Dispatch', 'All units: suspect is inside the residence. Barricades up, open fire on the house.');
   }
   function siegeFire(dt) {
-    if (!siege || typeof HM === 'undefined') return;
+    if (!siege || typeof HM === 'undefined' || window.__policeHold) return;
     const spots = homeSpots();
     let k = 0;
     for (const p of peds) {
@@ -308,6 +310,7 @@ try {
       c.cone.lookAt(P.x, 0, P.z); c.cone.rotateX(-Math.PI / 2);
       if (Math.hypot(p.x - P.x, p.z - P.z) < 45) { unseen = 0; track.lkp.x = P.x; track.lkp.z = P.z; }
       if (state !== 'play') continue;
+      if (window.__policeHold) continue;
       if (c.burst > 0) {
         if ((c.burstT -= dt) <= 0) {
           c.burstT = .07; c.burst--;
@@ -315,7 +318,7 @@ try {
           bullet(o, to.sub(o).normalize(), 140, 10, c);
           SFX.gun(16, .9 * vol(p.x, p.z, 140));
         }
-      } else if ((c.cool -= dt) <= 0) { c.burst = 10; c.cool = rand(2.6, 3.8); }
+      } else if ((c.cool -= dt * (window.__lawPush ? 2.6 : 1)) <= 0) { c.burst = 10; c.cool = rand(2.6, 3.8); }
       if ((c.rk -= dt) <= 0 && plan.wave >= 25) { c.rk = rand(7, 10); rocket(new T.Vector3(p.x, p.y - 1.5, p.z), P.x, (P.y || 0) + .5, P.z); }
     }
   }

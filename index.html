@@ -768,9 +768,9 @@ body.ghost-mode #lucia-bar,body.ghost-wake #lucia-bar{display:none!important}
 
 
 /* Lucia's buttons docked in the bottom HUD, left of the pad's top row: small icons, no colour when off, colour when on (modules/lucia-dock.js) */
-body.lucia-docked #lucia-bar.docked{padding:0;gap:5px;align-items:stretch;border-radius:0;box-sizing:border-box;z-index:31;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-body.lucia-docked #lucia-bar.docked .lb-btn{width:var(--lb-s,34px);height:var(--lb-s,34px)!important;min-width:0;padding:0;border-radius:9px;background:none;border:1.5px solid rgba(255,255,255,.3);color:rgba(214,222,236,.72);box-shadow:none}
-body.lucia-docked #lucia-bar.docked .lb-btn svg{width:58%;height:58%}
+body.lucia-docked #lucia-bar.docked{padding:0;gap:3px;align-items:stretch;border-radius:0;box-sizing:border-box;z-index:31;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.lucia-docked #lucia-bar.docked .lb-btn{width:var(--lb-s,34px);height:var(--lb-s,34px)!important;min-width:0;padding:0;border-radius:4px;background:none;border:1px solid rgba(255,255,255,.3);color:rgba(214,222,236,.72);box-shadow:none}
+body.lucia-docked #lucia-bar.docked .lb-btn svg{width:72%;height:72%;stroke-width:2.6}
 body.lucia-docked #lucia-bar.docked .lb-btn span,body.lucia-docked #lucia-bar.docked .lb-btn::after{display:none}
 body.lucia-docked #lucia-bar.docked .lb-btn.on{transform:scale(1.06);box-shadow:0 0 12px currentColor}
 body.lucia-docked #lucia-bar.docked .lb-hold.on{background:#ffd166;border-color:#ffe3a1;color:#2a1d00;box-shadow:0 0 14px rgba(255,209,102,.7)}
@@ -782,6 +782,8 @@ body.lucia-bar-on.lucia-docked #app.istouch #drive{bottom:calc(max(7px,env(safe-
 body.lucia-bar-on.lucia-docked #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 46px)}
 /* the quick gun buttons at the top are gone (modules/hud-tidy.js); the guns are still on the GUN button and the weapon wheel */
 #la-quick{display:none!important}
+/* the docked Lucia icons are small, so each keeps a larger invisible touch area around it */
+body.lucia-docked #lucia-bar.docked .lb-btn::before{content:'';position:absolute;inset:-8px -1px}
 /* =================================================================
    POLICE TRACK & FIND RADAR, ANIME-COMIC BLAST FX & 400 HP READOUT
    ================================================================= */
@@ -5994,7 +5996,7 @@ const PAVE_FRAG = (slabs, puddle) => `{
 const WET_AFTER = 'roughnessFactor = mix(roughnessFactor, .04, wet_); metalnessFactor = mix(metalnessFactor, .78, wet_);';
 const roadify = m => worldShader(m, 'road', PAVE_FRAG(false, true), WET_AFTER);
 const walkify = m => worldShader(m, 'walk', PAVE_FRAG(true, true), WET_AFTER);
-await loadStep(0, 42, 'Building the city');
+await loadStep(0, 48, 'Building the city');
 const T = window.THREE;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -6832,6 +6834,8 @@ function attack() {
     else hitPed(hit, w.dmg * (end.y > 1.65 ? 2.2 : 1), true);
   }
 }
+/* how high the player is above the floor they stand on (house and shop floors, stairs, sand), so upstairs does not count as being in the air */
+const airH = () => P.y - (P.gy || 0);
 function updatePlayer(dt) {
   P.cool -= dt; P.aim -= dt; bustT = Math.max(0, bustT - dt * .5);
   const ix = clamp((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x, -1, 1);
@@ -7665,7 +7669,7 @@ tick = rawDt => {
   updateRain(rawDt);
 };
 
-await loadStep(1, 42, 'Reflections and vehicles');
+await loadStep(1, 48, 'Reflections and vehicles');
 /* ================================================================================
    ENGINE 2: reflections, sparks, vehicle damage, motorcycle + helicopter
    ================================================================================ */
@@ -8178,7 +8182,7 @@ tick = raw => {
 };
 for (const c of cars) prepare(c);
 stock();
-await loadStep(2, 42, 'Sky, facades and weapons');
+await loadStep(2, 48, 'Sky, facades and weapons');
 /* ================================================================================
    ENGINE 3: sky, facades, car detail, weather audio, movement, guns, stores, partner
    ================================================================================ */
@@ -8441,7 +8445,7 @@ function footMove(ix, iy, sprintKey, dt) {
     move.vz = Math.cos(move.dir) * rv;
   }
   else {
-    const accel = P.y > 0 ? 2.5 : !want ? 11 : sprint ? 7.2 : 4.8;
+    const accel = airH() > .04 ? 2.5 : !want ? 11 : sprint ? 7.2 : 4.8;
     const k = Math.min(1, dt * accel);
     move.vx += (Math.sin(a) * want - move.vx) * k;
     move.vz += (Math.cos(a) * want - move.vz) * k;
@@ -8453,7 +8457,7 @@ function footMove(ix, iy, sprintKey, dt) {
   return Math.hypot(move.vx, move.vz);
 }
 function dodge() {
-  if (state !== 'play' || P.car || move.cool > 0 || move.stamina < .2 || P.y > 0) return;
+  if (state !== 'play' || P.car || move.cool > 0 || move.stamina < .2 || airH() > .04) return;
   const ix = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + stick.x, iy = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - stick.y;
   move.dir = Math.hypot(ix, iy) > .1 ? camYaw + Math.atan2(-ix, iy) : P.yaw; P.yaw = move.dir;
   move.roll = .54; move.cool = .86; move.stamina -= .2; Audio_.noise(.22, .26, 460);
@@ -8469,7 +8473,7 @@ function poseRunner(dt) {
   if (move.roll > 0) { const k = 1 - move.roll / .54; m.rotation.x = k * Math.PI * 2; m.position.y = P.y + Math.sin(k * Math.PI) * .7; m.legs[0].rotation.x = m.legs[1].rotation.x = -1.4; return; }
   m.rotation.x = clamp((v - 5) * .05, 0, .26);
   const before = move.cycle; move.cycle = P.phase || 0;
-  if (v > 1.5 && P.y === 0) {
+  if (v > 1.5 && airH() < .04) {
     m.position.y = P.y + Math.abs(Math.sin(move.cycle)) * (move.sprinting ? .13 : .06);
     if (Math.floor(before / Math.PI) !== Math.floor(move.cycle / Math.PI)) Audio_.noise(.05, move.sprinting ? .14 : .08, weather.rain > .3 ? 2600 : 650);
   }
@@ -8586,7 +8590,7 @@ attack = () => {
     return;
   }
   const before = save.ammo[i], spread = w.spread, moving = Math.hypot(move.vx, move.vz);
-  if (i) w.spread = spread * (w.scope && aimAmt < .5 ? 14 : 1 - aimAmt * .6) * (1 + bloom + (P.car ? 0 : moving * .09) + (P.y > 0 ? 1 : 0));
+  if (i) w.spread = spread * (w.scope && aimAmt < .5 ? 14 : 1 - aimAmt * .6) * (1 + bloom + (P.car ? 0 : moving * .09) + (airH() > .04 ? 1 : 0));
   _attack3(); w.spread = spread;
   if (!i || save.ammo[i] >= before) return;
   bloom = Math.min(1.6, bloom + (w.auto ? .16 : .45)); recoil += w.kick * (1 - aimAmt * .35); muzzleT = .05;
@@ -8834,7 +8838,7 @@ tick = raw => {
 const _frameAmb = updateRain;
 updateRain = dt => { _frameAmb(dt); Amb.update(dt); };
 updateSkyDome(0);
-await loadStep(3, 42, 'Controls');
+await loadStep(3, 48, 'Controls');
 /* ================================================================================
    ENGINE 4: black glass HUD and touch controls
    ================================================================================ */
@@ -9017,7 +9021,7 @@ if (TOUCH) {
   const _show = show;
   show = id => { if (id) { release.forEach(f => f()); firing = false; keys.Space = keys.KeyC = false; more.classList.remove('open'); moreBtn.classList.remove('on'); } _show(id); };
 }
-await loadStep(4, 42, 'Crews and venues');
+await loadStep(4, 48, 'Crews and venues');
 /* ================================================================================
    ENGINE 5: ballistics and glass, armed citizens, gangs and crews, big venues
    ================================================================================ */
@@ -9253,7 +9257,7 @@ function fireGun() {
   const tip = new T.Vector3(P.x + Math.sin(P.yaw) * len - Math.cos(P.yaw) * .36, P.y + 1.45, P.z + Math.cos(P.yaw) * len + Math.sin(P.yaw) * .36);
   eye.addScaledVector(dir, Math.max(0, start.clone().sub(eye).dot(dir)));
   assist(eye, dir);
-  const moving = Math.hypot(move.vx, move.vz), spread = w.spread * (w.scope && aimAmt < .5 ? 14 : 1 - aimAmt * .6) * (1 + bloom + (P.car ? 0 : moving * .09) + (P.y > 0 ? 1 : 0));
+  const moving = Math.hypot(move.vx, move.vz), spread = w.spread * (w.scope && aimAmt < .5 ? 14 : 1 - aimAmt * .6) * (1 + bloom + (P.car ? 0 : moving * .09) + (airH() > .04 ? 1 : 0));
   for (let n = 0; n < w.pellets; n++) {
     const d = dir.clone(); d.x += rand(-spread, spread); d.y += rand(-spread, spread); d.z += rand(-spread, spread); d.normalize();
     const h = bullet(eye, d, w.range, w.dmg, 'me', tip);
@@ -9654,7 +9658,7 @@ tick = raw => {
   if (!INNER.on && Math.abs(P.x) > EDGE) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 2); }
   for (const p of peds) { p.mesh.visible = Math.abs(p.x - P.x) < 120 && Math.abs(p.z - P.z) < 120; if (p.swing > 0) { p.swing -= raw; p.mesh.arms[1].rotation.x = -1.6; } }
 };
-await loadStep(5, 42, 'The map');
+await loadStep(5, 48, 'The map');
 
 /* =================================================================
    ENGINE 6: map kernel (1 pixel = 1 metre) and working venue crews
@@ -9918,10 +9922,10 @@ panic = (x, z, r) => {
 };
 const _tick6 = tick;
 tick = dt => { _tick6(dt); if (state === 'play') updateCrews(dt); };
-await loadStep(6, 42, 'Pictures');
+await loadStep(6, 48, 'Pictures');
 /* the pictures are in assets/art.js, loaded by the page before this script */
 const ART = window.SALTLINE_ART || {};
-await loadStep(7, 42, 'Streets');
+await loadStep(7, 48, 'Streets');
 
 /* =================================================================
    ENGINE 7: one unified world from the supplied art, denser streets,
@@ -10238,7 +10242,7 @@ tick = dt => {
   for (let i = 0; i < shopSigns.length; i++) shopSigns[i].position.y = 8.4 + Math.sin(performance.now() / 600 + i) * .25;
 };
 daemon('load', 0, watchLoad);
-await loadStep(8, 42, 'Light and the beach');
+await loadStep(8, 48, 'Light and the beach');
 
 /* =================================================================
    ENGINE 8: richer light, walk-in places, daily life, the beach,
@@ -10547,7 +10551,7 @@ updatePlayer = dt => {
   const ox = P.x, oz = P.z;
   if (swim.base) P.y = swim.air;
   _updatePlayer8(dt);
-  swim.air = P.y; swim.base = 0;
+  swim.air = P.y; swim.base = 0; P.gy = 0;
   if (P.car || P.z <= EDGE) { if (swim.on) { swim.on = false; P.mesh.rotation.x = 0; } return; }
   const ground = sandY(P.x, P.z), depth = WATER - ground;
   swim.on = depth > .95;
@@ -10564,7 +10568,7 @@ updatePlayer = dt => {
     if (moving > .5) { a[0].rotation.x = -swim.stroke % (Math.PI * 2); a[1].rotation.x = -(swim.stroke + Math.PI) % (Math.PI * 2); l[0].rotation.x = Math.sin(swim.stroke * 2) * .45; l[1].rotation.x = -l[0].rotation.x; if (Math.sin(swim.stroke) > .96) { puff('smoke', P.x + rand(-.5, .5), WATER + .1, P.z + rand(-.5, .5), 2, .5, .35, .5, .5); Audio_.noise(.18, .07, 900); } }
     else { a[0].rotation.x = -1.3 + Math.sin(swim.stroke) * .5; a[1].rotation.x = -1.3 - Math.sin(swim.stroke) * .5; l[0].rotation.x = Math.sin(swim.stroke * 1.4) * .3; l[1].rotation.x = -l[0].rotation.x; }
   } else {
-    P.mesh.rotation.x = 0; P.y += ground; swim.base = ground ? 1 : 0; P.mesh.position.y = P.y;
+    P.mesh.rotation.x = 0; P.y += ground; P.gy = ground; swim.base = ground ? 1 : 0; P.mesh.position.y = P.y;
   }
 };
 const _attack8 = attack;
@@ -10625,7 +10629,7 @@ function clearLens() {
 const nightFill = new T.PointLight(0xc8d4ff, 0, 11, 1.4); scene.add(nightFill);
 const _tick8 = tick;
 tick = dt => { _tick8(dt); if (state !== 'play' && state !== 'down' && state !== 'title') return; nightFill.intensity = darkness() * 7; nightFill.position.set((P.x + camera.position.x) / 2, P.y + 3.4, (P.z + camera.position.z) / 2); clearLens(); updateContact(); updateUnits(); updateLife(dt); updateBeach(dt); };
-await loadStep(9, 42, 'Towers, crowds and music');
+await loadStep(9, 48, 'Towers, crowds and music');
 /* =================================================================
    ENGINE 9: towers, casino, outlets, posters, night spots, crowd,
    your own music, easing camera, finishing pass, frame budget
@@ -11305,7 +11309,7 @@ tick = raw => {
 };
 chip.hidden = true;
 for (const u of units) if (u.lid) fold(u.lid, 0);
-await loadStep(10, 42, 'Your home and the hills');
+await loadStep(10, 48, 'Your home and the hills');
 /* =================================================================
    ENGINE 10: your home, the hills, the west side, the long beach
    and waterpark, the Skyline train, flowing traffic, more of everyone
@@ -12082,7 +12086,7 @@ updatePlayer = dt => {
     const onStair = P.x > SX0 - .4 && P.x < SX1 && P.z > SZ0 && P.z < SZ1;
     if (onStair) floorNo = clamp((P.z - SZ0) / (SZ1 - SZ0), 0, 1);
     else floorNo = before > .5 ? 1 : 0;
-    P.y = floorNo * 4; P.vy = 0; P.mesh.position.y = P.y;
+    P.y = floorNo * 4; P.gy = P.y; P.vy = 0; P.mesh.position.y = P.y;
   } else floorNo = 0;
   /* at the foot of the stair opening, upstairs has a railing and downstairs does not */
   const rail = floorNo > .99; landBlock.x0 = rail ? landing.x0 : 1e6; landBlock.x1 = rail ? landing.x1 : 1e6;
@@ -12095,7 +12099,7 @@ tick = raw => {
   winM.emissiveIntensity = darkness() * .9;
   if ((waveT -= raw) <= 0) { waveT = .1; }
 };
-await loadStep(11, 42, 'Indoors and radio');
+await loadStep(11, 48, 'Indoors and radio');
 /* =================================================================
    ENGINE 11: dry indoors, radio, solid people, street fights,
    a working casino, busy shops, shoppers, a bigger fleet, cyclists,
@@ -12834,7 +12838,7 @@ const dialog = (() => {
 const confirmBox = (title, text, yes, no = 'Cancel', style = 'main') => dialog.ask(title, text, [[no, false], [yes, true, style]]).then(v => v === true);
 /* a button on the Settings tab of the pause screen: label() is shown, fn() runs on click, then the game saves */
 const settingBtn = (label, fn) => { const b = menuBtn(label, fn); parked.appendChild(b); return b; };
-await loadStep(12, 42, 'Traffic');
+await loadStep(12, 48, 'Traffic');
 /* =================================================================
    ENGINE 12: solid traffic, carjacking, tills, five guns with blood
    and recoil, recorded-feel sound, two-floor buildings, a private
@@ -13066,7 +13070,7 @@ hitPed = (p, dmg, by) => {
   const push = p.dead ? Math.min(1.1, dmg / 130) : .18; p.x += dx * push; p.z += dz * push; collide(p, .35); if (p.mesh) { p.mesh.position.x = p.x; p.mesh.position.z = p.z; }
   gore(p, dmg, dx, dz, !!p.dead);
   SFX.splat(.4 * loud(p.x, p.z, 45));
-  if (p.dead) { SFX.thud(.5 * loud(p.x, p.z, 45)); SFX.crowd(.25 * loud(p.x, p.z, 70), 2); } else if (Math.random() < .5) SFX.scream(.2 * loud(p.x, p.z, 45), panOf(p.x, p.z));
+  if (p.dead) { SFX.thud(.5 * loud(p.x, p.z, 45)); SFX.crowd(.25 * loud(p.x, p.z, 70), 2); } else if (Math.random() < .5) { if (SFX.screamAt) SFX.screamAt(p.x, p.z, .9); else SFX.scream(.2 * loud(p.x, p.z, 45), panOf(p.x, p.z)); }
 };
 
 /* ---------- vehicles are solid to each other ---------- */
@@ -13186,7 +13190,7 @@ function updateJacked(dt) {
       if (p.fall <= 0) {
         p.mesh.rotation.x = 0; p.speed = 1.6;
         if (p.fight) { p.coward = false; if (Math.random() < .3) giveGun(p, 1); provoke(p); fight.heat = 20; say('Driver', pick(['Hey! That is my car!', 'Get out of my seat!', 'You picked the wrong car.'])); }
-        else { p.coward = true; p.flee = 9; SFX.scream(.3 * loud(p.x, p.z), panOf(p.x, p.z)); say('Driver', pick(['Help! He took my car!', 'Somebody call the police!', 'Please, just take it!'])); }
+        else { p.coward = true; p.flee = 9; if (SFX.screamAt) SFX.screamAt(p.x, p.z, 1.1); else SFX.scream(.3 * loud(p.x, p.z), panOf(p.x, p.z)); say('Driver', pick(['Help! He took my car!', 'Somebody call the police!', 'Please, just take it!'])); }
       }
     }
     if ((j.t -= dt) <= 0) { setWanted(Math.max(wanted, 1)); banner('Police called', 'The driver reported you', '#6aa8ff', 2.2); SFX.alarm(); jacked.splice(i, 1); }
@@ -13373,7 +13377,7 @@ updatePlayer = dt => {
   if (!inner) return;
   const x = P.x - IX, z = P.z - IZ;
   if (x < STAIR.x1 && z > STAIR.z0 - .1 && z < STAIR.z1 + .1) floor12 = clamp((STAIR.z1 - z) / 8, 0, 1); else floor12 = before > .5 ? 1 : 0;
-  P.y = floor12 * 4; P.vy = 0; P.mesh.position.set(P.x, P.y, P.z);
+  P.y = floor12 * 4; P.gy = P.y; P.vy = 0; P.mesh.position.set(P.x, P.y, P.z);
 };
 const _updateCamera12 = updateCamera;
 updateCamera = dt => {
@@ -13494,7 +13498,7 @@ function updateSounds(dt) {
   if (P.car) { const c = P.car, v = Math.hypot(c.vx, c.vz), side = Math.abs(c.vx * Math.cos(c.yaw) - c.vz * Math.sin(c.yaw)); if (side > 5 && v > 9 && SFX.gate('skid', 260)) SFX.hiss(.14, .3, 'bandpass', 1900, 1500, 9); }
   else {
     const moving = Math.hypot(move.vx, move.vz);
-    if (moving > 1.5 && (P.y === 0 || inner) && !swim.on && !P.ride) { stepPhase += moving * dt * .42; if (stepPhase > 1) { stepPhase = 0; SFX.step(underRoof() ? .1 : .16, weather.rain > .2 && !underRoof()); } }
+    if (moving > 1.5 && (airH() < .04 || inner) && !swim.on && !P.ride) { stepPhase += moving * dt * .42; if (stepPhase > 1) { stepPhase = 0; SFX.step(underRoof() ? .1 : .16, weather.rain > .2 && !underRoof()); } }
   }
 }
 
@@ -13559,7 +13563,7 @@ function feminine(m) {
 if (save.partner && !PARTNERS[save.partner]) save.partner = 'lucia';
 if (mate) feminine(mate.mesh);
 const hooks12 = ({ SFX, doors, flights, tills, goInside, goOut, rob, scare, inner12: () => inner, floor12: () => floor12, ctxNow: () => ctxNow, overlap, BLD, WEAPONS, save: () => save, enterCar: c => enterCar(c), jacked, lockDoor, P, peds, weaponSet: i => { P.weapon = i; }, shoot: () => fireGun() });
-await loadStep(13, 42, 'Residents and gardens');
+await loadStep(13, 48, 'Residents and gardens');
 
 /* ================= ENGINE 13: falls, residents, gardens, casino tables, fixtures, hunger ================= */
 
@@ -14034,7 +14038,7 @@ tick = dt => {
   updateRags(dt); updateParked(); updateCitizens(dt); updateOccupants(); updateCasino13(dt); updateStalls(); updateHunger(dt); updateLod(dt);
 };
 const hooks13 = ({ rags, citizens, parkedCars, stalls, casino13, occupants, feed: feed13, fixtureAt, hurtMe: n => hurt(n), killPed: (p, b) => killPed(p, b), stateNow: () => state, match13: () => match });
-await loadStep(14, 42, 'Homes, lots and garages');
+await loadStep(14, 48, 'Homes, lots and garages');
 
 /* =================================================================
    ENGINE 14: the residence grounds, movable belongings, the dog,
@@ -15083,7 +15087,7 @@ tick = dt => {
 };
 syncHome();
 const hooks14 = ({ lots, lotSlots, bays, job14: () => job14, nodes14, edges14, todo14, buildEdges, preload14, NAV, onLot, ST14, L14, POOL, dog14, editAct, placedG: () => placedG, ripples, puddleAt, cyclists14: () => cyclists, takeBike, freshCar, enterCar: c => enterCar(c), exitCar: () => exitCar(true), setWanted, setSave: () => save, inCrowd: () => crowd });
-await loadStep(15, 42, 'Birds and street life');
+await loadStep(15, 48, 'Birds and street life');
 /* =================================================================
    ENGINE 15: one car model everywhere, puddles that dry out, people
    who run from a drawn gun, birds, street planting, pay phones, and
@@ -18383,7 +18387,7 @@ const ACT_ONE_JOBS = MISSIONS.length;
     } else speedSig = '';
   };
 }
-await loadStep(16, 42, 'Upgrading Saltline');
+await loadStep(16, 48, 'Upgrading Saltline');
 /* ================================================================================
    WORLD UPGRADE:
    - Expanded parking lots around malls & painted empty parking lines in open areas
@@ -20040,7 +20044,7 @@ await loadStep(16, 42, 'Upgrading Saltline');
     playerPos: [P.x, P.y, P.z],
   });
 }
-await loadStep(17, 42, 'Ghost afterlife and hospital wake-up');
+await loadStep(17, 48, 'Ghost afterlife and hospital wake-up');
 /* =================================================================
    GHOST AFTERLIFE & CALDER GENERAL HOSPITAL RECOVERY
    After dying: player separates into a light-blue see-through ghost
@@ -21051,7 +21055,7 @@ await loadStep(17, 42, 'Ghost afterlife and hospital wake-up');
     skipWakeUp: () => { if (ghostPhase === 'wakeup') finishHospitalWakeUp(); },
   };
 }
-await loadStep(18, 42, 'Holiday lights and decor');
+await loadStep(18, 48, 'Holiday lights and decor');
 /* =================================================================
    HOLIDAY MODULE: indoor decorated Christmas tree (NO electric lights
    inside — lights exist strictly outside!), outdoor house/street/
@@ -22746,7 +22750,7 @@ await loadStep(18, 42, 'Holiday lights and decor');
     setMode: m => { if (H_MODES.includes(m)) { hCfg.mode = m; persist(); syncPanelUI(); } },
   };
 })();
-await loadStep(19, 42, 'Pool and ocean swimming');
+await loadStep(19, 48, 'Pool and ocean swimming');
 /* Improved swimming animations for Player, Lucia, Biscuit (dog14), and adopted pet
    in the home pool (POOL), waterpark pools (WP.pools), and the South Beach sea. */
 (() => {
@@ -23076,7 +23080,7 @@ await loadStep(19, 42, 'Pool and ocean swimming');
     petState,
   };
 })();
-await loadStep(20, 42, 'Gas stations and traffic');
+await loadStep(20, 48, 'Gas stations and traffic');
 /* Five full-service gas stations placed in verified open areas around Saltline City,
    complete with flush connecting asphalt roads, illuminated canopies, convenience marts,
    price pylons, interactive refuel/repair, and AI traffic visiting in and out. */
@@ -23707,7 +23711,7 @@ await loadStep(20, 42, 'Gas stations and traffic');
     roads: stationRoads,
   };
 })();
-await loadStep(21, 42, 'Beach holiday decor and fireworks');
+await loadStep(21, 48, 'Beach holiday decor and fireworks');
 /* Beach Christmas decorations (glowing trees, presents, pier festoon arches, candy-cane ramp posts,
    sandman, reindeer) plus huge 15-second aerial fireworks every night at 10pm (clock >= 1320). */
 (() => {
@@ -24452,7 +24456,7 @@ await loadStep(21, 42, 'Beach holiday decor and fireworks');
     mailboxesHit: mailboxes.filter(m => m.hit).length,
   });
 })();
-await loadStep(22, 42, 'Upgrading optics and weapons');
+await loadStep(22, 48, 'Upgrading optics and weapons');
 /* ================================================================================
    SCOPES, OPTICS, AIMING & FIRING UPGRADE:
    - Upgraded precision optics for scoped rifles (adjustable zoom via Q / mouse
@@ -24804,7 +24808,7 @@ await loadStep(22, 42, 'Upgrading optics and weapons');
     vapors: vaporTrails.length,
   });
 }
-await loadStep(23, 42, 'Adding biker ragdoll physics');
+await loadStep(23, 48, 'Adding biker ragdoll physics');
 /* ================================================================================
    BIKER & BIKE RAGDOLL PHYSICS:
    When a cyclist or motorcycle/bicycle rider is struck by a car, bullet, blast,
@@ -25003,7 +25007,7 @@ await loadStep(23, 42, 'Adding biker ragdoll physics');
     }, false);
     if (typeof addHeat === 'function' && fatal) addHeat(0.28);
     if (typeof SFX !== 'undefined' && SFX.scream && typeof loud === 'function') {
-      SFX.scream(0.32 * loud(x, z), typeof panOf === 'function' ? panOf(x, z) : 0);
+      if (SFX.screamAt) SFX.screamAt(x, z, 1.2); else SFX.scream(0.32 * loud(x, z), typeof panOf === 'function' ? panOf(x, z) : 0);
     }
     respawnQueue.push({ q, t: 16 });
     return true;
@@ -25259,7 +25263,7 @@ await loadStep(23, 42, 'Adding biker ragdoll physics');
     respawning: respawnQueue.length,
   });
 }
-await loadStep(24, 42, 'Adding bird hunting effects');
+await loadStep(24, 48, 'Adding bird hunting effects');
 /* ================================================================================
    SHOOTABLE BIRDS WITH 3 KILL ANIMATIONS, FEATHERS & FLYING PARTS:
    Lets players shoot pigeons, gulls, cardinals (birds15), and high sky gulls
@@ -25606,7 +25610,7 @@ await loadStep(24, 42, 'Adding bird hunting effects');
     spirals: spirals.length,
   });
 }
-await loadStep(25, 42, 'Adding map teleport and drop animations');
+await loadStep(25, 48, 'Adding map teleport and drop animations');
 /* =================================================================
    MAP TELEPORT, 3-FT DROP & 5 STUMBLE ANIMATIONS
    Tapping any location on the map (#bigmap) or location list moves
@@ -25984,7 +25988,7 @@ await loadStep(25, 42, 'Adding map teleport and drop animations');
     names: STUMBLE_NAMES,
   };
 })();
-await loadStep(26, 42, 'Upgrading home TV, bath, and lighting');
+await loadStep(26, 48, 'Upgrading home TV, bath, and lighting');
 /* =================================================================
    HOME EXPERIENCE UPGRADE
    - Live animated TV screen CanvasTexture (5 channels!) attached to
@@ -26471,7 +26475,7 @@ await loadStep(26, 42, 'Upgrading home TV, bath, and lighting');
     get bedBlend() { return bedBlend; },
   };
 })();
-await loadStep(27, 42, 'Adding Lucia touch and ragdoll physics');
+await loadStep(27, 48, 'Adding Lucia touch and ragdoll physics');
 /* =================================================================
    LUCIA SOLID TOUCH / BUMP & 3D RAGDOLL PHYSICS
    - Solid player-to-Lucia collision so you can walk into, touch, and
@@ -26874,7 +26878,7 @@ await loadStep(27, 42, 'Adding Lucia touch and ragdoll physics');
     get lastPos() { return { x: lastMateX, z: lastMateZ }; },
   };
 })();
-await loadStep(28, 42, 'Upgrading vehicle entry, traffic flow, and crowds');
+await loadStep(28, 48, 'Upgrading vehicle entry, traffic flow, and crowds');
 /* ============================================================================
    ENTRY CINEMATICS, COLLISION-AVOIDANCE TRAFFIC, 30s TOWING & PED REACTIONS
    1. Lucia always sits inside the cabin passenger seat next to the driver,
@@ -26889,7 +26893,7 @@ await loadStep(28, 42, 'Upgrading vehicle entry, traffic flow, and crowds');
    ============================================================================ */
 (() => {
   const TOW_DELAY_SEC = 30;
-  const CINE_DUR = 2.05;
+  const CINE_DUR = 2.35;
 
   /* Track the player's own vehicles so they are NEVER towed */
   let lastPlayerCar = null;
@@ -27163,13 +27167,24 @@ await loadStep(28, 42, 'Upgrading vehicle entry, traffic flow, and crowds');
     const clearD = rayWorld(V.set(c.x, (c.y || 0) + 2.6, c.z), dirVec, rawDist);
     const safeD = Math.max(6.2, Math.min(rawDist, clearD - 1.1));
     const liftBonus = clearD < rawDist ? Math.min(4.0, (rawDist - clearD) * 0.45) : 0;
-    const camGoalX = c.x + Math.sin(arcAng) * safeD;
-    const camGoalZ = c.z + Math.cos(arcAng) * safeD;
-    const camGoalY = rawY + liftBonus;
-    camera.position.lerp(V.set(camGoalX, camGoalY, camGoalZ), Math.min(1, 0.12 + dt * 6.5));
+    /* the cinematic keeps its own smoothed camera, then blends it with the game's
+       normal camera (already placed this frame): it eases in over the first quarter
+       and hands back over the last quarter, so there is no jump at either end */
+    cine.safeD = cine.safeD === undefined ? safeD : lerp(cine.safeD, safeD, Math.min(1, dt * 4));
+    cine.lift = cine.lift === undefined ? liftBonus : lerp(cine.lift, liftBonus, Math.min(1, dt * 3));
+    const camGoal = new T.Vector3(c.x + Math.sin(arcAng) * cine.safeD, rawY + cine.lift, c.z + Math.cos(arcAng) * cine.safeD);
+    if (!cine.camPos) cine.camPos = camera.position.clone();
+    cine.camPos.lerp(camGoal, 1 - Math.exp(-dt * 7));
     const lookX = c.x + Math.sin(c.yaw) * lerp(0.6, 2.6, ease);
     const lookZ = c.z + Math.cos(c.yaw) * lerp(0.6, 2.6, ease);
+    const gamePos = camera.position.clone(), gameQuat = camera.quaternion.clone();
+    camera.position.copy(cine.camPos);
     camera.lookAt(lookX, (c.y || 0) + 1.25, lookZ);
+    const cineQuat = camera.quaternion.clone();
+    const sm = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+    const w = Math.min(sm(p / 0.25), sm((1 - p) / 0.25));
+    camera.position.lerpVectors(gamePos, cine.camPos, w);
+    camera.quaternion.copy(gameQuat).slerp(cineQuat, w);
 
     if (p >= 1) {
       if (cine.luciaActor) {
@@ -27721,7 +27736,7 @@ await loadStep(28, 42, 'Upgrading vehicle entry, traffic flow, and crowds');
     triggerTowNow: c => { if (c) { c.abandonedT = TOW_DELAY_SEC; startTowJob(c); } },
   };
 })();
-await loadStep(29, 42, 'Optimizing render pipeline');
+await loadStep(29, 48, 'Optimizing render pipeline');
 /* ================================================================================
    PIPELINE: Streaming, light-pooling, reflection-gating, spatial chunk culling,
    and frame-budget controller so Saltline runs smoothly while flying AND at home
@@ -28236,7 +28251,7 @@ await loadStep(29, 42, 'Optimizing render pipeline');
     totalChunks: streamList.length,
   });
 })();
-await loadStep(30, 42, 'Upgrading police pursuit & heavy arsenal');
+await loadStep(30, 48, 'Upgrading police pursuit & heavy arsenal');
 /* =====================================================================
    LAW ENFORCEMENT OVERHAUL, TRAFFIC YIELDING, TRACK-AND-FIND RADAR,
    IMPROVED POLICE CARS, HEAVY ARSENAL (MG / MINIGUN / BAZOOKA / GRENADE),
@@ -30152,7 +30167,7 @@ await loadStep(30, 42, 'Upgrading police pursuit & heavy arsenal');
     get maxHp() { return TARGET_HP; },
   };
 }
-await loadStep(31, 42, 'Adding blast ragdoll & vehicle impact physics');
+await loadStep(31, 48, 'Adding blast ragdoll & vehicle impact physics');
 /* =====================================================================
    SUPER UNIQUE RAGDOLL EXPLOSION & VEHICLE BLAST PHYSICS SYSTEM
    - Every explosion computes a blast profile scaled by size, power, and
@@ -30866,7 +30881,7 @@ await loadStep(31, 42, 'Adding blast ragdoll & vehicle impact physics');
     trigger: (x, y, z, r = 10, p = 320) => triggerBlastPhysics(x, y, z, r, p, null),
   };
 }
-await loadStep(32, 42, 'Syncing weapon ammo & gunplay FX');
+await loadStep(32, 48, 'Syncing weapon ammo & gunplay FX');
 /* =====================================================================
    WEAPON AMMO INTEGRITY + GUNPLAY VFX & ANIMATION UPGRADE
    - Canonical mag/reserve ammo table for ALL weapons (0..16), fixing
@@ -31379,7 +31394,7 @@ await loadStep(32, 42, 'Syncing weapon ammo & gunplay FX');
     onShot: f => shotHooks.push(f),
   };
 }
-await loadStep(33, 42, 'Adding Lucia commands & parkour moves');
+await loadStep(33, 48, 'Adding Lucia commands & parkour moves');
 /* =====================================================================
    LUCIA ACTION BAR (Stay / Follow / Attack) + JUMP & ROLL ANIMATIONS
    - Separate 3-button strip positioned just above the bottom bar.
@@ -31748,7 +31763,7 @@ await loadStep(33, 42, 'Adding Lucia commands & parkour moves');
       }
 
       /* Track airborne state for jump takeoff & landing detection */
-      const inAir = P.y > 0.04;
+      const inAir = (typeof airH === 'function' ? airH() : P.y) > 0.04;
       if (inAir && !anim.wasAir && (P.vy || 0) > 1.8) {
         anim.airT = 0;
         anim.landT = 0;
@@ -31790,7 +31805,7 @@ await loadStep(33, 42, 'Adding Lucia commands & parkour moves');
   /* Initial sync */
   syncLuciaBar();
 })();
-await loadStep(34, 42, 'Setting up drone chase camera');
+await loadStep(34, 48, 'Setting up drone chase camera');
 /* =====================================================================
    CINEMATIC DRONE CHASING CAMERA FOR DRIVING
    - Smooth aerial drone follow that breathes organically closer and
@@ -31813,6 +31828,41 @@ await loadStep(34, 42, 'Setting up drone chase camera');
     alt: 4.1,
     fov: 70,
     carRef: null,
+    zoom: 1,
+    orbit: 0,
+  };
+
+  /* zoom the chase drone in and out while it follows: mouse wheel or + and - keys
+     while driving, a two-finger pinch on touch screens, or the small - / + buttons */
+  const setZoom = z => { dc.zoom = clamp(z, .5, 2.2); };
+  addEventListener('wheel', e => {
+    if (!dc.active) return;
+    e.stopPropagation();
+    setZoom(dc.zoom * (e.deltaY > 0 ? 1.1 : 1 / 1.1));
+  }, { capture: true, passive: true });
+  addEventListener('keydown', e => {
+    if (!dc.active) return;
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') setZoom(dc.zoom / 1.15);
+    else if (e.code === 'Minus' || e.code === 'NumpadSubtract') setZoom(dc.zoom * 1.15);
+  });
+  let pinch = 0;
+  const viewEl = document.getElementById('view') || document.body;
+  viewEl.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }, { passive: true });
+  viewEl.addEventListener('touchmove', e => {
+    if (!dc.active || e.touches.length !== 2 || !pinch) return;
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    setZoom(dc.zoom * pinch / Math.max(20, d)); pinch = d;
+  }, { passive: true });
+  viewEl.addEventListener('touchend', () => { pinch = 0; }, { passive: true });
+  const zbar = document.createElement('div'); zbar.id = 'droneZoom'; zbar.hidden = true;
+  zbar.innerHTML = '<button type="button" data-z="in" aria-label="Zoom the chase camera in">+</button><button type="button" data-z="out" aria-label="Zoom the chase camera out">&minus;</button>';
+  zbar.style.cssText = 'position:fixed;right:max(8px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:6px;pointer-events:auto';
+  document.body.appendChild(zbar);
+  for (const b of zbar.querySelectorAll('button')) b.style.cssText = 'appearance:none;width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(10,15,26,.6);color:#fff;font:800 18px/1 var(--fl,sans-serif);touch-action:manipulation';
+  zbar.addEventListener('pointerdown', e => { const z = e.target && e.target.dataset && e.target.dataset.z; if (!z) return; e.preventDefault(); e.stopPropagation(); setZoom(dc.zoom * (z === 'in' ? 1 / 1.18 : 1.18)); });
+  const clearFrom = (ox, oy, oz, tx, ty, tz) => {
+    rayOrigin.set(ox, oy, oz); rayDir.set(tx - ox, ty - oy, tz - oz); const len = rayDir.length(); if (len < .5) return true;
+    rayDir.multiplyScalar(1 / len); return rayWorld(rayOrigin, rayDir, len) >= len - .65;
   };
 
   const rayOrigin = new T.Vector3();
@@ -31840,6 +31890,7 @@ await loadStep(34, 42, 'Setting up drone chase camera');
       && !(typeof me15 !== 'undefined' && me15)
     );
 
+    zbar.hidden = !isDrivingGround || !(typeof TOUCH !== 'undefined' && TOUCH);
     if (!isDrivingGround) {
       dc.active = false;
       dc.carRef = null;
@@ -31893,19 +31944,34 @@ await loadStep(34, 42, 'Setting up drone chase camera');
     const altWave = Math.sin(dc.t * 0.28 + 0.6) * 1.45 + Math.cos(dc.t * 0.13) * 0.85;
     const wantAlt = clamp((isBike ? 3.1 : 3.9) + altWave + Math.max(0, breatheDist) * 0.26 + clamp(absSpd * 0.035, 0, 1.4), 2.35, 7.6);
 
-    dc.dist = lerp(dc.dist, wantDist, 1 - Math.exp(-stepDt * 1.45));
-    dc.alt = lerp(dc.alt, wantAlt, 1 - Math.exp(-stepDt * 1.35));
+    dc.dist = lerp(dc.dist, wantDist * dc.zoom, 1 - Math.exp(-stepDt * 2.2));
+    dc.alt = lerp(dc.alt, wantAlt * (.65 + dc.zoom * .35), 1 - Math.exp(-stepDt * 1.8));
 
     /* Broader lateral orbit drift + swing-wide banking on sharp corners */
     const sway = Math.sin(dc.t * 0.31) * (manualLook ? 0.3 : 1.95);
     const cornerDrift = manualLook ? 0 : clamp(-dc.yawRate * 1.85, -3.2, 3.2);
     const latOff = sway + cornerDrift;
 
-    const backX = -Math.sin(dc.yaw);
-    const backZ = -Math.cos(dc.yaw);
-    const rightX = Math.cos(dc.yaw);
-    const rightZ = -Math.sin(dc.yaw);
     const cy = c.y || 0;
+    /* fly around buildings: when the view from behind is blocked, swing the drone to
+       the nearest clear angle around the car (and higher if it must) instead of diving
+       into the car's roof; it swings back behind when the way is clear again */
+    if (typeof rayWorld === 'function' && !manualLook) {
+      const at = off => { const yy = dc.yaw + off; return [c.x - Math.sin(yy) * dc.dist + Math.cos(yy) * latOff, cy + dc.alt, c.z - Math.cos(yy) * dc.dist - Math.sin(yy) * latOff]; };
+      let want = 0;
+      if (!clearFrom(c.x, cy + 1.85, c.z, ...at(dc.orbit))) {
+        want = dc.orbit;
+        for (const off of [.45, -.45, .9, -.9, 1.35, -1.35]) { const o = dc.orbit + off; if (Math.abs(o) < 1.6 && clearFrom(c.x, cy + 1.85, c.z, ...at(o))) { want = o; break; } }
+      } else if (Math.abs(dc.orbit) > .05 && clearFrom(c.x, cy + 1.85, c.z, ...at(dc.orbit * .5))) want = dc.orbit * .5;
+      else want = dc.orbit;
+      dc.orbit = lerp(dc.orbit, want, 1 - Math.exp(-stepDt * 2.6));
+      if (Math.abs(dc.orbit) < .01) dc.orbit = 0;
+    } else dc.orbit = lerp(dc.orbit, 0, 1 - Math.exp(-stepDt * 3));
+    const oy = dc.yaw + dc.orbit;
+    const backX = -Math.sin(oy);
+    const backZ = -Math.cos(oy);
+    const rightX = Math.cos(oy);
+    const rightZ = -Math.sin(oy);
 
     targetPos.set(
       c.x + backX * dc.dist + rightX * latOff,
@@ -31925,6 +31991,12 @@ await loadStep(34, 42, 'Setting up drone chase camera');
         targetPos.copy(rayOrigin).addScaledVector(rayDir, clampedD);
         targetPos.y = Math.max(targetPos.y, cy + Math.min(8.2, 3.2 + (fullLen - clampedD) * 0.48));
       }
+    }
+    /* and around other cars: rise over any that sit where the drone wants to be */
+    for (const o of cars) {
+      if (o === c || o.dead) continue;
+      const dx = targetPos.x - o.x, dz = targetPos.z - o.z, d = Math.hypot(dx, dz);
+      if (d < 3.6) { targetPos.y = Math.max(targetPos.y, (o.y || 0) + (o.def && o.def.h ? o.def.h : 1.4) + 2.4); if (d > .1) { targetPos.x += dx / d * (3.6 - d) * .6; targetPos.z += dz / d * (3.6 - d) * .6; } }
     }
     targetPos.y = Math.max(1.25, targetPos.y);
 
@@ -31960,7 +32032,7 @@ await loadStep(34, 42, 'Setting up drone chase camera');
 
   window.__droneCam = dc;
 })();
-await loadStep(35, 42, 'Connecting Saltline Online');
+await loadStep(35, 48, 'Connecting Saltline Online');
 /* ================================================================================
    SALTLINE ONLINE — FIREBASE AUTH, PERSISTENT ACCOUNTS (AI STUDIO + NETLIFY),
    LIVE MULTIPLAYER MAP & 3D AVATARS, PHONE COMMUNICATION & LARGE SPEECH BUBBLES
@@ -32604,6 +32676,17 @@ await loadStep(35, 42, 'Connecting Saltline Online');
         }
       }
 
+      /* finish a sign-in that went through Google's own page */
+      if (authMod.getRedirectResult) {
+        let pending = false;
+        try { pending = sessionStorage.getItem('gtaim6-mp-redirect') === '1'; sessionStorage.removeItem('gtaim6-mp-redirect'); } catch {}
+        authMod.getRedirectResult(auth).catch(err => {
+          if (!pending || !err || err.code === 'auth/no-auth-event') return;
+          bootError = err.code === 'auth/unauthorized-domain' ? 'Add this domain to Firebase Auth Authorized Domains (needed for Netlify).' : 'Sign-in failed: ' + (err.message || 'Try again.');
+          renderLoginBox();
+        });
+      }
+
       authMod.onAuthStateChanged(auth, async u => {
         authReady = true;
         if (u) {
@@ -32637,11 +32720,26 @@ await loadStep(35, 42, 'Connecting Saltline Online');
     if (cleaned) {
       try { localStorage.setItem('gtaim6-mp-name', cleaned); } catch {}
     }
+    /* phones and home-screen apps often block the sign-in popup, so those go
+       straight to Google's own sign-in page and come back here when done */
+    const standalone = (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    const redirectFirst = standalone || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+    const viaRedirect = async () => {
+      try { sessionStorage.setItem('gtaim6-mp-redirect', '1'); } catch {}
+      await fb.authMod.signInWithRedirect(fb.auth, fb.googleProvider);
+    };
     try {
-      await fb.authMod.signInWithPopup(fb.auth, fb.googleProvider);
+      if (redirectFirst && fb.authMod.signInWithRedirect) await viaRedirect();
+      else await fb.authMod.signInWithPopup(fb.auth, fb.googleProvider);
     } catch (err) {
+      const popupTrouble = err && ['auth/popup-blocked', 'auth/cancelled-popup-request', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported', 'auth/internal-error'].includes(err.code);
+      if (popupTrouble && !redirectFirst && fb.authMod.signInWithRedirect) {
+        try { await viaRedirect(); return; } catch (e2) { err = e2; }
+      }
       if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request')) {
         bootError = 'Popup blocked — allow popups for this site and tap Sign in again.';
+      } else if (err && err.code === 'auth/operation-not-supported-in-this-environment') {
+        bootError = 'Google sign-in cannot open inside this page. Open the game in Safari or Chrome to sign in.';
       } else if (err && err.code === 'auth/unauthorized-domain') {
         bootError = 'Add this domain to Firebase Auth Authorized Domains (needed for Netlify).';
       } else if (err && err.code !== 'auth/popup-closed-by-user') {
@@ -33603,7 +33701,7 @@ await loadStep(35, 42, 'Connecting Saltline Online');
     sendBubble: (text, toUid = 'all') => sendChatMessage(text, toUid, toUid === 'all' ? 'All Players' : 'Player'),
   };
 })();
-await loadStep(36, 42, 'Tracers and muzzle blasts');
+await loadStep(36, 48, 'Tracers and muzzle blasts');
 /* =====================================================================
    GUN VISUALS AND HANDLING
    - Every gun class leaves its own tracer colour, thickness, speed and
@@ -33984,7 +34082,7 @@ try {
 
   window.__wallDamage = { get spots() { return spots.size; }, wallHit, blastWalls, chunk, puffDust };
 } catch (e) { console.error('wall-damage: this feature failed to start and is off', e); }
-await loadStep(37, 42, 'HD sound');
+await loadStep(37, 48, 'HD sound');
 /* =====================================================================
    HD AUDIO
    Every sound in the game is made in code, so "HD" here means better
@@ -34217,7 +34315,8 @@ try {
   /* ---------- the formant voice for screams ---------- */
   const VOWELS = { ah: [[850, 1], [1220, .55], [2810, .3]], ee: [[310, 1], [2300, .6], [3000, .32]], oh: [[500, 1], [900, .5], [2600, .2]] };
   let voices = 0;
-  function voice(vol, pan, at, female, dur, vowel = 'ah', toVowel = 'ee') {
+  const gritCurve = (() => { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 2.2) * .8; } return c; })();
+  function voice(vol, pan, at, female, dur, vowel = 'ah', toVowel = 'ee', o = {}) {
     const ac = Audio_.ctx; if (!ac || !G || voices > 6 || HD.live > MAX_LIVE) return false;
     const t = ac.currentTime + at, base = female ? rand(420, 640) : rand(230, 360);
     const src = ac.createOscillator(), vib = ac.createOscillator(), vibG = ac.createGain(), jit = ac.createOscillator(), jitG = ac.createGain(), mix = ac.createGain(), env = ac.createGain();
@@ -34234,10 +34333,15 @@ try {
     /* breath: noise through the top formant */
     const br = ac.createBufferSource(), bf = ac.createBiquadFilter(), bgain = ac.createGain(); br.buffer = pink; br.loop = true; bf.type = 'bandpass'; bf.frequency.value = 2600; bf.Q.value = 1.2; bgain.gain.value = .5;
     br.connect(bf).connect(bgain).connect(mix);
+    /* a voice that strains: a little grit, and for some a crack up in pitch halfway */
+    if (o.crack) { src.frequency.setValueAtTime(base * rand(1.5, 1.9), t + dur * .42); src.frequency.linearRampToValueAtTime(base * rand(1.9, 2.3), t + dur * .5); }
     env.gain.setValueAtTime(.0001, t); env.gain.linearRampToValueAtTime(vol, t + .05); env.gain.setValueAtTime(vol * .9, t + dur * .7); env.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    let out = env;
-    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan || 0, -1, 1); env.connect(p); out = p; }
-    mix.connect(env); out.connect(G.bus); const w = ac.createGain(); w.gain.value = .35; out.connect(w).connect(G.send);
+    const grit = ac.createWaveShaper(); grit.curve = gritCurve; grit.oversample = '2x';
+    /* distance: far screams lose their top end (air and walls) */
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.lp || 12000; lp.Q.value = .5;
+    let out = lp;
+    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan || 0, -1, 1); lp.connect(p); out = p; }
+    mix.connect(grit).connect(env).connect(lp); out.connect(G.bus); const w = ac.createGain(); w.gain.value = o.wet !== undefined ? o.wet : .35; out.connect(w).connect(G.send);
     for (const o of [src, vib, jit]) { o.start(t); o.stop(t + dur + .05); }
     br.start(t, Math.random()); br.stop(t + dur + .05);
     voices++; HD.live++; src.onended = () => { voices--; HD.live--; };
@@ -34247,10 +34351,20 @@ try {
   /* ---------- SFX in HD ---------- */
   const LQ = { ...SFX };
   SFX.gun = (i, vol) => { const b = HD.bufs[FXM.weaponClass(i)]; if (!b) return LQ.gun(i, vol); playBuf(b, 1.05 * vol, rand(-.06, .06), rand(.97, 1.03), .45); };
-  SFX.scream = (vol, pan, at = 0) => { if (!(vol > .01)) return; if (!voice(vol * 1.4, pan, at, Math.random() < .55, rand(.6, 1.15), pick(['ah', 'ah', 'oh']), pick(['ee', 'ah']))) LQ.scream(vol, pan, at); };
+  SFX.scream = (vol, pan, at = 0, o = {}) => { if (!(vol > .01)) return; if (!voice(vol * 1.4, pan, at, o.female !== undefined ? o.female : Math.random() < .55, rand(.6, 1.15), pick(['ah', 'ah', 'oh']), pick(['ee', 'ah']), { crack: Math.random() < .35, ...o })) LQ.scream(vol, pan, at); };
+  /* a scream from a place in the world: quieter, later (sound takes time to travel),
+     duller and more echoey the farther away it is, and panned to where it is */
+  SFX.screamAt = (x, z, k = 1, at = 0) => {
+    const d = Math.hypot(x - P.x, z - P.z); if (d > 140) return;
+    const vol = k * .42 / (1 + Math.pow(d / 11, 1.45)), lp = 11000 - 10000 * clamp(d / 90, 0, 1);
+    SFX.scream(vol, typeof panOf === 'function' ? panOf(x, z) : 0, at + d / 343, { lp, wet: .2 + clamp(d / 70, 0, 1) * .55 });
+  };
   SFX.crowd = (vol, n = 4) => {
     if (!SFX.gate('crowdHD', 1400) || !(vol > .01)) return;
-    for (let i = 0; i < n; i++) SFX.scream(vol * rand(.5, 1), rand(-.9, .9), i * rand(.08, .3));
+    /* the crowd screams from where its people really are, so near ones are loud and far ones faint */
+    const near = typeof peds !== 'undefined' ? peds.filter(p => !p.dead && !p.cop && Math.abs(p.x - P.x) < 70 && Math.abs(p.z - P.z) < 70).sort(() => Math.random() - .5).slice(0, n) : [];
+    if (near.length) near.forEach((p, i) => SFX.screamAt(p.x, p.z, rand(.7, 1.1) * clamp(vol * 3, .5, 1.3), i * rand(.08, .3)));
+    else for (let i = 0; i < n; i++) SFX.scream(vol * rand(.5, 1), rand(-.9, .9), i * rand(.08, .3));
     Audio_.noise(1.4, vol * .25, 900);
   };
   SFX.glass = vol => { if (!SFX.gate('glassHD', 90)) return; if (!HD.bufs.glass) return LQ.glass(vol); playBuf(HD.bufs.glass, vol * 1.1, rand(-.3, .3), rand(.85, 1.2), .35); };
@@ -34351,7 +34465,7 @@ try {
   setup();
   HD.playBuf = playBuf;
 } catch (e) { console.error('hd-audio: this feature failed to start and is off', e); }
-await loadStep(38, 42, 'Police waves and barricades');
+await loadStep(38, 48, 'Police waves and barricades');
 /* =====================================================================
    POLICE UPGRADE
    Builds on law-arsenal.js (its waves, tracking and property siege):
@@ -34399,12 +34513,14 @@ try {
   const grenadeG = new T.SphereGeometry(.13, 8, 6), rocketG = gbox(.14, .14, .7);
   const olive = mat(0x3f4a34, { roughness: .6 }), flameM = new T.MeshBasicMaterial({ color: 0xffb040, toneMapped: false });
   function lob(from, tx, ty, tz) {
+    if (window.__policeHold) return;             /* a negotiation break: no one throws (modules/swat-command.js) */
     const m = new T.Mesh(grenadeG, olive); m.position.copy(from); scene.add(m);
     const dx = tx - from.x, dz = tz - from.z, d = Math.hypot(dx, dz), tFly = clamp(d / 14, .6, 1.5);
     shots.push({ kind: 'grenade', m, vx: dx / tFly, vy: (ty - from.y) / tFly + 9 * tFly * .5 * 1.1, vz: dz / tFly, fuse: tFly + .7 });
     SFX.osc(.12 * vol(from.x, from.z), .12, 'triangle', 900, 500);
   }
   function rocket(from, tx, ty, tz) {
+    if (window.__policeHold) return;
     const m = new T.Mesh(rocketG, olive); m.position.copy(from); scene.add(m);
     const f = new T.Mesh(new T.SphereGeometry(.14, 6, 4), flameM); f.position.z = -.4; m.add(f);
     const d = new T.Vector3(tx - from.x, ty - from.y, tz - from.z).normalize();
@@ -34586,7 +34702,7 @@ try {
     say('Dispatch', 'All units: suspect is inside the residence. Barricades up, open fire on the house.');
   }
   function siegeFire(dt) {
-    if (!siege || typeof HM === 'undefined') return;
+    if (!siege || typeof HM === 'undefined' || window.__policeHold) return;
     const spots = homeSpots();
     let k = 0;
     for (const p of peds) {
@@ -34662,6 +34778,7 @@ try {
       c.cone.lookAt(P.x, 0, P.z); c.cone.rotateX(-Math.PI / 2);
       if (Math.hypot(p.x - P.x, p.z - P.z) < 45) { unseen = 0; track.lkp.x = P.x; track.lkp.z = P.z; }
       if (state !== 'play') continue;
+      if (window.__policeHold) continue;
       if (c.burst > 0) {
         if ((c.burstT -= dt) <= 0) {
           c.burstT = .07; c.burst--;
@@ -34669,7 +34786,7 @@ try {
           bullet(o, to.sub(o).normalize(), 140, 10, c);
           SFX.gun(16, .9 * vol(p.x, p.z, 140));
         }
-      } else if ((c.cool -= dt) <= 0) { c.burst = 10; c.cool = rand(2.6, 3.8); }
+      } else if ((c.cool -= dt * (window.__lawPush ? 2.6 : 1)) <= 0) { c.burst = 10; c.cool = rand(2.6, 3.8); }
       if ((c.rk -= dt) <= 0 && plan.wave >= 25) { c.rk = rand(7, 10); rocket(new T.Vector3(p.x, p.y - 1.5, p.z), P.x, (P.y || 0) + .5, P.z); }
     }
   }
@@ -34784,7 +34901,7 @@ try {
       document.body.classList.toggle('lucia-docked', !!ok);
       if (!ok) { if (key) { bar.style.left = bar.style.right = bar.style.bottom = bar.style.height = bar.style.transform = ''; key = ''; } return; }
       /* small square icon buttons, centred on the JUMP row, always inside the screen */
-      const avail = r.left - 6 - 8, s = Math.max(26, Math.min(38, Math.floor((avail - 2 * 5) / 3), Math.round(r.height * .72)));
+      const avail = r.left - 6 - 8, s = Math.max(12, Math.min(14, Math.floor((avail - 2 * 3) / 3), Math.round(r.height * .25)));
       const right = Math.round(innerWidth - r.left + 6), bottom = Math.round(innerHeight - r.bottom + (r.height - s) / 2), k = `${right},${bottom},${s}`;
       if (k === key) return;
       key = k;
@@ -34799,7 +34916,7 @@ try {
     tick = dt => { _tickLD(dt); if ((t -= dt) <= 0) { t = .4; place(); } };
   }
 } catch (e) { console.error('lucia-dock: this feature failed to start and is off', e); }
-await loadStep(39, 42, 'Top HUD tidy-up');
+await loadStep(39, 48, 'Top HUD tidy-up');
 /* ---------- Top HUD tidy-up on touch screens ----------
    - The four quick gun buttons (MG, MINI, RPG, NADE) are gone; those guns are
      still picked with the GUN button and the weapon wheel.
@@ -35093,7 +35210,7 @@ try {
   tick = dt => { _tickHL(dt); if (state === 'play' || state === 'down') updateHL(Math.min(.05, Math.max(.001, dt || .016))); };
   window.__headlights = { get highBeam() { return highBeam; }, slots };
 } catch (e) { console.error('headlights: this feature failed to start and is off', e); }
-await loadStep(40, 42, 'Home damage and repair');
+await loadStep(40, 48, 'Home damage and repair');
 /* =====================================================================
    HOME DAMAGE AND REPAIR
    Your house (engine10's Residence) now takes damage piece by piece:
@@ -35445,7 +35562,7 @@ try {
   const _tickEX = tick, exStep = FXM.guard('extras', dt => { stepRoom(dt); stepGearHud(dt); stepFires(dt); });
   tick = raw => { _tickEX(raw); exStep(Math.min(.05, Math.max(.001, raw || .016))); };
 } catch (e) { console.error('extras: this feature failed to start and is off', e); }
-await loadStep(41, 42, 'Parks and buildings for empty lots');
+await loadStep(41, 48, 'Parks and buildings for empty lots');
 /* =====================================================================
    CITY FILL: parks and buildings for the empty lots
    At start-up this scans the land on a 20 m grid for ground that has
@@ -35560,6 +35677,1343 @@ try {
   if (litMats.length) daemon('cityfill-lights', 2, () => { const k = clamp((darkness() - .25) * 2, 0, 1) * .9; for (const m of litMats) m.emissiveIntensity = k; });
   window.__cityFill = made;
 } catch (e) { console.error('city-fill: this feature failed to start and is off', e); }
+await loadStep(42, 48, 'Glass and blood');
+/* =====================================================================
+   BREAKING GLASS AND BLOOD SPLATTERS
+   Glass: every break now throws shards of three shapes along the hit,
+   big sheets that fall, hit the ground and break again, fine glitter
+   that catches the light, and a carpet of small shards that stays on
+   the ground for a while and crunches when you walk over it.
+   Blood: hits spray a mist, leave splatter marks stretched in the
+   direction of the shot on the ground and on walls behind, cars that
+   run people over leave smears, and the screen gets a splash when you
+   are hurt badly.
+   ===================================================================== */
+try {
+  const TOUCH_ = typeof TOUCH !== 'undefined' && TOUCH;
+  const M = new T.Matrix4(), Qa = new T.Quaternion(), Ea = new T.Euler(), Va = new T.Vector3(), Sa = new T.Vector3(), Z1 = new T.Vector3(0, 0, 1);
+  const HIDE_ = new T.Matrix4().makeScale(0, 0, 0);
+  const inst = (geo, material, n) => { const m = new T.InstancedMesh(geo, material, n); m.frustumCulled = false; m.userData.dyn = true; for (let i = 0; i < n; i++) m.setMatrixAt(i, HIDE_); scene.add(m); return m; };
+
+  /* ---------- glass ---------- */
+  const glassM = new T.MeshPhysicalMaterial({ color: 0xcfeaff, metalness: .15, roughness: .03, clearcoat: 1, transparent: true, opacity: .62, side: T.DoubleSide, emissive: 0x2a5068, emissiveIntensity: .6 });
+  const tri = (pts) => { const g = new T.BufferGeometry().setFromPoints(pts.map(([x, y]) => new T.Vector3(x, y, 0))); g.computeVertexNormals(); return g; };
+  const SHAPES = [
+    tri([[-.1, -.07], [.12, -.02], [-.01, .13]]),
+    tri([[-.05, -.16], [.05, -.14], [.02, .17], [-.05, -.16], [.02, .17], [-.04, .12]]),
+    tri([[-.16, -.05], [.15, -.08], [.06, .07], [-.16, -.05], [.06, .07], [-.1, .09]]),
+  ];
+  const N_SH = TOUCH_ ? 150 : 260;
+  const shardMeshes = SHAPES.map(g => inst(g, glassM, N_SH));
+  const shards = SHAPES.map(() => Array.from({ length: N_SH }, () => ({ t: 0 })));
+  const next = [0, 0, 0];
+  const sheetGeo = new T.PlaneGeometry(1, 1);
+  const N_SHEET = TOUCH_ ? 10 : 18, sheetMesh = inst(sheetGeo, glassM, N_SHEET), sheets = Array.from({ length: N_SHEET }, () => ({ t: 0 }));
+  let sheetAt = 0;
+  /* fine glitter */
+  const N_G = TOUCH_ ? 160 : 320, gPos = new Float32Array(N_G * 3).fill(-999), gLife = new Float32Array(N_G), gVel = new Float32Array(N_G * 3);
+  const gGeo = new T.BufferGeometry(); gGeo.setAttribute('position', new T.BufferAttribute(gPos, 3));
+  const glitter = new T.Points(gGeo, new T.PointsMaterial({ color: 0xe8f6ff, size: .06, transparent: true, opacity: .9, depthWrite: false, blending: T.AdditiveBlending }));
+  glitter.frustumCulled = false; scene.add(glitter);
+  let gAt = 0;
+  const carpet = []; /* settled shards you can crunch */
+
+  function addShard(x, y, z, vx, vy, vz, big) {
+    const k = Math.random() * 3 | 0, i = next[k]++ % N_SH;
+    Object.assign(shards[k][i], { t: rand(7, 12), x, y, z, vx, vy, vz, rx: rand(6.3), ry: rand(6.3), wx: rand(-14, 14), wy: rand(-10, 10), s: big ? rand(1.1, 1.9) : rand(.5, 1.2), rest: false });
+  }
+  function burst(x, y, z, n, dx, dz) {
+    if (Math.hypot(x - P.x, z - P.z) > 110) return;
+    const d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, pow = clamp(d / 6, .4, 2.2);
+    const cnt = Math.min(TOUCH_ ? 26 : 44, Math.round(n * 1.4) + 6);
+    for (let k = 0; k < cnt; k++) {
+      const sp = rand(1.5, 6.5) * pow, spread = rand(-.9, .9);
+      addShard(x + rand(-.6, .6), y + rand(-.6, .6), z + rand(-.6, .6), ux * sp - uz * spread * 3, rand(-.5, 3.5), uz * sp + ux * spread * 3, k < 3);
+    }
+    /* a couple of big sheets slide down and break again on the ground */
+    for (let k = 0; k < (n > 6 ? 2 : 1); k++) {
+      const s = sheets[sheetAt++ % N_SHEET];
+      Object.assign(s, { t: 4, x: x + rand(-.5, .5), y: y + rand(0, .6), z: z + rand(-.5, .5), vx: ux * rand(.4, 1.6), vy: rand(0, 1), vz: uz * rand(.4, 1.6), r: rand(6.3), w: rand(-3, 3), tilt: rand(-.5, .5), sx: rand(.5, 1.1), sy: rand(.6, 1.3) });
+    }
+    for (let k = 0; k < (TOUCH_ ? 18 : 34); k++) {
+      const i = gAt++ % N_G; gPos[i * 3] = x; gPos[i * 3 + 1] = y; gPos[i * 3 + 2] = z;
+      gVel[i * 3] = ux * rand(1, 5) + rand(-2, 2); gVel[i * 3 + 1] = rand(0, 4); gVel[i * 3 + 2] = uz * rand(1, 5) + rand(-2, 2); gLife[i] = rand(.6, 1.6);
+    }
+    /* a bright tinkle tail after the crash */
+    const ac = Audio_.ctx, vol = clamp(.12 - Math.hypot(x - P.x, z - P.z) / 700, 0, .12);
+    if (ac && vol > .01) for (let k = 0; k < 7; k++) Audio_.tone(rand(3200, 7800), rand(.03, .09), vol * rand(.4, 1), 'sine');
+    setTimeout(() => { for (let k = 0; k < 4; k++) Audio_.tone(rand(4000, 8500), .05, vol * .5, 'triangle'); }, 260 + Math.random() * 200);
+  }
+  const _shatterGB = shatter;
+  shatter = (x, y, z, n, dx = 0, dz = 0) => { _shatterGB(x, y, z, n, dx, dz); FXM.guard('glass burst', burst)(x, y, z, n || 8, dx || 0, dz || 0); };
+
+  function stepGlass(dt) {
+    for (let k = 0; k < 3; k++) {
+      const arr = shards[k], mesh = shardMeshes[k]; let dirty = false;
+      for (let i = 0; i < N_SH; i++) {
+        const s = arr[i]; if (s.t <= 0) continue; dirty = true; s.t -= dt;
+        if (s.t <= 0) { mesh.setMatrixAt(i, HIDE_); continue; }
+        if (!s.rest) {
+          s.vy -= 17 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.rx += s.wx * dt; s.ry += s.wy * dt;
+          if (s.y < .04) {
+            s.y = .04;
+            if (Math.abs(s.vy) > 2.2) { s.vy = -s.vy * .25; s.vx *= .5; s.vz *= .5; s.wx *= .5; }
+            else { s.rest = true; s.rx = -Math.PI / 2; s.ry = rand(6.3); if (carpet.length < 160) carpet.push({ x: s.x, z: s.z, t: s.t }); }
+          }
+        }
+        const fadeK = s.t < 1.2 ? s.t / 1.2 : 1;
+        Ea.set(s.rx, s.ry, 0); Qa.setFromEuler(Ea); Sa.setScalar(s.s * fadeK);
+        M.compose(Va.set(s.x, s.y, s.z), Qa, Sa); mesh.setMatrixAt(i, M);
+      }
+      if (dirty) mesh.instanceMatrix.needsUpdate = true;
+    }
+    let sDirty = false;
+    for (let i = 0; i < N_SHEET; i++) {
+      const s = sheets[i]; if (s.t <= 0) continue; sDirty = true; s.t -= dt;
+      s.vy -= 14 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.r += s.w * dt;
+      if (s.y < .3 || s.t <= 0) {
+        /* breaks again where it lands */
+        for (let k = 0; k < 9; k++) addShard(s.x, .3, s.z, rand(-3, 3), rand(1, 3.5), rand(-3, 3));
+        const vol = clamp(.1 - Math.hypot(s.x - P.x, s.z - P.z) / 600, 0, .1); if (vol > .01) { if (SFX.glass) SFX.glass(vol * 3); }
+        s.t = 0; sheetMesh.setMatrixAt(i, HIDE_); continue;
+      }
+      Ea.set(s.tilt, s.r, 0); Qa.setFromEuler(Ea); Sa.set(s.sx, s.sy, 1);
+      M.compose(Va.set(s.x, s.y, s.z), Qa, Sa); sheetMesh.setMatrixAt(i, M);
+    }
+    if (sDirty) sheetMesh.instanceMatrix.needsUpdate = true;
+    let gd = false;
+    for (let i = 0; i < N_G; i++) {
+      if (gLife[i] <= 0) continue; gd = true; gLife[i] -= dt;
+      if (gLife[i] <= 0) { gPos[i * 3 + 1] = -999; continue; }
+      gVel[i * 3 + 1] -= 9 * dt; for (let a = 0; a < 3; a++) gPos[i * 3 + a] += gVel[i * 3 + a] * dt;
+      if (gPos[i * 3 + 1] < .03) { gPos[i * 3 + 1] = .03; gVel[i * 3] *= .3; gVel[i * 3 + 2] *= .3; gVel[i * 3 + 1] = 0; }
+    }
+    if (gd) { gGeo.attributes.position.needsUpdate = true; glitter.material.opacity = .6 + Math.random() * .4; }
+    /* crunch underfoot */
+    for (let i = carpet.length - 1; i >= 0; i--) {
+      const c = carpet[i]; c.t -= dt; if (c.t <= 0) { carpet.splice(i, 1); continue; }
+      if (!P.car && Math.abs(c.x - P.x) < .6 && Math.abs(c.z - P.z) < .6 && (P.y || 0) < .5 && Math.hypot(move.vx || 0, move.vz || 0) > 1 && SFX.gate && SFX.gate('crunch', 240)) {
+        Audio_.noise(.05, .07, 4200); Audio_.tone(rand(3000, 6000), .03, .03, 'triangle');
+      }
+    }
+  }
+
+  /* ---------- blood ---------- */
+  const splatTex = k => canvasTex(128, 128, g => {
+    g.clearRect(0, 0, 128, 128);
+    const rnd = (a => () => (a = (a * 16807) % 2147483647) / 2147483647)(7 + k * 97);
+    g.fillStyle = '#7d0a10';
+    g.beginPath(); g.ellipse(44, 64, 26 + rnd() * 8, 16 + rnd() * 6, 0, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 26; i++) {
+      const a = (rnd() - .5) * 1.1, r = 26 + rnd() * 80, x = 44 + Math.cos(a) * r, y = 64 + Math.sin(a) * r * .55, s = 1.5 + rnd() * 5 * (1 - r / 130);
+      g.beginPath(); g.ellipse(x, y, s * 1.6, s, a, 0, Math.PI * 2); g.fill();
+      if (rnd() < .5) { g.lineWidth = s * .8; g.strokeStyle = '#6a080d'; g.beginPath(); g.moveTo(44 + Math.cos(a) * 24, 64 + Math.sin(a) * 14); g.lineTo(x, y); g.stroke(); }
+    }
+    g.globalAlpha = .35; g.fillStyle = '#b8141c'; g.beginPath(); g.ellipse(40, 60, 14, 8, 0, 0, Math.PI * 2); g.fill();
+  });
+  const SPL = [0, 1, 2].map(splatTex);
+  const splatMs = SPL.map(t => new T.MeshStandardMaterial({ map: t, transparent: true, roughness: .25, metalness: .2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
+  const N_SP = TOUCH_ ? 60 : 110;
+  const splatMeshes = splatMs.map(m => inst(new T.PlaneGeometry(1, 1), m, N_SP));
+  const spAt = [0, 0, 0];
+  const splats = splatMeshes.map(() => Array.from({ length: N_SP }, () => ({ t: 0 })));
+  /* lay a splat flat on a surface, long axis along the direction of travel */
+  function splat(x, y, z, size, ux, uz, nx = 0, ny = 1, nz = 0, life = 45) {
+    const k = Math.random() * 3 | 0, i = spAt[k]++ % N_SP;
+    const n = Va.set(nx, ny, nz).normalize();
+    Qa.setFromUnitVectors(Z1, n);
+    const spin = ny > .5 ? Math.atan2(uz, ux) : rand(-.4, .4) - Math.PI / 2;
+    const rq = new T.Quaternion().setFromAxisAngle(Z1, ny > .5 ? -spin : spin); Qa.multiply(rq);
+    M.compose(new T.Vector3(x + nx * .02, y + ny * .02, z + nz * .02), Qa, Sa.set(size * 1.9, size, 1));
+    splatMeshes[k].setMatrixAt(i, M); splatMeshes[k].instanceMatrix.needsUpdate = true;
+    splats[k][i] = { t: life, m: M.clone() };
+  }
+  /* blood mist at the wound */
+  const mistM = new T.SpriteMaterial({ map: canvasTex(64, 64, g => { const gr = g.createRadialGradient(32, 32, 2, 32, 32, 30); gr.addColorStop(0, 'rgba(170,16,24,.85)'); gr.addColorStop(1, 'rgba(120,8,14,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false });
+  const mists = [];
+  const mist = (x, y, z, s) => { if (mists.length > 12) { const o = mists.shift(); scene.remove(o.sp); } const sp = new T.Sprite(mistM.clone()); sp.position.set(x, y, z); sp.scale.setScalar(s); scene.add(sp); mists.push({ sp, t: .45, s }); };
+  const _hitPedGB = hitPed;
+  hitPed = (p, dmg, by) => {
+    const alive = p && !p.dead; _hitPedGB(p, dmg, by);
+    FXM.guard('blood splat', () => {
+      if (!alive || !(dmg > 0) || Math.hypot(p.x - P.x, p.z - P.z) > 90) return;
+      let ux = p.x - P.x, uz = p.z - P.z; const d = Math.hypot(ux, uz) || 1; ux /= d; uz /= d;
+      const base = p.y || 0, big = clamp(dmg / 40, .4, 1.6);
+      mist(p.x, base + 1.3, p.z, .8 + big * .9);
+      splat(p.x + ux * rand(.6, 1.6), base + .07, p.z + uz * rand(.6, 1.6), .5 + big * .5, ux, uz);
+      /* the wall behind gets a spray when one is close */
+      if (typeof rayWorld === 'function') {
+        const t = rayWorld({ x: p.x, y: base + 1.2, z: p.z }, { x: ux, y: 0, z: uz }, 3.5);
+        if (t < 3.4) splat(p.x + ux * (t - .03), base + rand(.8, 1.7), p.z + uz * (t - .03), .45 + big * .45, ux, uz, -ux, 0, -uz);
+      }
+    })();
+  };
+  /* cars that hit people leave smears behind them */
+  const _killPedGB = killPed;
+  killPed = (p, by) => {
+    const was = p && !p.dead; _killPedGB(p, by);
+    FXM.guard('blood pool', () => {
+      if (!was || Math.hypot(p.x - P.x, p.z - P.z) > 90) return;
+      const c = cars.find(c => !c.dead && Math.abs(c.x - p.x) < 3.2 && Math.abs(c.z - p.z) < 3.2 && Math.hypot(c.vx || 0, c.vz || 0) > 5);
+      if (c) { const sp = Math.hypot(c.vx, c.vz), ux = c.vx / sp, uz = c.vz / sp; for (let k = 0; k < 3; k++) splat(p.x + ux * k * 1.3, (p.y || 0) + .07, p.z + uz * k * 1.3, .9 - k * .18, ux, uz); }
+    })();
+  };
+  /* your own blood: a splash on the screen when a hit takes a lot */
+  const screen = document.createElement('div'); screen.id = 'bloodScreen';
+  screen.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:24;opacity:0;transition:opacity .25s ease-out';
+  document.body.appendChild(screen);
+  const screenImg = canvasTex(256, 256, g => {
+    g.clearRect(0, 0, 256, 256); g.fillStyle = 'rgba(140,10,16,.85)';
+    for (const [cx, cy] of [[10, 10], [246, 30], [20, 240], [240, 236]]) for (let i = 0; i < 18; i++) { const a = Math.random() * 6.3, r = Math.random() * 70; g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3 + Math.random() * 14 * (1 - r / 80), 0, 7); g.fill(); }
+  });
+  try { screen.style.background = `url(${screenImg.image.toDataURL()}) center/100% 100% no-repeat`; } catch (e) { /* no canvas export in this browser: no splash */ }
+  let lastHp = P.hp, splashT = 0;
+  function stepScreen(dt) {
+    if (P.hp < lastHp - 18 && state === 'play') { splashT = 1.6; screen.style.transition = 'opacity .08s'; screen.style.opacity = String(clamp((lastHp - P.hp) / 60, .35, .85)); }
+    lastHp = P.hp;
+    if (splashT > 0 && (splashT -= dt) <= 0) { screen.style.transition = 'opacity 1.4s ease-out'; screen.style.opacity = '0'; }
+  }
+  function stepBlood(dt) {
+    for (let i = mists.length - 1; i >= 0; i--) { const o = mists[i]; o.t -= dt; o.sp.scale.setScalar(o.s * (1 + (.45 - o.t) * 2)); o.sp.material.opacity = Math.max(0, o.t / .45); if (o.t <= 0) { scene.remove(o.sp); o.sp.material.dispose(); mists.splice(i, 1); } }
+    for (let k = 0; k < 3; k++) { let d = false; for (let i = 0; i < N_SP; i++) { const s = splats[k][i]; if (!(s.t > 0)) continue; s.t -= dt; if (s.t <= 0) { splatMeshes[k].setMatrixAt(i, HIDE_); d = true; } } if (d) splatMeshes[k].instanceMatrix.needsUpdate = true; }
+  }
+
+  const stepGB = FXM.guard('glass and blood', dt => { stepGlass(dt); stepBlood(dt); stepScreen(dt); });
+  const _tickGB = tick;
+  tick = dt => { _tickGB(dt); if (state === 'play' || state === 'down') stepGB(Math.min(dt, .05)); };
+  window.__glassBlood = { burst, splat, get shards() { return shards.reduce((n, a) => n + a.filter(s => s.t > 0).length, 0); }, get carpet() { return carpet.length; } };
+} catch (e) { console.error('glass-blood: this feature failed to start and is off', e); }
+await loadStep(43, 48, 'Pro aim');
+/* =====================================================================
+   PRO AIM
+   Holding AIM now zooms in on what you point at, like a real shooter:
+   - the camera zooms closer the farther the target is, per gun type
+     (pistols a little, rifles more, shotguns least), and eases back out
+     when you let go
+   - the nearest threat in front of you is picked up and the aim eases
+     onto it (stronger on touch screens, lighter with a mouse); police and
+     anyone shooting at you come first
+   - a lock box follows the target with its name, distance and health,
+     and turns red with a soft tone when the lock is on
+   Scoped rifles keep their own scope zoom from weapons-upgrade.js.
+   ===================================================================== */
+try {
+  const TOUCH_ = typeof TOUCH !== 'undefined' && TOUCH;
+  const box_ = document.createElement('div'); box_.id = 'proAim';
+  box_.innerHTML = '<i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><b></b><span><em></em></span>';
+  document.body.appendChild(box_);
+  const label = box_.querySelector('b'), bar = box_.querySelector('em');
+  const css = document.createElement('style');
+  css.textContent = `#proAim{position:fixed;left:0;top:0;width:60px;height:80px;pointer-events:none;z-index:23;display:none;transform:translate(-50%,-50%);transition:width .12s,height .12s}
+#proAim .c{position:absolute;width:12px;height:12px;border:2px solid rgba(255,255,255,.85);filter:drop-shadow(0 0 3px rgba(0,0,0,.6))}
+#proAim .tl{left:0;top:0;border-right:0;border-bottom:0}#proAim .tr{right:0;top:0;border-left:0;border-bottom:0}#proAim .bl{left:0;bottom:0;border-right:0;border-top:0}#proAim .br{right:0;bottom:0;border-left:0;border-top:0}
+#proAim.lock .c{border-color:#ff4b5c}
+#proAim b{position:absolute;left:50%;top:-18px;transform:translateX(-50%);white-space:nowrap;font:800 10px/1 var(--fl,sans-serif);letter-spacing:.06em;color:#fff;text-shadow:0 1px 2px #000}
+#proAim span{position:absolute;left:10%;right:10%;bottom:-9px;height:3px;background:rgba(0,0,0,.5);border-radius:2px;overflow:hidden}
+#proAim em{display:block;height:100%;width:100%;background:#8ff0a4}#proAim.lock em{background:#ff4b5c}`;
+  document.head.appendChild(css);
+
+  let target = null, lockT = 0, locked = false, reT = 0, zoomFov = 0;
+  const V1 = new T.Vector3();
+  const classOf = i => (FXM.weaponClass ? FXM.weaponClass(i) : 'pistol');
+  const threat = p => p.cop && wanted ? 3 : p.attack || p.target || p.rage > 0 ? 2.5 : p.armed ? 1.5 : 1;
+  function pick_() {
+    const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
+    let best = null, bs = -1e9;
+    for (const p of peds) {
+      if (p.dead || p === (typeof mate !== 'undefined' ? mate : null)) continue;
+      const dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz);
+      if (d < 1.5 || d > 70) continue;
+      const cos = (dx * fx + dz * fz) / d; if (cos < .9) continue;
+      if (Math.abs((p.y || 0) - (P.y || 0)) > 3.2) continue;
+      if (typeof rayWorld === 'function' && rayWorld({ x: P.x, y: (P.y || 0) + 1.5, z: P.z }, { x: dx / d, y: 0, z: dz / d }, d) < d - .6) continue;
+      const s = cos * 40 - d * .4 + threat(p) * 8 + (p === target ? 6 : 0);
+      if (s > bs) { bs = s; best = p; }
+    }
+    return best;
+  }
+  function step(dt) {
+    const aiming = state === 'play' && !P.car && P.weapon > 0 && (typeof aimAmt !== 'undefined' ? aimAmt > .35 : P.aim > 0);
+    const scoped = aiming && WEAPONS[P.weapon] && WEAPONS[P.weapon].scope;
+    if (!aiming || scoped) {
+      target = null; locked = false; lockT = 0; box_.style.display = 'none';
+      zoomFov = lerp(zoomFov, 0, Math.min(1, dt * 8));
+      return;
+    }
+    if ((reT -= dt) <= 0 || !target || target.dead) { reT = .3; const t = pick_(); if (t !== target) { target = t; lockT = 0; locked = false; } }
+    const cls = classOf(P.weapon), per = { shotgun: 10, smg: 16, pistol: 18, rifle: 24, mg: 20, minigun: 14, heavy: 12 }[cls] || 18;
+    let want = per * .5;
+    if (target) {
+      const dx = target.x - P.x, dz = target.z - P.z, d = Math.hypot(dx, dz);
+      want = per * clamp(.5 + d / 40, .5, 1.25);
+      /* ease the aim onto the chest; a new target takes a moment to settle */
+      lockT += dt;
+      const k = (TOUCH_ ? 7 : 3.2) * clamp(lockT / .2, .2, 1);
+      const yawTo = Math.atan2(dx, dz), pitchTo = -Math.atan2(((target.y || 0) + 1.3) - ((P.y || 0) + 1.8), d) + .02;
+      camYaw += angDiff(yawTo, camYaw) * Math.min(1, dt * k);
+      if (TOUCH_) camPitch = lerp(camPitch, clamp(pitchTo, -.35, 1.1), Math.min(1, dt * k * .6));
+      if (!locked && lockT > .25 && Math.abs(angDiff(yawTo, camYaw)) < .04) { locked = true; Audio_.tone(1320, .05, .05, 'sine'); Audio_.tone(1760, .06, .04, 'sine'); }
+      V1.set(target.x, (target.y || 0) + 1.1, target.z).project(camera);
+      if (V1.z < 1) {
+        const sx = (V1.x * .5 + .5) * innerWidth, sy = (-V1.y * .5 + .5) * innerHeight, h = clamp(900 / Math.max(d, 2), 34, 150);
+        Object.assign(box_.style, { display: 'block', left: sx + 'px', top: sy + 'px', width: h * .62 + 'px', height: h + 'px' });
+        box_.classList.toggle('lock', locked);
+        label.textContent = `${target.cop ? 'OFFICER' : target.guard ? 'GUARD' : 'CIVILIAN'} · ${Math.round(d)} M`;
+        bar.style.width = clamp((target.hp || 0) / (target.cop ? 80 : 40), 0, 1) * 100 + '%';
+      } else box_.style.display = 'none';
+    } else box_.style.display = 'none';
+    zoomFov = lerp(zoomFov, want, Math.min(1, dt * 6));
+  }
+  const stepG = FXM.guard('pro aim', step);
+  const _tickPA = tick;
+  tick = dt => { _tickPA(dt); stepG(Math.min(dt, .05)); };
+  /* the zoom sits on top of the game's own aim zoom: the game keeps easing its own
+     field of view, and this takes the extra zoom off that each frame */
+  let baseFov = null;
+  const _camPA = updateCamera;
+  updateCamera = dt => {
+    if (baseFov !== null) camera.fov = baseFov;
+    _camPA(dt);
+    baseFov = camera.fov;
+    if (zoomFov > .2 && state === 'play' && !P.car) { camera.fov = Math.max(12, baseFov - zoomFov); camera.updateProjectionMatrix(); }
+    else if (baseFov !== camera.fov) camera.updateProjectionMatrix();
+  };
+  window.__proAim = { get target() { return target; }, get locked() { return locked; }, get zoom() { return zoomFov; } };
+} catch (e) { console.error('pro-aim: this feature failed to start and is off', e); }
+await loadStep(44, 48, 'Comic police chases');
+/* =====================================================================
+   COMIC POLICE CHASES, LOUDSPEAKER AND THE NEGOTIATOR
+   - Chases look and sound like a cartoon: POW / BAM / WHAM / SCREECH /
+     KA-BOOM words pop up at hits, crashes, skids and blasts, with boing,
+     bonk, slide-whistle and skid sounds.
+   - Officers run with a bouncy squash-and-stretch gait and flailing arms,
+     and police cars squash and lean on their springs.
+   - Speed lines rush past the screen when you flee fast.
+   - Police call commands over the loudspeaker: pull over, drop the gun,
+     hands up, come out of the house, in a speech balloon and, where the
+     browser can speak, out loud.
+   - At three stars or more, when you hold still or hide (like at home), a
+     negotiator arrives and tries to talk you into giving up. Tap Give up
+     to be arrested (see arrest.js), or keep fighting.
+   ===================================================================== */
+try {
+  const TOUCH_ = typeof TOUCH !== 'undefined' && TOUCH;
+  const PU = () => window.__policeUpgrade || {};
+
+  /* ---------- comic words ---------- */
+  const COL = { POW: ['#ffe14d', '#e8283c'], BAM: ['#ffffff', '#2c6bff'], WHAM: ['#ffe14d', '#ff7a1a'], CRASH: ['#ff5d78', '#1a1f33'], SCREECH: ['#ffffff', '#1a1f33'], 'KA-BOOM': ['#ffb347', '#d0121f'], BONK: ['#8ff0a4', '#1a1f33'], ZAP: ['#8be2ff', '#1a1f33'], 'NOT COOL': ['#ffffff', '#d0121f'], BUSTED: ['#ffffff', '#2c6bff'] };
+  const texCache = new Map();
+  const wordTex = w => {
+    if (texCache.has(w)) return texCache.get(w);
+    const [fill, back] = COL[w] || ['#ffe14d', '#e8283c'];
+    const t = canvasTex(256, 160, g => {
+      g.clearRect(0, 0, 256, 160);
+      /* burst star behind */
+      g.fillStyle = back; g.beginPath();
+      for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, r = i % 2 ? 58 : 78 + (i % 4 ? 0 : 8); g.lineTo(128 + Math.cos(a) * r * 1.55, 80 + Math.sin(a) * r * .95); }
+      g.closePath(); g.fill(); g.lineWidth = 6; g.strokeStyle = '#000'; g.stroke();
+      g.font = `900 ${w.length > 5 ? 40 : 56}px Impact, 'Arial Black', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.save(); g.translate(128, 82); g.rotate(-.12);
+      g.lineWidth = 10; g.strokeStyle = '#000'; g.strokeText(w + '!', 0, 0); g.fillStyle = fill; g.fillText(w + '!', 0, 0);
+      g.restore();
+    });
+    t.wrapS = t.wrapT = T.ClampToEdgeWrapping; texCache.set(w, t); return t;
+  };
+  const words = [];
+  function pop(w, x, y, z, s = 1) {
+    if (Math.hypot(x - P.x, z - P.z) > 80) return;
+    if (words.length > (TOUCH_ ? 5 : 9)) { const o = words.shift(); scene.remove(o.sp); o.sp.material.dispose(); }
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: wordTex(w), transparent: true, depthTest: false, depthWrite: false }));
+    sp.position.set(x + rand(-.5, .5), y, z + rand(-.5, .5)); sp.renderOrder = 20; scene.add(sp);
+    words.push({ sp, t: 0, life: .95, s: s * 3.4, vy: 1.6 });
+  }
+  function stepWords(dt) {
+    for (let i = words.length - 1; i >= 0; i--) {
+      const o = words[i]; o.t += dt; const k = o.t / o.life;
+      const pop_ = k < .18 ? (k / .18) * 1.25 : k < .3 ? 1.25 - (k - .18) / .12 * .25 : 1;
+      o.sp.scale.set(o.s * pop_, o.s * pop_ * .62, 1); o.sp.position.y += o.vy * dt; o.vy *= .94;
+      o.sp.material.opacity = k > .7 ? Math.max(0, (1 - k) / .3) : 1; o.sp.material.rotation = Math.sin(o.t * 18) * .04;
+      if (k >= 1) { scene.remove(o.sp); o.sp.material.dispose(); words.splice(i, 1); }
+    }
+  }
+
+  /* ---------- cartoon sounds ---------- */
+  const ac = () => Audio_.ctx;
+  const out = () => Audio_.out || (ac() && ac().destination);
+  function sweep(type, f0, f1, dur, vol, at = 0) {
+    const a = ac(); if (!a || !(vol > .005)) return;
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(out()); o.start(t); o.stop(t + dur + .02);
+  }
+  const near = (x, z, r = 60) => clamp(1 - Math.hypot(x - P.x, z - P.z) / r, 0, 1);
+  const TOON = {
+    boing: v => { sweep('sine', 180, 520, .12, v * .5); sweep('sine', 520, 160, .28, v * .45, .1); },
+    bonk: v => { sweep('square', 900, 180, .09, v * .25); sweep('sine', 320, 90, .16, v * .4, .02); },
+    whistle: v => sweep('sine', 500, 2200, .55, v * .3),
+    skid: v => { const a = ac(); if (!a || !(v > .01)) return; Audio_.noise(.5, v * .35, 2600); sweep('sawtooth', 1400, 900, .45, v * .06); },
+    honk: v => { sweep('square', 420, 410, .12, v * .18); sweep('square', 330, 320, .16, v * .18, .14); },
+    kaboom: v => { sweep('sine', 160, 38, .9, v * .8); sweep('triangle', 90, 30, 1.1, v * .5, .05); },
+  };
+
+  /* ---------- triggers ---------- */
+  const _hitPedCP = hitPed;
+  hitPed = (p, dmg, by) => {
+    const cop = p && p.cop && !p.dead; _hitPedCP(p, dmg, by);
+    FXM.guard('comic hit', () => {
+      if (!cop || !(dmg > 0) || !by) return;
+      const v = near(p.x, p.z, 70);
+      pop(pick(dmg > 35 ? ['WHAM', 'POW'] : ['POW', 'BAM', 'BONK']), p.x, (p.y || 0) + 2.4, p.z, dmg > 35 ? 1.15 : .9);
+      TOON.bonk(v); if (p.dead) TOON.whistle(v);
+    })();
+  };
+  const _blastCP = blast;
+  blast = (x, y, z, r, power) => {
+    _blastCP(x, y, z, r, power);
+    FXM.guard('comic blast', () => {
+      if (!wanted || !(r > 3)) return;
+      if (peds.some(p => p.cop && !p.dead && Math.hypot(p.x - x, p.z - z) < r * 1.6) || cars.some(c => c.type === 'police' && !c.dead && Math.hypot(c.x - x, c.z - z) < r * 1.6)) { pop('KA-BOOM', x, y + 3, z, 1.5); TOON.kaboom(near(x, z, 90)); }
+    })();
+  };
+  /* police cars: crashes, skids and bouncy springs */
+  function stepCars(dt) {
+    for (const c of cars) {
+      if (c.type !== 'police' || c.dead || !c.mesh || (c.bxPhys && c.bxPhys.active)) continue;
+      const d = Math.hypot(c.x - P.x, c.z - P.z); if (d > 90) { c.toon = null; continue; }
+      const sp = Math.hypot(c.vx || 0, c.vz || 0), T0 = c.toon || (c.toon = { sp, yaw: c.yaw, sq: 0, sqv: 0, lean: 0, cool: 0 });
+      const dv = (sp - T0.sp) / Math.max(dt, .001), turn = angDiff(c.yaw, T0.yaw) / Math.max(dt, .001);
+      T0.cool -= dt;
+      if (T0.sp - sp > 7 && T0.cool <= 0) { T0.cool = 1; pop(pick(['CRASH', 'WHAM']), c.x, (c.y || 0) + 2.6, c.z, 1.2); TOON.boing(near(c.x, c.z)); T0.sqv -= 7; }
+      else if (sp > 12 && Math.abs(turn) > 1.6 && T0.cool <= 0) { T0.cool = 1.6; pop('SCREECH', c.x, (c.y || 0) + 2.2, c.z, .8); TOON.skid(near(c.x, c.z, 70)); }
+      /* springs: squash on braking and bumps, lean into turns */
+      T0.sqv += (-T0.sq * 60 - T0.sqv * 7 + clamp(-dv * .06, -4, 4)) * dt; T0.sq += T0.sqv * dt; T0.sq = clamp(T0.sq, -.14, .14);
+      T0.lean = lerp(T0.lean, clamp(-turn * sp * .004, -.12, .12), Math.min(1, dt * 6));
+      c.mesh.scale.y = 1 + T0.sq; c.mesh.scale.x = c.mesh.scale.z = 1 - T0.sq * .5; c.mesh.rotation.z = T0.lean;
+      T0.sp = sp; T0.yaw = c.yaw;
+    }
+  }
+  /* officers: bouncy cartoon run */
+  function stepCops(dt) {
+    for (const p of peds) {
+      if (!p.cop || p.dead || !p.mesh || Math.abs(p.x - P.x) > 60 || Math.abs(p.z - P.z) > 60) continue;
+      const v = p.toon || (p.toon = { x: p.x, z: p.z, ph: rand(6), s: 0 });
+      const sp = Math.hypot(p.x - v.x, p.z - v.z) / Math.max(dt, .001); v.x = p.x; v.z = p.z;
+      v.s = lerp(v.s, clamp(sp / 6, 0, 1), Math.min(1, dt * 6));
+      v.ph += dt * (6 + sp * 1.6);
+      const b = Math.abs(Math.sin(v.ph)), k = v.s;
+      p.mesh.scale.set(1 + (1 - b) * .08 * k, 1 + (b - .5) * .16 * k, 1 + (1 - b) * .08 * k);
+      p.mesh.position.y = (p.y || 0) + b * .22 * k;
+      if (p.mesh.arms && k > .3 && !p.gear) { p.mesh.arms[0].rotation.x = Math.sin(v.ph) * 1.5 * k; p.mesh.arms[1].rotation.x = -Math.sin(v.ph) * 1.5 * k; p.mesh.arms[0].rotation.z = .5 * k; p.mesh.arms[1].rotation.z = -.5 * k; }
+    }
+  }
+  /* speed lines */
+  const lines = document.createElement('div'); lines.id = 'toonLines';
+  lines.style.cssText = 'position:fixed;inset:-20%;pointer-events:none;z-index:22;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.55) 0deg .5deg,transparent .6deg 7deg);-webkit-mask:radial-gradient(circle at 50% 50%,transparent 34%,#000 62%);mask:radial-gradient(circle at 50% 50%,transparent 34%,#000 62%);transition:opacity .3s';
+  document.body.appendChild(lines);
+  let lineSpin = 0;
+  function stepLines(dt) {
+    const sp = P.car ? Math.abs(speedOf(P.car)) : 0, k = wanted && state === 'play' ? clamp((sp - 20) / 20, 0, .7) : 0;
+    lines.style.opacity = k.toFixed(2);
+    if (k > 0) { lineSpin = (lineSpin + dt * 40) % 360; lines.style.transform = `rotate(${lineSpin.toFixed(1)}deg)`; }
+  }
+
+  /* ---------- loudspeaker ---------- */
+  const balloon = (text) => canvasTex(512, 160, g => {
+    g.clearRect(0, 0, 512, 160); g.fillStyle = '#fff'; g.strokeStyle = '#000'; g.lineWidth = 6;
+    g.beginPath(); g.roundRect ? g.roundRect(8, 8, 496, 112, 30) : g.rect(8, 8, 496, 112); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(230, 118); g.lineTo(256, 154); g.lineTo(276, 118); g.closePath(); g.fill(); g.stroke(); g.fillRect(228, 110, 52, 12);
+    g.fillStyle = '#111'; g.font = `900 ${text.length > 30 ? 30 : 38}px Impact, 'Arial Black', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 64, 470);
+  });
+  let bubble = null;
+  function showBalloon(text, x, y, z) {
+    if (bubble) { scene.remove(bubble.sp); bubble.sp.material.map.dispose(); bubble.sp.material.dispose(); }
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: balloon(text), transparent: true, depthTest: false })); sp.renderOrder = 21;
+    sp.scale.set(7, 2.2, 1); sp.position.set(x, y, z); scene.add(sp); bubble = { sp, t: 3.2, follow: null };
+    return bubble;
+  }
+  const canSpeak = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
+  function speak(text, vol, pitch = .85, rate = 1.05) {
+    if (!soundOnNow() || !canSpeak || !(vol > .05)) return;
+    try { const u = new SpeechSynthesisUtterance(text); u.volume = clamp(vol, 0, 1); u.pitch = pitch; u.rate = rate; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* speech not allowed here: the balloon still shows */ }
+  }
+  function soundOnNow() { return typeof soundOn === 'undefined' || soundOn !== false; }
+  function squelch(v) { sweep('square', 1800, 1700, .06, v * .06); Audio_.noise(.18, v * .12, 2400); }
+  const LINES = {
+    car: ['PULL OVER NOW!', 'STOP THE VEHICLE!', 'PULL OVER TO THE RIGHT!', 'THIS IS THE POLICE. STOP THE CAR!'],
+    foot: ['STOP! POLICE!', 'FREEZE!', 'GET ON THE GROUND!', 'STAY WHERE YOU ARE!'],
+    armed: ['DROP THE WEAPON!', 'PUT THE GUN DOWN!', 'WEAPON DOWN, HANDS UP!'],
+    house: ['COME OUT WITH YOUR HANDS UP!', 'WE HAVE YOU SURROUNDED!', 'EXIT THE HOUSE SLOWLY!'],
+    heavy: ['WE HAVE HEAVY SUPPORT ON SITE!', 'THIS IS YOUR LAST WARNING!', 'AIR UNIT IS OVERHEAD!'],
+  };
+  let lsT = 6, lsLast = '';
+  function stepLoudspeaker(dt) {
+    if (!wanted || state !== 'play') { lsT = Math.min(lsT, 4); return; }
+    if ((lsT -= dt) > 0) return;
+    lsT = rand(8, 13);
+    const car = cars.filter(c => c.type === 'police' && !c.dead && c !== P.car).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
+    const cop = peds.find(p => p.cop && !p.dead && Math.hypot(p.x - P.x, p.z - P.z) < 40);
+    const src = car && Math.hypot(car.x - P.x, car.z - P.z) < 50 ? car : cop;
+    if (!src) return;
+    const set = PU().siege || (typeof inHouse === 'function' && inHouse()) ? LINES.house : P.car ? LINES.car : P.weapon > 0 ? LINES.armed : wanted >= 4 ? LINES.heavy : LINES.foot;
+    let line = pick(set); if (line === lsLast) line = pick(set); lsLast = line;
+    const d = Math.hypot(src.x - P.x, src.z - P.z), v = clamp(1.2 - d / 55, .15, 1);
+    squelch(v); setTimeout(() => speak(line, v * .9), 160);
+    const b = showBalloon(line, src.x, (src.y || 0) + 4.4, src.z); b.follow = src;
+    say('Police loudspeaker', line.charAt(0) + line.slice(1).toLowerCase());
+  }
+  function stepBalloon(dt) {
+    if (!bubble) return;
+    bubble.t -= dt;
+    if (bubble.follow) bubble.sp.position.set(bubble.follow.x, (bubble.follow.y || 0) + 4.4, bubble.follow.z);
+    const k = bubble.t; bubble.sp.material.opacity = k < .4 ? Math.max(0, k / .4) : 1;
+    if (k <= 0) { scene.remove(bubble.sp); bubble.sp.material.map.dispose(); bubble.sp.material.dispose(); bubble = null; }
+  }
+
+  /* ---------- the negotiator ---------- */
+  const card = document.createElement('div'); card.id = 'negotiator'; card.hidden = true;
+  card.innerHTML = '<b>Detective Hale, negotiator</b><p></p><div><button type="button" data-a="give">Give up</button><button type="button" data-a="fight">Keep fighting</button></div>';
+  card.style.cssText = 'position:fixed;left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 150px);transform:translateX(-50%);z-index:33;max-width:min(360px,86vw);padding:10px 12px;border-radius:14px;background:rgba(12,16,28,.92);border:2px solid #6aa8ff;box-shadow:0 8px 26px rgba(0,0,0,.5);color:#f4f6fb;font:600 12px/1.35 var(--fl,sans-serif);text-align:center;pointer-events:auto';
+  document.body.appendChild(card);
+  for (const b of card.querySelectorAll('button')) b.style.cssText = 'appearance:none;margin:6px 4px 0;padding:7px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:' + (b.dataset.a === 'give' ? '#2c6bff' : 'rgba(255,255,255,.08)') + ';color:#fff;font:800 11px/1 var(--fl,sans-serif);letter-spacing:.05em;text-transform:uppercase';
+  const pline = card.querySelector('p');
+  const PLEAS = [
+    "Rook, this is Detective Hale. Nobody else has to get hurt tonight.",
+    "Look around. There's no way out of this one. Walk out and you walk away.",
+    "You give up now, it's a night in a cell and a fine. Keep going and it only gets worse.",
+    "I've got a dozen officers out here who want to go home. So do you. Let's end this.",
+    "Put the gun down, step out slowly, and I'll make sure they treat you fair.",
+  ];
+  const neg = { on: false, ped: null, still: 0, plea: 0, t: 0, done: false, shown: false };
+  function spawnNegotiator() {
+    const ang = rand(6.3), x = P.x + Math.sin(ang) * 22, z = P.z + Math.cos(ang) * 22;
+    const p = { x, z, y: 0, cop: false, negotiator: true, hp: 60, flee: 0, dead: 0, yaw: 0, cool: 99, life: 999, mesh: person(0x5b6270, 0x23262e, 0x23262e) };
+    collide(p, .4); peds.push(p); neg.ped = p; neg.on = true; neg.plea = 0; neg.t = 0;
+    banner('Negotiator', 'Detective Hale wants to talk', '#6aa8ff', 2.4);
+  }
+  function endNegotiator(killed) {
+    if (neg.ped && !neg.ped.dead && peds.includes(neg.ped) && typeof removePed === 'function') removePed(neg.ped);
+    neg.on = false; neg.ped = null; card.hidden = true; neg.done = true;
+    if (killed) { pop('NOT COOL', P.x, (P.y || 0) + 3, P.z, 1.3); setWanted(Math.min(5, wanted + 1)); }
+  }
+  card.addEventListener('pointerdown', e => {
+    const a = e.target && e.target.dataset && e.target.dataset.a; if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    if (a === 'give') { endNegotiator(false); if (window.__arrest) window.__arrest.surrender(); }
+    else { card.hidden = true; neg.t = -12; say('Detective Hale', 'Your call, Rook. I tried.'); }
+  });
+  let lastPos = { x: P.x, z: P.z };
+  function stepNegotiator(dt) {
+    if (!wanted || state !== 'play') { if (neg.on) endNegotiator(false); neg.done = false; neg.still = 0; return; }
+    const moved = Math.hypot(P.x - lastPos.x, P.z - lastPos.z); lastPos = { x: P.x, z: P.z };
+    neg.still = moved < dt * 1.5 ? neg.still + dt : Math.max(0, neg.still - dt * 2);
+    const hiding = PU().siege || (typeof inHouse === 'function' && inHouse());
+    if (!neg.on && !neg.done && wanted >= 3 && (neg.still > 7 || hiding)) spawnNegotiator();
+    if (!neg.on) return;
+    const p = neg.ped;
+    if (!p || p.dead) return endNegotiator(true);
+    if (!peds.includes(p)) return endNegotiator(false);
+    /* stays out in the open at a talking distance, facing you */
+    const dx = P.x - p.x, dz = P.z - p.z, d = Math.hypot(dx, dz) || 1;
+    if (d > 20) { p.x += dx / d * 3 * dt; p.z += dz / d * 3 * dt; collide(p, .4); }
+    p.yaw = Math.atan2(dx, dz); if (p.mesh) { p.mesh.position.set(p.x, p.y || 0, p.z); p.mesh.rotation.y = p.yaw; if (p.mesh.arms) p.mesh.arms[1].rotation.x = -1.6; }
+    p.flee = 0;
+    neg.t += dt;
+    if (neg.t > 0 && neg.t - dt <= 0 || neg.t > 11) {
+      neg.t = 0.01;
+      const line = PLEAS[neg.plea++ % PLEAS.length];
+      pline.textContent = line; card.hidden = false;
+      squelch(clamp(1.2 - d / 55, .2, 1)); setTimeout(() => speak(line, clamp(1.2 - d / 55, .2, 1), 1, .98), 160);
+      const b = showBalloon(line.length > 38 ? line.slice(0, 36) + '...' : line, p.x, (p.y || 0) + 3.2, p.z); b.follow = p; b.t = 5;
+    }
+  }
+
+  const stepAll = FXM.guard('comic police', dt => { stepWords(dt); stepCars(dt); stepCops(dt); stepLines(dt); stepLoudspeaker(dt); stepBalloon(dt); stepNegotiator(dt); });
+  const _tickCP = tick;
+  tick = dt => { _tickCP(dt); if (state === 'play' || state === 'down') stepAll(Math.min(dt, .05)); };
+  window.__comicPolice = { pop, TOON, get negotiator() { return neg.on; }, speak: (t) => speak(t, 1), endNegotiator };
+} catch (e) { console.error('comic-police: this feature failed to start and is off', e); }
+await loadStep(45, 48, 'Saltline State Prison');
+/* =====================================================================
+   SALTLINE STATE PRISON
+   A new district past the far west edge, reached by a causeway from the
+   West Side. The main cell complex is about three times the hospital's
+   floor area. The 50 parts, numbered in the code below:
+    1 main perimeter wall        2 razor wire on the wall    3 outer fence
+    4 razor wire on the fence    5 gravel strip between       6 guard towers
+    7 tower searchlights         8 main sliding gate          9 inner sally-port gate
+   10 gatehouse booth            11 causeway road             12 visitor parking
+   13 visitor centre             14 metal detector arch       15 flagpole
+   16 cell block A               17 cell block B              18 central hall
+   19 control tower              20 barred cell windows       21 rooftop units
+   22 north exercise yard        23 basketball court          24 weight pen
+   25 running track             26 picnic tables             27 garden plots
+   28 inner yard fences          29 mess hall                 30 kitchen loading dock
+   31 laundry                    32 chapel                    33 library
+   34 infirmary                  35 workshop                  36 solitary block
+   37 intake and processing      38 administration            39 dog kennels
+   40 water tower                41 power substation          42 helipad
+   43 prison buses               44 patrol cars               45 floodlight masts
+   46 cameras on the walls       47 PA loudspeakers           48 warning signs
+   49 inner patrol road          50 people: tower guards with rifles, foot
+      guards with and without guns, dog handlers with dogs, inmates in orange
+   If you get inside without being a prisoner, the PA warns you, towers
+   and armed guards open fire, dogs are let loose and you get a wanted
+   level. Prisoners come here from arrest.js at four stars or more.
+   ===================================================================== */
+try {
+  const X0 = -1135, X1p = -935, Z0 = -150, Z1 = 150, CX = (X0 + X1p) / 2;
+  const root = new T.Group(); root.name = 'prison'; scene.add(root);
+  const TOUCH_ = typeof TOUCH !== 'undefined' && TOUCH;
+
+  /* ---------- instanced box builder: one draw call per material ---------- */
+  const MATS = {
+    concrete: mat(0xb9b4aa, { roughness: .95 }), dark: mat(0x6f6b66, { roughness: .95 }), top: mat(0x8e8a82), steel: mat(0x55606b, { metalness: .6, roughness: .4 }),
+    fence: new T.MeshStandardMaterial({ color: 0x9aa3ad, metalness: .5, roughness: .5, transparent: true, opacity: .32, depthWrite: false }),
+    orange: mat(0xff7a1a), win: mat(0x1c2633, { metalness: .4, roughness: .2 }), roof: mat(0x4a4d52), grass: mat(0x4e7d43, { roughness: 1 }), gravel: mat(0x8d877c, { roughness: 1 }),
+    court: mat(0x2f6f9a), track: mat(0xa8452f), wood: mat(0x8a5f3c), white: mat(0xeef0f2), yellow: mat(0xf2c232), red: mat(0xc8262e), blue: mat(0x2a4fa0), green: mat(0x2f8a3f),
+    lamp: lit(0xfff1c8), redLamp: lit(0xff3030), glass: new T.MeshStandardMaterial({ color: 0x86b4d6, metalness: .6, roughness: .1, transparent: true, opacity: .55 }),
+  };
+  const BOXES = {};
+  const B = (x0, x1, z0, z1, y0, y1, m, solid) => {
+    (BOXES[m] || (BOXES[m] = [])).push([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)]);
+    if (solid) addCollider(Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1), y1);
+  };
+  const building = (x0, x1, z0, z1, h, m = 'concrete', name) => {
+    B(x0, x1, z0, z1, 0, h, m, true); B(x0 - .3, x1 + .3, z0 - .3, z1 + .3, h, h + .5, 'top');
+    if (name) sign(name, '#ffffff', (x0 + x1) / 2, Math.min(h - 1, 5), z1 + .4, 0, Math.min(14, (x1 - x0) * .8));
+  };
+  const windows = (x0, x1, z, rows, face = 1) => { for (let r = 0; r < rows; r++) for (let x = x0 + 2; x < x1 - 1.5; x += 4) { const y = 2.5 + r * 3.4; B(x - .5, x + .5, z, z + face * .15, y, y + 1.6, 'win'); for (const e of [-.3, 0, .3]) B(x + e - .04, x + e + .04, z + face * .16, z + face * .22, y, y + 1.6, 'steel'); } };
+  const windowsZ = (z0, z1, x, rows, face = 1) => { for (let r = 0; r < rows; r++) for (let z = z0 + 2; z < z1 - 1.5; z += 4) { const y = 2.5 + r * 3.4; B(x, x + face * .15, z - .5, z + .5, y, y + 1.6, 'win'); for (const e of [-.3, 0, .3]) B(x + face * .16, x + face * .22, z + e - .04, z + e + .04, y, y + 1.6, 'steel'); } };
+
+  /* ground and the causeway (11) */
+  const land = box(247, 1.4, 600, mat(0x5d6a52, { roughness: 1 }), -1021.5, -.72, 0, root); land.receiveShadow = true;
+  flat(X1p - X0, Z1 - Z0, MATS.gravel, CX, .01, 0);
+  if (typeof road10 === 'function') road10(-930, -7, -875, 7); else flat(55, 14, MATS.dark, -902, .02, 0);
+
+  /* 1-5: wall, razor wire, outer fence, gravel strip */
+  const GATE = 8, WH = 7;
+  B(X0, X1p, Z0 - 1, Z0, 0, WH, 'concrete', true); B(X0, X1p, Z1, Z1 + 1, 0, WH, 'concrete', true); B(X0 - 1, X0, Z0, Z1, 0, WH, 'concrete', true);
+  B(X1p, X1p + 1, Z0, -GATE, 0, WH, 'concrete', true); B(X1p, X1p + 1, GATE, Z1, 0, WH, 'concrete', true);
+  B(X1p - .2, X1p + 1.2, -GATE - 1.5, -GATE, 0, WH + 2, 'dark', true); B(X1p - .2, X1p + 1.2, GATE, GATE + 1.5, 0, WH + 2, 'dark', true); B(X1p - .2, X1p + 1.2, -GATE - 1.5, GATE + 1.5, WH + 2, WH + 3, 'dark');
+  const OF = 6;
+  B(X0 - OF - .1, X1p + OF + .1, Z0 - OF - .1, Z0 - OF, 0, 5, 'fence', true); B(X0 - OF - .1, X1p + OF + .1, Z1 + OF, Z1 + OF + .1, 0, 5, 'fence', true); B(X0 - OF - .1, X0 - OF, Z0 - OF, Z1 + OF, 0, 5, 'fence', true);
+  B(X1p + OF, X1p + OF + .1, Z0 - OF, -GATE - 2, 0, 5, 'fence', true); B(X1p + OF, X1p + OF + .1, GATE + 2, Z1 + OF, 0, 5, 'fence', true);
+  for (let x = X0 - OF; x <= X1p + OF; x += 4) for (const z of [Z0 - OF, Z1 + OF]) B(x - .06, x + .06, z - .06, z + .06, 0, 5.2, 'steel');
+  flat(X1p - X0 + OF * 2, OF, MATS.gravel, CX, .012, Z0 - OF / 2); flat(X1p - X0 + OF * 2, OF, MATS.gravel, CX, .012, Z1 + OF / 2);
+  const coil = new T.TorusGeometry(.42, .04, 4, 10);
+  const coils = [];
+  const coilLine = (ax, az, bx, bz, y) => { const n = Math.floor(Math.hypot(bx - ax, bz - az) / .7); for (let i = 0; i < n; i++) coils.push([ax + (bx - ax) * i / n, y, az + (bz - az) * i / n, Math.atan2(bx - ax, bz - az)]); };
+  coilLine(X0, Z0 - .5, X1p, Z0 - .5, WH + .4); coilLine(X0, Z1 + .5, X1p, Z1 + .5, WH + .4); coilLine(X0 - .5, Z0, X0 - .5, Z1, WH + .4); coilLine(X1p + .5, Z0, X1p + .5, -GATE - 1.5, WH + .4); coilLine(X1p + .5, GATE + 1.5, X1p + .5, Z1, WH + .4);
+  coilLine(X0 - OF, Z0 - OF, X1p + OF, Z0 - OF, 5.4); coilLine(X0 - OF, Z1 + OF, X1p + OF, Z1 + OF, 5.4); coilLine(X0 - OF, Z0 - OF, X0 - OF, Z1 + OF, 5.4);
+  { const m = new T.InstancedMesh(coil, MATS.steel, coils.length), o = new T.Object3D(); coils.forEach(([x, y, z, r], i) => { o.position.set(x, y, z); o.rotation.set(0, r, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); root.add(m); }
+
+  /* 49: inner patrol road */
+  for (const [a, b, c, d] of [[X0, X1p, Z0, Z0 + 8], [X0, X1p, Z1 - 8, Z1], [X0, X0 + 8, Z0, Z1], [X1p - 8, X1p, Z0, Z1]]) flat(b - a, d - c, MATS.dark, (a + b) / 2, .02, (c + d) / 2);
+  flat(X1p - 8 - (-972), 16, MATS.dark, (X1p - 8 - 972) / 2, .021, 0);
+
+  /* 6-7: guard towers with searchlights */
+  const TOWERS = [[X0 + 2, Z0 + 2], [X1p - 2, Z0 + 2], [X0 + 2, Z1 - 2], [X1p - 2, Z1 - 2], [X0 + 2, 0], [CX, Z1 - 2]];
+  const beamM = new T.MeshBasicMaterial({ color: 0xfff4d0, transparent: true, opacity: .08, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+  const beams = [];
+  for (const [x, z] of TOWERS) {
+    for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) B(x + dx - .25, x + dx + .25, z + dz - .25, z + dz + .25, 0, 11, 'steel');
+    B(x - 1.8, x + 1.8, z - 1.8, z + 1.8, 0, 1, 'concrete', true);
+    B(x - 2.6, x + 2.6, z - 2.6, z + 2.6, 11, 11.4, 'dark'); B(x - 2.4, x + 2.4, z - 2.4, z + 2.4, 11.4, 12.3, 'concrete'); B(x - 2.4, x + 2.4, z - 2.4, z + 2.4, 12.3, 13.8, 'glass'); B(x - 2.9, x + 2.9, z - 2.9, z + 2.9, 13.8, 14.3, 'roof');
+    B(x - .3, x + .3, z - .3, z + .3, 14.3, 14.9, 'lamp');
+    const beam = new T.Mesh(new T.ConeGeometry(6, 26, 14, 1, true), beamM); beam.geometry.translate(0, -13, 0); beam.position.set(x, 14.5, z); root.add(beam); beams.push({ m: beam, a: rand(6.3), x, z });
+  }
+
+  /* 8-10: gates and gatehouse */
+  const gateMesh = box(1, WH + 1, GATE * 2, MATS.steel, X1p + .5, (WH + 1) / 2, 0, root);
+  addCollider(X1p - .2, X1p + 1.2, -GATE, GATE, WH + 1); const gateCol = colliders[colliders.length - 1];
+  const innerGate = box(1, 5, 16, MATS.steel, X1p - 24, 2.5, 0, root);
+  addCollider(X1p - 24.5, X1p - 23.5, -8, 8, 5); const innerCol = colliders[colliders.length - 1];
+  for (const e of [-1, 1]) B(X1p - 30, X1p - 1, e * 8, e * 8 + e * .2, 0, 4, 'fence', true);
+  building(X1p - 20, X1p - 14, 10, 16, 3.2, 'concrete'); B(X1p - 20.1, X1p - 13.9, 10.5, 15.5, 1.2, 2.6, 'glass'); B(X1p - 21, X1p - 13, 9.5, 16.5, 3.2, 3.5, 'red');
+  const gates = { outer: 0, inner: 0 };
+
+  /* 12-15: visitor parking, visitor centre, metal detector, flagpole (outside the wall) */
+  flat(24, 56, MATS.dark, -917, .022, 44); flat(24, 56, MATS.dark, -917, .022, -44);
+  for (let z = 20; z <= 68; z += 3.2) for (const s of [-1, 1]) B(-927, -926.8, s * z - 1.3, s * z + 1.3, .03, .04, 'white');
+  building(-928, -908, -80, -64, 5, 'white', 'VISITOR CENTRE'); B(-927, -909, -63.9, -63.6, 1, 3.6, 'glass');
+  B(-920, -919.7, -71, -70.7, 0, 2.6, 'steel'); B(-916.3, -916, -71, -70.7, 0, 2.6, 'steel'); B(-920, -916, -71, -70.7, 2.5, 2.9, 'steel');
+  B(-912.2, -911.8, -58.2, -57.8, 0, 12, 'white'); { const flag = box(2.6, 1.6, .05, MATS.blue, -910.8, 11, -58, root); flag.userData.flag = true; }
+  sign('SALTLINE STATE PRISON', '#ffb347', -924, 9.6, 10, Math.PI / 2, 16);
+  /* 48: warning signs */
+  for (let z = Z0 + 20; z < Z1; z += 40) { B(X1p + OF + .2, X1p + OF + .3, z - 1, z + 1, 1.6, 2.6, 'yellow'); B(X1p + OF + .31, X1p + OF + .32, z - .8, z + .8, 1.8, 2.4, 'red'); }
+  sign('RESTRICTED AREA', '#ff5a5a', X1p + OF + .4, 3.4, -30, Math.PI / 2, 10);
+
+  /* 16-21: the main complex: two cell blocks, the central hall and the control tower */
+  building(-1120, -1082, -125, 125, 13, 'concrete', 'CELL BLOCK A');
+  building(-1010, -972, -125, 125, 13, 'concrete', 'CELL BLOCK B');
+  building(-1082, -1010, -22, 22, 10, 'dark', 'CENTRAL HALL');
+  B(-1058, -1034, -10, 10, 10, 22, 'concrete'); B(-1059, -1033, -11, 11, 22, 26, 'glass'); B(-1060, -1032, -12, 12, 26, 27, 'roof');
+  B(-1047, -1045, -1, 1, 27, 31, 'steel'); B(-1046.5, -1045.5, -.5, .5, 31, 31.8, 'redLamp');
+  for (const [a, b] of [[-1120, -1082], [-1010, -972]]) { windowsZ(-125, 125, a, 3, -1); windowsZ(-125, 125, b, 3, 1); windows(a, b, 125, 3, 1); windows(a, b, -125, 3, -1); }
+  windows(-1082, -1010, 22, 2, 1); windows(-1082, -1010, -22, 2, -1);
+  for (const [x, z] of [[-1101, -80], [-1101, 0], [-1101, 80], [-991, -80], [-991, 0], [-991, 80]]) { B(x - 4, x + 4, z - 3, z + 3, 13.5, 15.5, 'steel'); B(x - 1, x + 1, z - 1, z + 1, 15.5, 16.5, 'dark'); }
+
+  /* 22-28: north exercise yard */
+  const YX0 = -1078, YX1 = -1014, YZ0 = 28, YZ1 = 140;
+  flat(YX1 - YX0, YZ1 - YZ0, MATS.grass, (YX0 + YX1) / 2, .03, (YZ0 + YZ1) / 2);
+  for (const [a, b, c, d] of [[YX0, YX1, YZ0, YZ0 + .1], [YX0, YX0 + .1, YZ0, YZ1], [YX1 - .1, YX1, YZ0, YZ1]]) B(a, b, c, d, 0, 4.5, 'fence', true);
+  flat(28, 15, MATS.court, -1064, .04, 50); for (const z of [43.5, 56.5]) { B(-1064.1, -1063.9, z - .1, z + .1, 0, 3, 'steel'); B(-1064.8, -1063.2, z - .05, z + .05, 2.6, 3.6, 'white'); }
+  flat(14, 12, MATS.gravel, -1024, .04, 48); for (let k = 0; k < 4; k++) { B(-1029 + k * 3, -1028 + k * 3, 45, 45.4, 0, .5, 'steel'); B(-1029.4 + k * 3, -1027.6 + k * 3, 44.9, 45.5, .5, .62, 'dark'); }
+  B(-1031, -1017, 41.9, 42, 0, 3, 'fence');
+  { const R = 20, cz = 100, cx = -1046; for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2, x = cx + Math.cos(a) * R * 1.3, z = cz + Math.sin(a) * R; B(x - 1.2, x + 1.2, z - 1.2, z + 1.2, .035, .045, 'track'); } }
+  for (const [x, z] of [[-1070, 75], [-1070, 82], [-1024, 75], [-1024, 82]]) { B(x - 1, x + 1, z - .5, z + .5, .7, .8, 'wood', true); for (const e of [-.8, .8]) B(x - 1, x + 1, z + e - .15, z + e + .15, .4, .45, 'wood'); }
+  for (let k = 0; k < 4; k++) flat(4, 6, mat(0x5a3d26, { roughness: 1 }), -1072 + k * 5, .04, 132), B(-1074 + k * 5, -1070 + k * 5, 131.9, 132.1, 0, .3, 'wood');
+
+  /* 29-36: south service buildings */
+  building(-1075, -1035, -138, -104, 6, 'concrete', 'MESS HALL'); B(-1035, -1028, -128, -116, 0, 1.2, 'dark', true); B(-1034.5, -1028.5, -127.5, -116.5, 1.2, 4, 'steel');
+  building(-1026, -1014, -138, -108, 5, 'white', 'LAUNDRY'); B(-1022, -1019, -120, -117, 5, 8, 'steel');
+  building(-1075, -1062, -96, -76, 7, 'white', 'CHAPEL'); B(-1069.2, -1067.8, -86.7, -85.3, 7, 10.5, 'white'); B(-1069.6, -1067.4, -86.2, -85.8, 9.2, 9.6, 'white');
+  building(-1058, -1038, -96, -76, 5, 'concrete', 'LIBRARY');
+  building(-1034, -1014, -96, -72, 5, 'white', 'INFIRMARY'); B(-1024.6, -1023.4, -71.9, -71.8, 3, 5, 'red'); B(-1025.5, -1022.5, -71.9, -71.8, 3.6, 4.4, 'red');
+  building(-1075, -1050, -66, -36, 6, 'dark', 'WORKSHOP'); for (let k = 0; k < 3; k++) B(-1072 + k * 8, -1068 + k * 8, -36, -35.9, .5, 4, 'steel');
+  building(-1046, -1030, -64, -40, 4, 'dark', 'SOLITARY'); windows(-1046, -1030, -40, 1, 1);
+
+  /* 37-38: intake and administration, east strip */
+  building(-966, -946, -62, -26, 7, 'white', 'INTAKE'); B(-965, -947, -25.9, -25.6, 1, 4, 'glass');
+  building(-966, -946, 26, 62, 9, 'white', 'ADMINISTRATION'); windows(-966, -946, 62, 2, 1);
+  /* 39: dog kennels */
+  B(-966, -946, 72, 86, 0, .2, 'concrete'); for (let k = 0; k <= 5; k++) B(-966 + k * 4, -965.9 + k * 4, 72, 86, 0, 2.4, 'fence', k === 0 || k === 5); B(-966, -946, 85.9, 86, 0, 2.4, 'fence', true); B(-966.5, -945.5, 72, 86, 2.4, 2.6, 'roof');
+  /* 40: water tower */
+  for (const [dx, dz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) B(-955 + dx - .2, -955 + dx + .2, -112 + dz - .2, -112 + dz + .2, 0, 14, 'steel');
+  { const t = new T.Mesh(new T.CylinderGeometry(4.5, 4.5, 6, 20), MATS.white); t.position.set(-955, 17, -112); root.add(t); const c = new T.Mesh(new T.ConeGeometry(4.8, 2, 20), MATS.roof); c.position.set(-955, 21, -112); root.add(c); addCollider(-957.5, -952.5, -114.5, -109.5, 20); }
+  /* 41: power substation */
+  B(-966, -946, -145, -128, 0, .2, 'concrete'); B(-966, -946, -128.1, -128, 0, 3, 'fence', true); for (let k = 0; k < 3; k++) { B(-963 + k * 6, -959 + k * 6, -142, -137, 0, 3.2, 'dark', true); B(-962 + k * 6, -961.6 + k * 6, -140, -139.6, 3.2, 5, 'steel'); }
+  /* 42: helipad */
+  { const pad = new T.Mesh(new T.CylinderGeometry(8, 8, .3, 24), MATS.dark); pad.position.set(-956, .16, 110); root.add(pad); B(-959, -958, 106, 114, .32, .34, 'yellow'); B(-954, -953, 106, 114, .32, .34, 'yellow'); B(-958, -954, 109.5, 110.5, .32, .34, 'yellow'); }
+  /* 43-44: buses and patrol cars */
+  const parked = [];
+  if (typeof makeCar === 'function') {
+    for (const [t, x, z, yaw, col] of [['citybus', -960, -8, Math.PI / 2, 0xf2f4f6], ['citybus', -960, 8, Math.PI / 2, 0xf2f4f6], ['police', -950, -18, 0, 0x17181d], ['police', -944, -18, 0, 0x17181d], ['sedan', -915, -30, 0, 0x2e7dd1]]) {
+      try { const c = makeCar(t, x, z, yaw, col); if (c) { c.keep = true; c.driver = null; c.prison = true; parked.push(c); } } catch (e) { /* that car type is missing in this build */ }
+    }
+  }
+  /* 45-47: floodlights, cameras, PA speakers */
+  for (const [x, z] of [[-1046, 60], [-1046, 130], [-1046, -55], [-960, 0], [-1125, 0], [-955, -95]]) { B(x - .2, x + .2, z - .2, z + .2, 0, 16, 'steel'); B(x - 1.6, x + 1.6, z - .3, z + .3, 16, 16.2, 'steel'); for (const e of [-1.1, 0, 1.1]) B(x + e - .4, x + e + .4, z - .35, z + .35, 16.2, 16.9, 'lamp'); }
+  for (let x = X0 + 10; x < X1p; x += 30) for (const z of [Z0 + .1, Z1 - .1]) { B(x - .25, x + .25, z - .2, z + .2, WH - .2, WH + .3, 'dark'); B(x - .08, x + .08, z - .35, z + .35, WH + .1, WH + .2, 'redLamp'); }
+  for (const [x, z] of [[-1046, 30], [-1046, -28], [-1012, 100], [-975, -30]]) { B(x - .06, x + .06, z - .06, z + .06, 0, 6, 'steel'); B(x - .5, x + .5, z - .3, z + .3, 6, 6.7, 'dark'); }
+
+  /* build the instanced boxes */
+  const O = new T.Object3D();
+  for (const [k, list] of Object.entries(BOXES)) {
+    const m = new T.InstancedMesh(BOX, MATS[k], list.length);
+    list.forEach(([x, y, z, w, h, d], i) => { O.position.set(x, y, z); O.scale.set(w || .01, h || .01, d || .01); O.updateMatrix(); m.setMatrixAt(i, O.matrix); });
+    m.castShadow = !['fence', 'glass', 'lamp', 'redLamp', 'win'].includes(k); m.receiveShadow = true; root.add(m);
+  }
+
+  /* minimap and big map */
+  if (typeof PAINTS !== 'undefined') {
+    PAINTS.push([-1145, -300, -898, 300, rgb(0x3f4a3a)], [X0 - OF, Z0 - OF, X1p + OF, Z1 + OF, rgb(0x8d877c)], [X0, Z0, X1p, Z1, rgb(0x6b6760)], [-1120, -125, -1082, 125, rgb(0x2b2a2c)], [-1010, -125, -972, 125, rgb(0x2b2a2c)], [-1082, -22, -1010, 22, rgb(0x2b2a2c)], [YX0, YZ0, YX1, YZ1, rgb(0x4f8a4a)], [-930, -7, -875, 7, rgb(0x2c303b)]);
+    if (typeof mapVersion !== 'undefined') mapVersion++;
+  }
+  if (typeof PLACES !== 'undefined') PLACES.prison = { x: -920, z: 0, name: 'Saltline State Prison', c: '#ff7a1a', icon: '★' };
+
+  /* ---------- people (50) ---------- */
+  const armGun = m => { if (!m || !m.arms) return; const g = box(.12, .16, .62, MATS.dark, 0, -.62, .22); m.arms[1].add(g); };
+  const dogMesh = () => {
+    const g = new T.Group(), fur = mat(0x5a3d26);
+    box(.36, .36, .9, fur, 0, .55, 0, g); box(.3, .3, .34, fur, 0, .78, .56, g); box(.16, .12, .2, mat(0x1a1a1a), 0, .72, .78, g);
+    const legs = []; for (const [x, z] of [[-.13, .3], [.13, .3], [-.13, -.3], [.13, -.3]]) { const l = box(.1, .4, .1, fur, x, .2, z, g); legs.push(l); }
+    box(.08, .08, .34, fur, 0, .7, -.56, g).rotation.x = -.7; g.legs = legs; root.add(g); return g;
+  };
+  const people = [];
+  const add = (kind, x, z, o = {}) => {
+    const shirt = kind === 'inmate' ? 0xff7a1a : kind === 'handler' ? 0x3a4a3a : 0x2f3a4a;
+    const m = person(shirt, kind === 'inmate' ? 0xff7a1a : 0x1c2430, kind === 'inmate' ? 0xff7a1a : 0x1c2430);
+    if (m.parent) m.parent.remove(m); root.add(m);
+    if (kind === 'tower' || kind === 'rifle') armGun(m);
+    const p = { kind, x, z, y: o.y || 0, m, hp: kind === 'inmate' ? 40 : 90, dead: 0, cool: rand(1, 2), path: o.path || null, pi: 0, t: rand(6), home: { x, z }, yaw: rand(6.3), dog: null, guard: kind !== 'inmate' };
+    m.position.set(x, p.y, z); people.push(p); return p;
+  };
+  TOWERS.forEach(([x, z]) => add('tower', x, z, { y: 11.4 }));
+  const ring = [[X0 + 4, Z0 + 4], [X1p - 4, Z0 + 4], [X1p - 4, Z1 - 4], [X0 + 4, Z1 - 4]];
+  for (let k = 0; k < (TOUCH_ ? 3 : 4); k++) { const p = add('rifle', ring[k][0], ring[k][1], { path: ring }); p.pi = (k + 1) % 4; }
+  for (let k = 0; k < 3; k++) add('baton', rand(YX0 + 6, YX1 - 6), rand(YZ0 + 8, YZ1 - 8));
+  for (let k = 0; k < 3; k++) { const h = add('handler', -956 + k * 5, 90 + k * 8, { path: [[-950, 90], [-950, 140], [-1000, 140], [-1000, 90]] }); h.dog = { m: dogMesh(), x: h.x + 1, z: h.z, yaw: 0, loose: false, ph: 0, bite: 0 }; }
+  for (let k = 0; k < (TOUCH_ ? 9 : 14); k++) add('inmate', rand(YX0 + 4, YX1 - 4), rand(YZ0 + 4, YZ1 - 4));
+
+  /* ---------- behaviour ---------- */
+  const inside = (x, z) => x > X0 && x < X1p && z > Z0 && z < Z1;
+  const near = (x, z, r) => Math.abs(P.x - x) < r && Math.abs(P.z - z) < r;
+  const alarm = { on: 0, warned: 0, pa: 0 };
+  const guestMode = () => window.__prisonGuest || (window.__arrest && window.__arrest.busy);
+  const losTo = (p, h) => { if (typeof rayWorld !== 'function') return true; const dx = P.x - p.x, dz = P.z - p.z, dy = (P.y || 0) + 1.2 - h, d = Math.hypot(dx, dy, dz) || 1; return rayWorld({ x: p.x, y: h, z: p.z }, { x: dx / d, y: dy / d, z: dz / d }, d) >= d - .8; };
+  function shootAt(p, h, spread, dmg) {
+    const dx = P.x - p.x, dz = P.z - p.z, dy = (P.y || 0) + 1.1 - h, d = Math.hypot(dx, dy, dz) || 1;
+    const dir = new T.Vector3(dx / d + rand(-spread, spread), dy / d + rand(-spread, spread) * .5, dz / d + rand(-spread, spread)).normalize();
+    const o = new T.Vector3(p.x + dir.x * .8, h, p.z + dir.z * .8);
+    try { bullet(o, dir, 140, dmg, 'cop'); } catch (e) { /* no bullets this frame */ }
+    if (SFX.gun) SFX.gun(7, clamp(1 - d / 160, .1, 1));
+  }
+  function walkTo(p, tx, tz, sp, dt) {
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if (d < .3) return true;
+    const s = Math.min(d, sp * dt); p.x += dx / d * s; p.z += dz / d * s; p.yaw = Math.atan2(dx, dz); collide(p, .4);
+    p.t += dt * sp * 2.4; if (p.m.legs) { p.m.legs[0].rotation.x = Math.sin(p.t) * .7; p.m.legs[1].rotation.x = -Math.sin(p.t) * .7; }
+    return false;
+  }
+  function stepPeople(dt) {
+    const show = Math.abs(P.x - CX) < 360 && Math.abs(P.z) < 420;
+    root.visible = show || Math.abs(P.x - CX) < 520;
+    if (!show) return;
+    const trespass = inside(P.x, P.z) && !guestMode() && state === 'play';
+    if (trespass) {
+      alarm.on = Math.max(alarm.on, 1);
+      if (!alarm.warned) { alarm.warned = 1; alarm.pa = 0; banner('Restricted area', 'Prison guards have you in their sights', '#ff5a5a', 2.6); if (window.__comicPolice) window.__comicPolice.speak('You are in a restricted area. Get on the ground!'); say('Prison PA', 'You are in a restricted area. Get on the ground!'); }
+      alarm.pa += dt; if (alarm.pa > 4 && wanted < 2) setWanted(2);
+    } else if (alarm.on) { alarm.on = Math.max(0, alarm.on - dt * .2); if (alarm.on === 0) alarm.warned = 0; }
+    const hot = trespass && alarm.pa > 3;
+    for (const p of people) {
+      if (p.dead) { if ((p.dead -= dt) <= 0) { p.dead = 0; p.hp = p.kind === 'inmate' ? 40 : 90; p.x = p.home.x; p.z = p.home.z; p.m.rotation.set(0, 0, 0); p.m.visible = true; } continue; }
+      if (p.kind === 'tower') {
+        p.yaw = hot ? Math.atan2(P.x - p.x, P.z - p.z) : p.yaw + dt * .2;
+        if (hot && (p.cool -= dt) <= 0 && losTo(p, 13)) { p.cool = rand(1, 1.6); shootAt(p, 13, .03, 14); }
+      } else if (p.kind === 'rifle') {
+        if (hot && near(p.x, p.z, 90)) {
+          const d = Math.hypot(P.x - p.x, P.z - p.z);
+          if (d > 14) walkTo(p, P.x, P.z, 4.6, dt); else p.yaw = Math.atan2(P.x - p.x, P.z - p.z);
+          if ((p.cool -= dt) <= 0 && d < 60 && losTo(p, 1.5)) { p.cool = rand(.6, 1.1); shootAt(p, 1.5, .05, 11); }
+          if (p.m.arms) p.m.arms[1].rotation.x = -1.5;
+        } else { const [tx, tz] = p.path[p.pi]; if (walkTo(p, tx, tz, 1.6, dt)) p.pi = (p.pi + 1) % p.path.length; if (p.m.arms) p.m.arms[1].rotation.x = -.4; }
+      } else if (p.kind === 'baton') {
+        if (hot && near(p.x, p.z, 50)) { const d = Math.hypot(P.x - p.x, P.z - p.z); if (d > 1.3) walkTo(p, P.x, P.z, 5.2, dt); else if ((p.cool -= dt) <= 0) { p.cool = .9; hurt(9); if (SFX.thud) SFX.thud(.5); if (window.__comicPolice) window.__comicPolice.pop('BONK', P.x, (P.y || 0) + 2.4, P.z, .8); } }
+        else { if (!p.tgt || walkTo(p, p.tgt[0], p.tgt[1], 1.3, dt)) p.tgt = [rand(YX0 + 4, YX1 - 4), rand(YZ0 + 4, YZ1 - 4)]; }
+      } else if (p.kind === 'handler') {
+        const [tx, tz] = p.path[p.pi]; if (!hot && walkTo(p, tx, tz, 1.4, dt)) p.pi = (p.pi + 1) % p.path.length;
+        if (hot) p.yaw = Math.atan2(P.x - p.x, P.z - p.z);
+        const g = p.dog; if (g) {
+          g.loose = hot && near(p.x, p.z, 120);
+          const gx = g.loose ? P.x : p.x + Math.sin(p.yaw + 1.2) * 1.4, gz = g.loose ? P.z : p.z + Math.cos(p.yaw + 1.2) * 1.4;
+          const dx = gx - g.x, dz = gz - g.z, d = Math.hypot(dx, dz);
+          if (d > (g.loose ? 1 : .2)) { const s = Math.min(d, (g.loose ? 9 : 2.2) * dt); g.x += dx / d * s; g.z += dz / d * s; g.yaw = Math.atan2(dx, dz); g.ph += dt * (g.loose ? 18 : 8); }
+          g.m.position.set(g.x, 0, g.z); g.m.rotation.y = g.yaw;
+          g.m.legs.forEach((l, i) => { l.rotation.x = Math.sin(g.ph + (i % 2 ? Math.PI : 0)) * .8; });
+          if (g.loose && d < 1.3 && (g.bite -= dt) <= 0) { g.bite = .8; hurt(7); Audio_.noise(.08, .3, 900); Audio_.tone(rand(500, 700), .08, .12, 'sawtooth'); }
+          if (g.loose && SFX.gate && SFX.gate('bark' + people.indexOf(p), 900) && near(g.x, g.z, 60)) { Audio_.tone(rand(380, 520), .09, .16 * clamp(1 - Math.hypot(g.x - P.x, g.z - P.z) / 60, 0, 1), 'sawtooth'); }
+        }
+      } else if (p.kind === 'inmate') {
+        if (hot && near(p.x, p.z, 40)) { const dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz) || 1; walkTo(p, clamp(p.x + dx / d * 6, YX0 + 2, YX1 - 2), clamp(p.z + dz / d * 6, YZ0 + 2, YZ1 - 2), 4.4, dt); }
+        else if (!p.tgt || walkTo(p, p.tgt[0], p.tgt[1], 1.1, dt)) { p.idle = rand(2, 7); p.tgt = [rand(YX0 + 4, YX1 - 4), rand(YZ0 + 4, YZ1 - 4)]; }
+      }
+      p.m.position.set(p.x, p.y, p.z); p.m.rotation.y = p.yaw;
+    }
+  }
+  /* guards and inmates can be shot */
+  const _bulletPR = bullet;
+  bullet = (o, d, range, dmg, from, visual) => {
+    const h = _bulletPR(o, d, range, dmg, from, visual);
+    FXM.guard('prison hits', () => {
+      if (from !== 'me' || !root.visible || Math.abs(o.x - CX) > 250) return;
+      const maxT = h && h.kind !== 'none' && h.t ? h.t : range;
+      let best = null, bt = maxT;
+      for (const p of people) {
+        if (p.dead) continue;
+        const px = p.x - o.x, pz = p.z - o.z, t = px * d.x + pz * d.z; if (t < 0 || t > bt) continue;
+        const cx = o.x + d.x * t - p.x, cz = o.z + d.z * t - p.z, y = o.y + d.y * t - p.y;
+        if (cx * cx + cz * cz < .2 && y > 0 && y < 2) { best = p; bt = t; }
+      }
+      if (!best) return;
+      best.hp -= dmg;
+      if (window.__glassBlood) window.__glassBlood.splat(best.x + d.x, best.y + .07, best.z + d.z, .6, d.x, d.z);
+      if (best.hp <= 0) { best.dead = 40; best.m.rotation.x = -Math.PI / 2; if (best.dog) best.dog.loose = false; if (best.guard) setWanted(Math.min(5, Math.max(wanted, 3))); }
+      if (best.guard) { alarm.pa = 99; alarm.warned = 1; }
+    })();
+    return h;
+  };
+
+  /* gates slide open for the player, for buses and at a prisoner's release */
+  function stepGates(dt) {
+    const want = near(X1p, 0, 16) && Math.abs(P.z) < 14 || window.__prisonGateOpen;
+    gates.outer = clamp(gates.outer + (want ? dt : -dt) * .6, 0, 1);
+    gateMesh.position.z = gates.outer * (GATE * 2 - 1);
+    gateCol.z0 = gates.outer > .8 ? 1e6 : -GATE; gateCol.z1 = gates.outer > .8 ? 1e6 : GATE;
+    const wantIn = near(X1p - 24, 0, 14) || window.__prisonGateOpen;
+    gates.inner = clamp(gates.inner + (wantIn ? dt : -dt) * .6, 0, 1);
+    innerGate.position.z = gates.inner * 15;
+    innerCol.z0 = gates.inner > .8 ? 1e6 : -8; innerCol.z1 = gates.inner > .8 ? 1e6 : 8;
+  }
+  function stepLights(dt) {
+    const night = typeof darkness === 'function' ? darkness() : .5;
+    beamM.opacity = .02 + night * .1;
+    for (const b of beams) { b.a += dt * (alarm.on ? 1.6 : .35); const tx = alarm.on ? P.x : CX + Math.cos(b.a) * 80, tz = alarm.on ? P.z : Math.sin(b.a * 1.3) * 120; b.m.lookAt(tx, 0, tz); b.m.rotateX(Math.PI / 2); }
+  }
+  const stepAll = FXM.guard('prison', dt => { stepGates(dt); stepLights(dt); stepPeople(dt); });
+  const _tickPR = tick;
+  tick = dt => { _tickPR(dt); if (state === 'play' || state === 'down') stepAll(Math.min(dt, .05)); };
+
+  window.__prison = {
+    bounds: { x0: X0, x1: X1p, z0: Z0, z1: Z1 }, inside,
+    gate: { x: X1p + 10, z: 0 }, release: { x: -921, z: -14, yaw: Math.PI / 2 }, intake: { x: -956, z: -24 },
+    yardView: { x: -1046, z: 84 }, parked, people, get alarm() { return alarm.on; },
+    parts: 50,
+  };
+} catch (e) { console.error('prison: this feature failed to start and is off', e); }
+await loadStep(46, 48, 'Arrests and booking');
+/* =====================================================================
+   ARRESTS: CUFFS, THE RIDE, PROCESSING, RELEASE
+   Police can now arrest you:
+   - an officer next to you while you are unarmed (as before),
+   - an officer next to you when you are badly hurt, armed or not,
+   - stopping your car with a police car on you (as before),
+   - or giving up to the negotiator.
+   What happens next:
+   1. Cuffs: you kneel with your hands behind your back and an officer
+      stands over you, with the camera close in.
+   2. The ride: you are driven to the Police Precinct in the back of a
+      police car. At four stars or more it is the prison bus to Saltline
+      State Prison, through its gates.
+   3. Processing: mugshot with a booking number, fingerprints, your
+      belongings, the charges and the bail (or the sentence at prison).
+      Tap to skip each step.
+   4. Release: you walk out of the precinct (or the prison gate, where a
+      car is left for you) with full health and no wanted level.
+   ===================================================================== */
+try {
+  const S = { stage: '', t: 0, stars: 0, prison: false, car: null, cop: null, from: null, to: null, fee: 0, days: 0, charges: [], kills: 0 };
+  let copKills = 0, civKills = 0;
+  const _killPedAR = killPed;
+  killPed = (p, by) => { const was = p && !p.dead; _killPedAR(p, by); if (was && by && p.dead) { if (p.cop) copKills++; else civKills++; } };
+  const _setWantedAR = setWanted;
+  setWanted = n => { if (!n && !S.stage) { copKills = 0; civKills = 0; } _setWantedAR(n); };
+
+  /* ---------- the processing screen ---------- */
+  const ui = document.createElement('div'); ui.id = 'booking'; ui.hidden = true;
+  ui.innerHTML = '<div class="bk"><div class="bk-top"><b id="bkTitle"></b><span id="bkNo"></span></div><div class="bk-body" id="bkBody"></div><div class="bk-foot"><span id="bkStep"></span><button type="button" id="bkNext">Continue</button></div></div><div class="bk-flash" id="bkFlash"></div>';
+  document.body.appendChild(ui);
+  const css = document.createElement('style');
+  css.textContent = `#booking{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(4,6,12,.82);color:#eef1f6;font:600 13px/1.4 var(--fl,sans-serif)}
+#booking[hidden]{display:none}
+#booking .bk{width:min(420px,90vw);border-radius:16px;background:#121826;border:2px solid #6aa8ff;box-shadow:0 14px 40px rgba(0,0,0,.6);overflow:hidden}
+#booking .bk-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#1c2a44;font:800 13px/1 var(--fl,sans-serif);letter-spacing:.08em;text-transform:uppercase}
+#booking .bk-top span{color:#ffb347}
+#booking .bk-body{padding:14px;min-height:150px}
+#booking .bk-foot{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid rgba(255,255,255,.1)}
+#booking .bk-foot span{opacity:.7;font-size:11px}
+#booking button{appearance:none;border:0;border-radius:10px;padding:9px 16px;background:#2c6bff;color:#fff;font:800 12px/1 var(--fl,sans-serif);letter-spacing:.06em;text-transform:uppercase}
+#booking .mug{display:flex;gap:12px;align-items:center}
+#booking .board{flex:none;width:118px;height:150px;border-radius:8px;background:repeating-linear-gradient(0deg,#2a3246 0 14px,#323b52 14px 15px);position:relative;overflow:hidden}
+#booking .board i{position:absolute;left:32px;bottom:0;width:54px;height:96px;border-radius:26px 26px 4px 4px;background:#e8286e}
+#booking .board u{position:absolute;left:41px;bottom:86px;width:36px;height:40px;border-radius:12px;background:#c98d6a;text-decoration:none}
+#booking .plate{margin-top:6px;padding:6px 8px;border-radius:6px;background:#0b0f18;font:800 12px/1.2 ui-monospace,monospace;color:#fff}
+#booking .prints{display:flex;gap:8px;margin-top:8px}
+#booking .prints em{width:42px;height:54px;border-radius:50% 50% 45% 45%;background:repeating-radial-gradient(circle at 50% 60%,#1b2230 0 2px,#8a93a6 2px 3px);opacity:.15;transition:opacity .25s}
+#booking .prints em.on{opacity:1}
+#booking ul{margin:6px 0 0;padding-left:18px}
+#booking .big{font:800 26px/1.1 var(--fl,sans-serif);color:#ffb347}
+#booking .bk-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}`;
+  document.head.appendChild(css);
+  const $b = id => document.getElementById(id);
+  let steps = [], stepI = 0, stepT = 0;
+  const bookNo = () => 'SL-' + (100000 + Math.floor(Math.random() * 899999));
+  function showStep() {
+    const s = steps[stepI]; if (!s) return finishProcessing();
+    $b('bkTitle').textContent = s.title; $b('bkBody').innerHTML = s.html; $b('bkStep').textContent = `Step ${stepI + 1} of ${steps.length}`;
+    $b('bkNext').textContent = stepI === steps.length - 1 ? (S.prison ? 'Walk out of the gate' : 'Walk out') : 'Continue';
+    stepT = s.auto || 3.2; if (s.run) s.run();
+  }
+  $b('bkNext').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); stepI++; showStep(); });
+  const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  function buildSteps() {
+    const name = typeof CREW !== 'undefined' && CREW[save.who] ? CREW[save.who].name || 'Rook' : 'Rook';
+    const no = bookNo(); $b('bkNo').textContent = no;
+    const w = save.owned ? save.owned.filter(Boolean).length : 0;
+    steps = [
+      { title: 'Mugshot', html: `<div class="mug"><div class="board"><u></u><i></i></div><div><b>${esc(name)}</b><div class="plate">SALTLINE PD<br>${no}<br>${new Date().toLocaleDateString()}</div><p>Look at the camera.</p></div></div>`, run: () => { const f = $b('bkFlash'); f.style.transition = 'none'; f.style.opacity = '.9'; setTimeout(() => { f.style.transition = 'opacity .35s'; f.style.opacity = '0'; }, 60); Audio_.noise(.08, .25, 3800); Audio_.tone(2200, .04, .06, 'square'); } },
+      { title: 'Fingerprints', html: '<p>Press each finger on the scanner.</p><div class="prints"><em></em><em></em><em></em><em></em><em></em></div>', run: () => { const ems = ui.querySelectorAll('.prints em'); ems.forEach((e, i) => setTimeout(() => { e.classList.add('on'); Audio_.tone(880 + i * 90, .05, .06, 'sine'); }, 350 + i * 380)); } },
+      { title: 'Belongings', html: `<p>Your phone, cash and ${w} weapon${w === 1 ? '' : 's'} are logged and bagged. You get them back on release.</p>` },
+      { title: 'Charges', html: `<p>You are charged with:</p><ul>${S.charges.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` },
+      S.prison
+        ? { title: 'Sentence', html: `<p>The judge gives you</p><div class="big">${S.days} days</div><p>at Saltline State Prison. Time passes...</p>`, auto: 3.6, run: () => Audio_.tone(196, .5, .12, 'triangle') }
+        : { title: 'Bail', html: `<p>Bail is set and paid from your cash.</p><div class="big">$${S.fee.toLocaleString()}</div>`, run: () => Audio_.tone(523, .12, .1, 'sine') },
+    ];
+  }
+  function finishProcessing() {
+    ui.hidden = true; S.stage = 'release'; S.t = 0;
+    if (S.prison) { clock = (clock + S.days * 24 * 60 / 12) % 1440; window.__prisonGateOpen = true; }
+    const r = S.prison && window.__prison ? window.__prison.release : { x: PLACES.police.x, z: PLACES.police.z + .6, yaw: Math.PI };
+    P.x = r.x; P.z = r.z; P.y = 0; P.vy = 0; P.yaw = r.yaw; camYaw = r.yaw; camPitch = .16; lookIdle = 0;
+    P.hp = MAX_HP; P.armor = 0; P.mesh.visible = true; P.mesh.rotation.set(0, 0, 0); P.mesh.position.set(P.x, 0, P.z);
+    if (P.mesh.arms) for (const a of P.mesh.arms) a.rotation.set(0, 0, 0);
+    if (P.car) { P.car.driver = null; P.car = null; }
+    _setWantedAR(0); copKills = 0; civKills = 0; clearCops();
+    if (S.car && cars.includes(S.car)) removeCar(S.car); S.car = null;
+    if (!S.prison) cash(-S.fee);
+    state = 'play'; if (typeof blink === 'function') blink();
+    banner(S.prison ? 'Released' : 'Out on bail', S.prison ? 'Saltline State Prison · a car is waiting in the visitor lot' : 'Police Precinct', '#8ff0a4', 3);
+    setTimeout(() => { window.__prisonGateOpen = false; }, 9000);
+    if (typeof persist === 'function') persist();
+    S.stage = ''; window.__arrestBusy = false;
+  }
+
+  /* ---------- the sequence ---------- */
+  function charges(stars) {
+    const out = [];
+    if (P.car || S.wasCar) out.push('Evading police in a vehicle'); else out.push('Resisting arrest');
+    if (copKills) out.push(`Assault on ${copKills} officer${copKills > 1 ? 's' : ''}`);
+    if (civKills) out.push(`Harm to ${civKills} civilian${civKills > 1 ? 's' : ''}`);
+    if (stars >= 3) out.push('Reckless endangerment');
+    if (stars >= 4) out.push('Use of heavy weapons in public');
+    if (save.owned && save.owned.some((o, i) => o && i > 0)) out.push('Carrying a firearm');
+    return out;
+  }
+  function start() {
+    S.stars = Math.max(1, wanted || 1); S.prison = S.stars >= 4; S.wasCar = !!P.car;
+    S.fee = Math.min(save.money, 250 + 200 * S.stars); S.days = S.stars * 2 + (copKills ? 2 : 0);
+    S.charges = charges(S.stars);
+    if (P.car) { const c = P.car; P.car = null; c.driver = null; P.x = c.x + Math.cos(c.yaw) * 1.8; P.z = c.z - Math.sin(c.yaw) * 1.8; P.mesh.visible = true; }
+    S.stage = 'cuff'; S.t = 0; S.from = { x: P.x, z: P.z };
+    S.cop = peds.filter(p => p.cop && !p.dead).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0] || null;
+    window.__arrestBusy = true;
+    if (window.__comicPolice) { window.__comicPolice.pop('BUSTED', P.x, 3, P.z, 1.5); window.__comicPolice.speak("You're under arrest. You have the right to remain silent."); }
+    say('Officer', "You're under arrest. You have the right to remain silent.");
+  }
+  const _downAR = down;
+  down = kind => {
+    const was = state; _downAR(kind);
+    if (kind === 'busted' && was === 'play' && state === 'down') { downT = 1e9; FXM.guard('arrest start', start)(); }
+  };
+  /* officers can cuff you when you are badly hurt, even holding a gun */
+  let closeT = 0;
+  function checkArrest(dt) {
+    if (state !== 'play' || !wanted || P.car || window.__ghostActive) { closeT = 0; return; }
+    const hurtBad = P.hp < MAX_HP * .3;
+    const cop = hurtBad && peds.some(p => p.cop && !p.dead && Math.hypot(p.x - P.x, p.z - P.z) < 2.2);
+    closeT = cop ? closeT + dt : 0;
+    if (closeT > 1.3) { closeT = 0; down('busted'); }
+  }
+  function surrender() {
+    if (state !== 'play') return;
+    if (P.car) { P.car.vx = P.car.vz = 0; }
+    banner('', 'You raise your hands', '#6aa8ff', 1.6);
+    down('busted');
+  }
+
+  const V2 = new T.Vector3();
+  function poseCuffed(k) {
+    const m = P.mesh; if (!m) return;
+    m.visible = true; m.rotation.set(0, P.yaw, 0); m.position.set(P.x, -.35 * k, P.z);
+    if (m.arms) { m.arms[0].rotation.set(.7 * k, 0, .35 * k); m.arms[1].rotation.set(.7 * k, 0, -.35 * k); }
+    if (m.legs) { m.legs[0].rotation.x = -1.3 * k; m.legs[1].rotation.x = .2 * k; }
+  }
+  function placeRide() {
+    const prison = S.prison && window.__prison;
+    let from, to;
+    if (prison) { from = { x: -866, z: -3 }; to = { x: -948, z: -3 }; window.__prisonGateOpen = true; }
+    else { const p = PLACES.police; from = { x: p.x - 80, z: roadAt(2) + 3.2 }; to = { x: p.x - 4, z: roadAt(2) + 3.2 }; }
+    clearCops();
+    let c = null;
+    try { c = makeCar(prison ? 'citybus' : 'police', from.x, from.z, Math.atan2(to.x - from.x, to.z - from.z), prison ? 0xf2f4f6 : 0x17181d); } catch (e) { c = null; }
+    if (c) { c.keep = true; c.driver = null; c.transport = true; }
+    S.car = c; S.from = from; S.to = to;
+    P.mesh.visible = false;
+    if (typeof blink === 'function') blink();
+  }
+  function stepSeq(dt) {
+    if (!S.stage) return;
+    S.t += dt;
+    if (S.stage === 'cuff') {
+      const k = clamp(S.t / .5, 0, 1); poseCuffed(k);
+      if (S.cop && !S.cop.dead) { const tx = P.x - Math.sin(P.yaw) * 1.1, tz = P.z - Math.cos(P.yaw) * 1.1; S.cop.x = lerp(S.cop.x, tx, Math.min(1, dt * 3)); S.cop.z = lerp(S.cop.z, tz, Math.min(1, dt * 3)); if (S.cop.mesh) { S.cop.mesh.position.set(S.cop.x, 0, S.cop.z); S.cop.mesh.rotation.y = P.yaw; } }
+      const a = P.yaw + Math.PI * .75 + S.t * .25;
+      camera.position.set(P.x + Math.sin(a) * 4.2, 2.1, P.z + Math.cos(a) * 4.2); camera.lookAt(P.x, .9, P.z);
+      if (S.t > 2.6) { S.stage = 'ride'; S.t = 0; FXM.guard('arrest ride', placeRide)(); }
+    } else if (S.stage === 'ride') {
+      const dur = S.prison ? 7 : 5.5, k = clamp(S.t / dur, 0, 1), e = k * k * (3 - 2 * k);
+      const x = lerp(S.from.x, S.to.x, e), z = lerp(S.from.z, S.to.z, e), yaw = Math.atan2(S.to.x - S.from.x, S.to.z - S.from.z);
+      P.x = x; P.z = z;
+      if (S.car) { S.car.x = x; S.car.z = z; S.car.yaw = yaw; S.car.vx = S.car.vz = 0; if (S.car.mesh) { S.car.mesh.position.set(x, S.car.mesh.position.y, z); S.car.mesh.rotation.y = yaw; } }
+      const back = 9 + (S.prison ? 4 : 0);
+      V2.set(x - Math.sin(yaw) * back + Math.cos(yaw) * 3, 3.6, z - Math.cos(yaw) * back - Math.sin(yaw) * 3);
+      camera.position.lerp(V2, S.t < .1 ? 1 : Math.min(1, dt * 3)); camera.lookAt(x + Math.sin(yaw) * 6, 1.2, z + Math.cos(yaw) * 6);
+      if (k >= 1) { S.stage = 'process'; S.t = 0; buildSteps(); stepI = 0; ui.hidden = false; showStep(); Audio_.tone(330, .2, .1, 'triangle'); }
+    } else if (S.stage === 'process') {
+      if ((stepT -= dt) <= 0) { stepI++; showStep(); }
+    }
+  }
+  const stepG = FXM.guard('arrest', dt => { stepSeq(dt); checkArrest(dt); });
+  const _tickAR = tick;
+  tick = dt => { _tickAR(dt); stepG(Math.min(dt, .05)); };
+  window.__arrest = { surrender, get busy() { return !!S.stage; }, get stage() { return S.stage; }, state: S, skip: () => { if (S.stage === 'process') { stepI = steps.length; showStep(); } } };
+} catch (e) { console.error('arrest: this feature failed to start and is off', e); }
+await loadStep(47, 48, 'SWAT and the command post');
+/* =====================================================================
+   HEAVY POLICE: ENFORCER TRUCKS, SWAT TRANSPORTERS, THE COMMAND POST,
+   NEGOTIATION BREAKS AND A WAY OUT
+   - Enforcer: an armoured, boxy police truck with a push bar that joins
+     the chase from two stars. It is tough and rams hard.
+   - SWAT transporter: a big armoured van from three stars. When it stops
+     near you, a six-officer SWAT team runs out of the back and moves as
+     one unit: the leader bounds forward, the team follows in a wedge,
+     they stop together and fire together.
+   - Command post: once two transporters are out, a mobile command truck
+     sets up near the chase with a mast, dish, tent and floodlights. It
+     calls a coordinated push every 22 seconds: cars, helicopters and
+     every SWAT team attack at once. Wreck the truck to stop the pushes.
+   - Negotiation breaks: from three stars the police sometimes call a
+     break. For 25 seconds nobody on their side shoots, and you can give
+     up or take the way out: a green exit marked on your map. Reach it
+     within 45 seconds without firing and you get away. Fire during the
+     break and it ends with an extra star.
+   ===================================================================== */
+try {
+  const LA = () => window.__lawArsenal || null;
+  if (typeof TYPES !== 'undefined') {
+    TYPES.enforcer = { name: 'Police Enforcer', w: 2.55, l: 5.1, h: 1.02, cab: [2.35, .86, 2.6, -.55], max: 37, acc: 17, grip: 8, hp: 340 };
+    TYPES.transporter = { name: 'SWAT transporter', w: 2.75, l: 7.8, h: 1.3, cab: [2.55, 1.15, 2.0, 2.5], max: 30, acc: 11, grip: 6, hp: 560 };
+  }
+  const navy = mat(0x131a2b, { roughness: .45, metalness: .35 }), black = mat(0x0d0f14, { roughness: .6 }), steel = mat(0x5d6672, { metalness: .7, roughness: .35 });
+  const white = mat(0xf2f4f6), redL = lit(0xff2a3a), blueL = lit(0x2a6bff), amber = lit(0xffb347);
+  const decal = text => new T.MeshBasicMaterial({ map: canvasTex(256, 64, g => { g.clearRect(0, 0, 256, 64); g.fillStyle = '#f2f4f6'; g.font = "900 44px Impact, 'Arial Black', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 34); }), transparent: true });
+  const POLICE_D = decal('POLICE'), SWAT_D = decal('SWAT');
+  function lightbar(c, y, len, z = 0) {
+    const g = c.mesh, bars = [];
+    box(len, .14, .34, black, 0, y, z, g);
+    for (const [x, m] of [[-len / 4, redL], [len / 4, blueL]]) bars.push(box(len / 2 - .06, .16, .3, m, x, y + .05, z, g));
+    c.bars = bars; c.lights = bars; return bars;
+  }
+  function side(c, m, y, len, zOff = 0) { for (const s of [-1, 1]) { const p = new T.Mesh(new T.PlaneGeometry(len, len / 4), m); p.position.set(s * (c.def.w / 2 + .02), y, zOff); p.rotation.y = s * Math.PI / 2; c.mesh.add(p); } }
+  function dressEnforcer(c) {
+    const d = c.def, top = .42 + d.h, L = d.l / 2;
+    box(d.w + .1, .16, .3, steel, 0, .62, L + .2, c.mesh); for (const s of [-.75, .75]) box(.12, .55, .12, steel, s, .78, L + .26, c.mesh);
+    box(d.w - .2, .08, 1.2, black, 0, top + d.cab[1] + .06, -.5, c.mesh);
+    for (const s of [-1, 1]) box(.06, .5, d.l * .7, black, s * (d.w / 2 + .02), top - .2, -.2, c.mesh);
+    lightbar(c, top + d.cab[1] + .14, 1.6, -.1); side(c, POLICE_D, top - .1, 2.4, -.3);
+  }
+  function dressTransporter(c) {
+    const d = c.def, top = .42 + d.h, L = d.l / 2;
+    box(d.w, 2.2, d.l - 2.4, navy, 0, top + 1.1, -1.1, c.mesh);
+    box(d.w + .04, .12, d.l - 2.4, white, 0, top + .6, -1.1, c.mesh);
+    for (const s of [-1, 1]) for (let z = -L + 1.2; z < L - 3; z += 1.4) box(.06, .28, .5, black, s * (d.w / 2 + .03), top + 1.6, z, c.mesh);
+    c.doors = [-1, 1].map(s => { const piv = new T.Group(); piv.position.set(s * d.w / 2, top + 1.1, -L + .05); c.mesh.add(piv); box(d.w / 2 - .04, 2.1, .08, navy, -s * (d.w / 4), 0, 0, piv); return { piv, s }; });
+    box(d.w + .1, .18, .32, steel, 0, .6, L + .18, c.mesh);
+    lightbar(c, top + 2.32, 2.0, 1.2); side(c, SWAT_D, top + 1.2, 3.6, -1.2);
+    for (const s of [-.9, .9]) box(.14, .14, .14, amber, s, top + 2.25, -L + .5, c.mesh);
+  }
+  function makeHeavy(kind, sp) {
+    let c = null;
+    try { c = makeCar(kind, sp.x, sp.z, sp.yaw, kind === 'transporter' ? 0x131a2b : 0x17181d); } catch (e) { return null; }
+    if (!c) return null;
+    c.type = 'police'; c.variant = kind; c.driver = 'ai'; c.laUpgraded = true;
+    const tr = LA() && LA().track;
+    c.tdWave = tr ? tr.tdWave : 1; c.tdDeployed = 2; c.tdCounted = true;
+    c.ai = { stuck: 0, slot: 0, back: 0, stuckCount: 0, pinT: 0, searchAng: rand(6.3) };
+    if (kind === 'enforcer') dressEnforcer(c); else { dressTransporter(c); c.swatOut = false; }
+    return c;
+  }
+
+  /* ---------- SWAT teams ---------- */
+  const teams = [];
+  function swatMesh(p) {
+    if (p.mesh) scene.remove(p.mesh);
+    const m = person(0x15171c, 0x1c2030, 0x15171c);
+    box(.46, .2, .44, black, 0, 2.08, 0, m); box(.7, .5, .42, mat(0x2a2f3a), 0, 1.35, 0, m);
+    const rifle = box(.1, .14, .8, black, 0, -.62, .28); if (m.arms) m.arms[1].add(rifle);
+    return m;
+  }
+  function deploy(c) {
+    if (c.swatOut) return;
+    c.swatOut = true; c.vx = c.vz = 0;
+    const L = c.def.l / 2, bx = c.x - Math.sin(c.yaw) * (L + 1.2), bz = c.z - Math.cos(c.yaw) * (L + 1.2);
+    const team = { c, members: [], phase: 'move', t: 0, yaw: c.yaw + Math.PI, volley: 0 };
+    for (let k = 0; k < 6; k++) {
+      /* SWAT officers come on top of the normal officer limit */
+      const p = { x: bx + rand(-.6, .6), z: bz + rand(-.6, .6), cop: true, hp: 180, flee: 0, dead: 0, yaw: team.yaw, cool: rand(.4, 1), life: 999, swat: team, gear: 'mg' };
+      p.mesh = swatMesh(p); p.mesh.position.set(p.x, 0, p.z); collide(p, .4); peds.push(p);
+      team.members.push(p);
+    }
+    teams.push(team);
+    if (c.doors) c.doorT = 1.4;
+    if (window.__comicPolice) { window.__comicPolice.pop('WHAM', c.x, 3.2, c.z, 1); }
+    say('SWAT', pick(['SWAT team, go go go!', 'Stack up! Move!', 'Team one deploying!']));
+    Audio_.noise(.3, .3 * clamp(1 - Math.hypot(c.x - P.x, c.z - P.z) / 80, 0, 1), 600);
+  }
+  const WEDGE = [[0, 0], [-1.6, -1.4], [1.6, -1.4], [-3.2, -2.8], [3.2, -2.8], [0, -3.2]];
+  function stepTeams(dt) {
+    for (let i = teams.length - 1; i >= 0; i--) {
+      const tm = teams[i];
+      tm.members = tm.members.filter(p => !p.dead && peds.includes(p));
+      if (!tm.members.length || !wanted) { teams.splice(i, 1); continue; }
+      const lead = tm.members[0], d = Math.hypot(P.x - lead.x, P.z - lead.z);
+      tm.t += dt;
+      const push = !!window.__lawPush, hold = !!window.__policeHold;
+      if (tm.phase === 'move' && (tm.t > (push ? 7 : 4.5) || d < 11)) { tm.phase = 'fire'; tm.t = 0; tm.volley = hold ? 0 : 3; }
+      else if (tm.phase === 'fire' && tm.t > (push ? 1.2 : 2.6)) { tm.phase = 'move'; tm.t = 0; }
+      const toYaw = Math.atan2(P.x - lead.x, P.z - lead.z);
+      tm.yaw += angDiff(toYaw, tm.yaw) * Math.min(1, dt * 3);
+      const moving = tm.phase === 'move' && d > 10 && !hold;
+      tm.members.forEach((p, k) => {
+        const [ox, oz] = WEDGE[k % WEDGE.length], cs = Math.cos(tm.yaw), sn = Math.sin(tm.yaw);
+        let tx = k === 0 ? lead.x + (moving ? Math.sin(tm.yaw) * 5 : 0) : lead.x + ox * cs + oz * sn;
+        let tz = k === 0 ? lead.z + (moving ? Math.cos(tm.yaw) * 5 : 0) : lead.z - ox * sn + oz * cs;
+        const dx = tx - p.x, dz = tz - p.z, dd = Math.hypot(dx, dz), sp = k === 0 ? (moving ? (push ? 6 : 4.6) : 0) : 5.6;
+        if (dd > .25 && sp > 0) { const s = Math.min(dd, sp * dt); p.x += dx / dd * s; p.z += dz / dd * s; collide(p, .4); }
+        p.flee = 0; p.yaw = toYaw;
+        if (p.mesh) { p.mesh.position.x = p.x; p.mesh.position.z = p.z; p.mesh.rotation.y = toYaw; if (p.mesh.arms) p.mesh.arms[1].rotation.x = tm.phase === 'fire' ? -1.55 : -.6; }
+      });
+      /* one volley: every member fires a short burst at the same moment */
+      if (tm.volley > 0 && state === 'play' && !hold) {
+        tm.vT = (tm.vT || 0) - dt;
+        if (tm.vT <= 0) {
+          tm.vT = .09; tm.volley -= 1 / 3;
+          for (const p of tm.members) {
+            const o = new T.Vector3(p.x, 1.45, p.z), to = new T.Vector3(P.x + rand(-1.7, 1.7), (P.y || 0) + 1.1, P.z + rand(-1.7, 1.7));
+            if (typeof rayWorld === 'function') { const dir = to.clone().sub(o), L = dir.length(); dir.normalize(); if (rayWorld(o, dir, L) < L - .8) continue; }
+            /* no shooting through a teammate or another officer */
+            const lx = P.x - p.x, lz = P.z - p.z, ll = Math.hypot(lx, lz) || 1;
+            if (peds.some(q => q !== p && q.cop && !q.dead && (() => { const qx = q.x - p.x, qz = q.z - p.z, t = (qx * lx + qz * lz) / ll; return t > .5 && t < ll - .5 && Math.abs(qx * lz - qz * lx) / ll < .7; })())) continue;
+            try { bullet(o, to.sub(o).normalize(), 90, 6, p); } catch (e) { /* skip this shot */ }
+          }
+          if (SFX.gun) SFX.gun(8, clamp(1 - d / 90, .1, 1));
+        }
+      }
+    }
+  }
+
+  /* ---------- spawning the heavy units ---------- */
+  let spawnT = 4;
+  const heavy = kind => cars.filter(c => c.variant === kind && !c.dead);
+  function stepSpawns(dt) {
+    if (!wanted || state !== 'play') return;
+    for (const c of cars) {
+      if (!c.variant || c.dead) continue;
+      if (c.doorT > 0) { c.doorT -= dt; for (const dr of c.doors || []) dr.piv.rotation.y = dr.s * Math.min(1, (1.4 - c.doorT) * 3) * 1.5; }
+      if (c.variant === 'transporter' && !c.swatOut) {
+        const d = Math.hypot(c.x - P.x, c.z - P.z), sp = Math.hypot(c.vx || 0, c.vz || 0);
+        if (d < 30 && (sp < 3 || (c.ai && c.ai.stuck > .8)) || d < 12) { c.driver = null; c.ai = null; deploy(c); }
+      }
+    }
+    if ((spawnT -= dt) > 0) return;
+    spawnT = rand(9, 14);
+    const la = LA(); if (!la || !la.findCopSpawn) return;
+    const wantE = wanted >= 4 ? 2 : wanted >= 2 ? 1 : 0, wantT = wanted >= 5 ? 3 : wanted >= 4 ? 2 : wanted >= 3 ? 1 : 0;
+    const kind = heavy('transporter').length < wantT ? 'transporter' : heavy('enforcer').length < wantE ? 'enforcer' : null;
+    if (!kind) return;
+    const sp = la.findCopSpawn(50, 130, cars.filter(c => c.type === 'police').map(c => ({ x: c.x, z: c.z })));
+    if (!sp) return;
+    const c = makeHeavy(kind, sp);
+    if (c) banner('', kind === 'transporter' ? 'SWAT transporter inbound' : 'Police Enforcer joins the chase', '#ff6b7a', 1.8);
+  }
+
+  /* ---------- the command post ---------- */
+  const cmd = { on: false, truck: null, parts: [], pushT: 22, pushOn: 0, dish: null };
+  function setupCommand() {
+    const tr = cars.find(c => c.variant === 'transporter' && !c.dead) || { x: P.x + 70, z: P.z };
+    let x = tr.x, z = tr.z;
+    const away = Math.hypot(x - P.x, z - P.z); if (away < 50) { const a = Math.atan2(x - P.x, z - P.z); x = P.x + Math.sin(a) * 60; z = P.z + Math.cos(a) * 60; }
+    let truck = null; try { truck = makeCar('boxtruck', x, z, rand(6.3), 0x131a2b); } catch (e) { truck = null; }
+    if (!truck) return;
+    truck.keep = true; truck.driver = null; truck.command = true; truck.hp = (truck.hp || 230) + 260;
+    const g = new T.Group(); g.position.set(x, 0, z); scene.add(g);
+    box(.18, 9, .18, steel, 2.2, 4.5, 0, g); const dish = new T.Mesh(new T.SphereGeometry(.8, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.4), white); dish.position.set(2.2, 9.1, 0); dish.rotation.x = Math.PI / 2; g.add(dish);
+    const tent = new T.Mesh(new T.ConeGeometry(3.2, 2.6, 4), mat(0x2a4fa0)); tent.position.set(-4.5, 1.3, 3); tent.rotation.y = Math.PI / 4; g.add(tent);
+    box(2.2, .8, .8, black, -5, .4, -2.5, g);
+    for (const [fx, fz] of [[4.5, 4], [-6.5, -1]]) { box(.12, 4, .12, steel, fx, 2, fz, g); box(1.2, .5, .4, amber, fx, 4.2, fz, g); }
+    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2; box(2.4, .9, .3, mat(k % 2 ? 0xf2f4f6 : 0xd0121f), Math.cos(a) * 8, .45, Math.sin(a) * 8, g).rotation.y = -a; }
+    const sgn = sign('COMMAND POST', '#6aa8ff', x, 4.2, z + 3.4, 0, 7);
+    Object.assign(cmd, { on: true, truck, parts: [g, sgn].filter(Boolean), pushT: 14, dish, x, z });
+    banner('Command post', 'Police are coordinating their units', '#ff6b7a', 2.4);
+    say('Dispatch', 'Command post is up. All units, stand by for coordinated push.');
+  }
+  function teardown(destroyed) {
+    for (const p of cmd.parts) if (p && p.parent) p.parent.remove(p);
+    if (cmd.truck && !cmd.truck.dead && !destroyed && cars.includes(cmd.truck)) removeCar(cmd.truck);
+    Object.assign(cmd, { on: false, truck: null, parts: [], pushOn: 0 }); window.__lawPush = false;
+    if (destroyed) { banner('Command post down', 'The pushes stop', '#8ff0a4', 2.4); if (window.__comicPolice) window.__comicPolice.pop('KA-BOOM', P.x, 3, P.z, 1); }
+  }
+  function stepCommand(dt) {
+    if (!wanted) { if (cmd.on) teardown(false); return; }
+    const deployed = teams.length + cars.filter(c => c.variant === 'transporter' && !c.dead).length;
+    if (!cmd.on && heavy('transporter').length >= 2 && deployed >= 2 && !cmd.gone) setupCommand();
+    if (!cmd.on) return;
+    if (!cmd.truck || cmd.truck.dead) { cmd.gone = true; teardown(true); return; }
+    if (cmd.dish) cmd.dish.rotation.z += dt * .8;
+    if (cmd.pushOn > 0) { cmd.pushOn -= dt; if (cmd.pushOn <= 0) window.__lawPush = false; for (const p of peds) if (p.cop && !p.dead && p.cool > .35) p.cool = .35; }
+    else if ((cmd.pushT -= dt) <= 0 && !window.__policeHold) {
+      cmd.pushT = 22; cmd.pushOn = 6; window.__lawPush = true;
+      say('Command', pick(['All units, move in now!', 'Coordinated push, go!', 'Air and ground, engage together!']));
+      if (window.__comicPolice) window.__comicPolice.speak('All units, move in!');
+      for (const tm of teams) { tm.phase = 'move'; tm.t = 0; }
+      for (const c of cars) if (c.type === 'police' && c.ai && !c.dead) { c.ai.stuck = 0; c.ai.pinT = 0; }
+    }
+  }
+
+  /* ---------- negotiation breaks and the way out ---------- */
+  const card = document.createElement('div'); card.id = 'negBreak'; card.hidden = true;
+  card.innerHTML = '<b>Negotiation break</b><p id="nbText"></p><div><button type="button" data-a="give">Give up</button><button type="button" data-a="exit">Take the way out</button></div>';
+  card.style.cssText = 'position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 150px);transform:translateX(-50%);z-index:34;max-width:min(360px,88vw);padding:10px 12px;border-radius:14px;background:rgba(12,22,18,.93);border:2px solid #3fe0c5;box-shadow:0 8px 26px rgba(0,0,0,.5);color:#f4f6fb;font:600 12px/1.35 var(--fl,sans-serif);text-align:center;pointer-events:auto';
+  document.body.appendChild(card);
+  for (const b of card.querySelectorAll('button')) b.style.cssText = 'appearance:none;margin:6px 4px 0;padding:7px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:' + (b.dataset.a === 'exit' ? '#1f9f86' : 'rgba(255,255,255,.08)') + ';color:#fff;font:800 11px/1 var(--fl,sans-serif);letter-spacing:.05em;text-transform:uppercase';
+  const nb = { on: false, t: 0, next: 60, exit: null, exitT: 0, beam: null, shot: false };
+  const beamM = new T.MeshBasicMaterial({ color: 0x3fe0c5, transparent: true, opacity: .35, depthWrite: false, blending: T.AdditiveBlending });
+  function startBreak() {
+    nb.on = true; nb.t = 25; window.__policeHold = true; nb.shot = false;
+    document.getElementById('nbText').textContent = 'The police hold fire for 25 seconds. Give up, or take the way out they leave open.';
+    card.hidden = false;
+    say('Detective Hale', "Everybody hold your fire. Rook, let's talk. This is your chance.");
+    if (window.__comicPolice) window.__comicPolice.speak("Everybody hold your fire. Let's talk.");
+  }
+  function endBreak(reason) {
+    nb.on = false; window.__policeHold = false; card.hidden = true; nb.next = rand(95, 130);
+    if (reason === 'shot') { banner('Ceasefire broken', 'They come in harder now', '#ff5a5a', 2.2); setWanted(Math.min(5, wanted + 1)); }
+  }
+  function markExit() {
+    const la = LA(); let sp = null;
+    const cops = cars.filter(c => c.type === 'police' && !c.dead);
+    const cx = cops.reduce((s, c) => s + c.x, 0) / Math.max(1, cops.length), cz = cops.reduce((s, c) => s + c.z, 0) / Math.max(1, cops.length);
+    if (la && la.findCopSpawn) { for (let k = 0; k < 6 && !sp; k++) { const s = la.findCopSpawn(110, 190, []); if (s && (!cops.length || Math.hypot(s.x - cx, s.z - cz) > Math.hypot(P.x - cx, P.z - cz))) sp = s; } }
+    if (!sp) { const a = cops.length ? Math.atan2(P.x - cx, P.z - cz) : rand(6.3); sp = { x: clamp(P.x + Math.sin(a) * 140, -XW + 20, XW - 20), z: clamp(P.z + Math.cos(a) * 140, -EDGE + 20, EDGE - 20) }; }
+    nb.exit = { x: sp.x, z: sp.z }; nb.exitT = 45;
+    const beam = new T.Mesh(new T.CylinderGeometry(2.6, 2.6, 60, 16, 1, true), beamM); beam.position.set(sp.x, 30, sp.z); scene.add(beam); nb.beam = beam;
+    if (typeof waypoint !== 'undefined') Object.assign(waypoint, { on: true, x: sp.x, z: sp.z });
+    banner('Way out', 'Reach the green light in 45 seconds. Do not shoot.', '#3fe0c5', 3);
+  }
+  function clearExit() { if (nb.beam) { scene.remove(nb.beam); nb.beam = null; } nb.exit = null; if (typeof waypoint !== 'undefined') waypoint.on = false; }
+  card.addEventListener('pointerdown', e => {
+    const a = e.target && e.target.dataset && e.target.dataset.a; if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    if (a === 'give') { endBreak('give'); if (window.__arrest) window.__arrest.surrender(); }
+    else { card.hidden = true; markExit(); }
+  });
+  function stepBreak(dt) {
+    if (!wanted || state !== 'play') { if (nb.on) endBreak('end'); if (nb.exit && !wanted) clearExit(); nb.next = Math.max(nb.next, 45); return; }
+    if (nb.on) { nb.t -= dt; if (nb.shot) endBreak('shot'); else if (nb.t <= 0) endBreak('end'); }
+    else if (wanted >= 3 && !nb.exit && (nb.next -= dt) <= 0) startBreak();
+    if (nb.exit) {
+      nb.exitT -= dt; if (nb.beam) nb.beam.material.opacity = .25 + Math.sin(performance.now() / 200) * .1;
+      if (nb.shot) { clearExit(); }
+      else if (Math.hypot(P.x - nb.exit.x, P.z - nb.exit.z) < 6) { clearExit(); setWanted(0); clearCops(); banner('You got away', 'The police let you go through', '#8ff0a4', 3); }
+      else if (nb.exitT <= 0) { clearExit(); banner('', 'The way out closed', '#ffb347', 2); }
+    }
+  }
+  /* during a break police bullets do nothing; your shots end the break */
+  const _bulletSW = bullet;
+  bullet = (o, d, range, dmg, from, visual) => {
+    if (window.__policeHold && from !== 'me' && from !== 'mate') return { kind: 'none', point: o.clone().addScaledVector(d, range), t: range };
+    if (from === 'me' && (nb.on || nb.exit)) nb.shot = true;
+    return _bulletSW(o, d, range, dmg, from, visual);
+  };
+
+  /* HUD line in the police panel */
+  const line = document.createElement('b'); line.className = 'la-cmd'; line.style.cssText = 'display:none;font:800 9px/1.2 var(--fl,sans-serif);letter-spacing:.08em;color:#ffb347';
+  let lineT = 0;
+  function stepHud(dt) {
+    if ((lineT -= dt) > 0) return; lineT = .3;
+    const panel = document.getElementById('la-dispatch'); if (panel && line.parentNode !== panel) panel.appendChild(line);
+    const txt = nb.on ? `HOLD FIRE · TALKS ${Math.ceil(nb.t)}S` : nb.exit ? `WAY OUT OPEN · ${Math.ceil(nb.exitT)}S` : cmd.on ? (cmd.pushOn > 0 ? 'COMMAND PUSH IN PROGRESS' : `COMMAND POST · PUSH IN ${Math.ceil(cmd.pushT)}S`) : teams.length ? `SWAT TEAMS ON SCENE · ${teams.length}` : '';
+    line.textContent = txt; line.style.display = txt ? 'block' : 'none';
+  }
+
+  const stepAll = FXM.guard('swat command', dt => { stepSpawns(dt); stepTeams(dt); stepCommand(dt); stepBreak(dt); stepHud(dt); });
+  const _tickSW = tick;
+  tick = dt => { _tickSW(dt); if (state === 'play' || state === 'down') stepAll(Math.min(dt, .05)); };
+  const _clearCopsSW = clearCops;
+  clearCops = () => { _clearCopsSW(); teams.length = 0; if (cmd.on) teardown(false); cmd.gone = false; };
+  window.__swatCommand = { teams, cmd, nb, deploy, makeHeavy, startBreak, markExit };
+} catch (e) { console.error('swat-command: this feature failed to start and is off', e); }
 if (save.mission > 0 || save.money !== 40) $('go').textContent = 'Continue';
 for (let i = 0; i < 14; i++) spawnTraffic(true);
 for (let i = 0; i < 34; i++) spawnPed(true);

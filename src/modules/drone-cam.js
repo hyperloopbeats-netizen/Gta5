@@ -20,6 +20,41 @@
     alt: 4.1,
     fov: 70,
     carRef: null,
+    zoom: 1,
+    orbit: 0,
+  };
+
+  /* zoom the chase drone in and out while it follows: mouse wheel or + and - keys
+     while driving, a two-finger pinch on touch screens, or the small - / + buttons */
+  const setZoom = z => { dc.zoom = clamp(z, .5, 2.2); };
+  addEventListener('wheel', e => {
+    if (!dc.active) return;
+    e.stopPropagation();
+    setZoom(dc.zoom * (e.deltaY > 0 ? 1.1 : 1 / 1.1));
+  }, { capture: true, passive: true });
+  addEventListener('keydown', e => {
+    if (!dc.active) return;
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') setZoom(dc.zoom / 1.15);
+    else if (e.code === 'Minus' || e.code === 'NumpadSubtract') setZoom(dc.zoom * 1.15);
+  });
+  let pinch = 0;
+  const viewEl = document.getElementById('view') || document.body;
+  viewEl.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }, { passive: true });
+  viewEl.addEventListener('touchmove', e => {
+    if (!dc.active || e.touches.length !== 2 || !pinch) return;
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    setZoom(dc.zoom * pinch / Math.max(20, d)); pinch = d;
+  }, { passive: true });
+  viewEl.addEventListener('touchend', () => { pinch = 0; }, { passive: true });
+  const zbar = document.createElement('div'); zbar.id = 'droneZoom'; zbar.hidden = true;
+  zbar.innerHTML = '<button type="button" data-z="in" aria-label="Zoom the chase camera in">+</button><button type="button" data-z="out" aria-label="Zoom the chase camera out">&minus;</button>';
+  zbar.style.cssText = 'position:fixed;right:max(8px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:6px;pointer-events:auto';
+  document.body.appendChild(zbar);
+  for (const b of zbar.querySelectorAll('button')) b.style.cssText = 'appearance:none;width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(10,15,26,.6);color:#fff;font:800 18px/1 var(--fl,sans-serif);touch-action:manipulation';
+  zbar.addEventListener('pointerdown', e => { const z = e.target && e.target.dataset && e.target.dataset.z; if (!z) return; e.preventDefault(); e.stopPropagation(); setZoom(dc.zoom * (z === 'in' ? 1 / 1.18 : 1.18)); });
+  const clearFrom = (ox, oy, oz, tx, ty, tz) => {
+    rayOrigin.set(ox, oy, oz); rayDir.set(tx - ox, ty - oy, tz - oz); const len = rayDir.length(); if (len < .5) return true;
+    rayDir.multiplyScalar(1 / len); return rayWorld(rayOrigin, rayDir, len) >= len - .65;
   };
 
   const rayOrigin = new T.Vector3();
@@ -47,6 +82,7 @@
       && !(typeof me15 !== 'undefined' && me15)
     );
 
+    zbar.hidden = !isDrivingGround || !(typeof TOUCH !== 'undefined' && TOUCH);
     if (!isDrivingGround) {
       dc.active = false;
       dc.carRef = null;
@@ -100,19 +136,34 @@
     const altWave = Math.sin(dc.t * 0.28 + 0.6) * 1.45 + Math.cos(dc.t * 0.13) * 0.85;
     const wantAlt = clamp((isBike ? 3.1 : 3.9) + altWave + Math.max(0, breatheDist) * 0.26 + clamp(absSpd * 0.035, 0, 1.4), 2.35, 7.6);
 
-    dc.dist = lerp(dc.dist, wantDist, 1 - Math.exp(-stepDt * 1.45));
-    dc.alt = lerp(dc.alt, wantAlt, 1 - Math.exp(-stepDt * 1.35));
+    dc.dist = lerp(dc.dist, wantDist * dc.zoom, 1 - Math.exp(-stepDt * 2.2));
+    dc.alt = lerp(dc.alt, wantAlt * (.65 + dc.zoom * .35), 1 - Math.exp(-stepDt * 1.8));
 
     /* Broader lateral orbit drift + swing-wide banking on sharp corners */
     const sway = Math.sin(dc.t * 0.31) * (manualLook ? 0.3 : 1.95);
     const cornerDrift = manualLook ? 0 : clamp(-dc.yawRate * 1.85, -3.2, 3.2);
     const latOff = sway + cornerDrift;
 
-    const backX = -Math.sin(dc.yaw);
-    const backZ = -Math.cos(dc.yaw);
-    const rightX = Math.cos(dc.yaw);
-    const rightZ = -Math.sin(dc.yaw);
     const cy = c.y || 0;
+    /* fly around buildings: when the view from behind is blocked, swing the drone to
+       the nearest clear angle around the car (and higher if it must) instead of diving
+       into the car's roof; it swings back behind when the way is clear again */
+    if (typeof rayWorld === 'function' && !manualLook) {
+      const at = off => { const yy = dc.yaw + off; return [c.x - Math.sin(yy) * dc.dist + Math.cos(yy) * latOff, cy + dc.alt, c.z - Math.cos(yy) * dc.dist - Math.sin(yy) * latOff]; };
+      let want = 0;
+      if (!clearFrom(c.x, cy + 1.85, c.z, ...at(dc.orbit))) {
+        want = dc.orbit;
+        for (const off of [.45, -.45, .9, -.9, 1.35, -1.35]) { const o = dc.orbit + off; if (Math.abs(o) < 1.6 && clearFrom(c.x, cy + 1.85, c.z, ...at(o))) { want = o; break; } }
+      } else if (Math.abs(dc.orbit) > .05 && clearFrom(c.x, cy + 1.85, c.z, ...at(dc.orbit * .5))) want = dc.orbit * .5;
+      else want = dc.orbit;
+      dc.orbit = lerp(dc.orbit, want, 1 - Math.exp(-stepDt * 2.6));
+      if (Math.abs(dc.orbit) < .01) dc.orbit = 0;
+    } else dc.orbit = lerp(dc.orbit, 0, 1 - Math.exp(-stepDt * 3));
+    const oy = dc.yaw + dc.orbit;
+    const backX = -Math.sin(oy);
+    const backZ = -Math.cos(oy);
+    const rightX = Math.cos(oy);
+    const rightZ = -Math.sin(oy);
 
     targetPos.set(
       c.x + backX * dc.dist + rightX * latOff,
@@ -132,6 +183,12 @@
         targetPos.copy(rayOrigin).addScaledVector(rayDir, clampedD);
         targetPos.y = Math.max(targetPos.y, cy + Math.min(8.2, 3.2 + (fullLen - clampedD) * 0.48));
       }
+    }
+    /* and around other cars: rise over any that sit where the drone wants to be */
+    for (const o of cars) {
+      if (o === c || o.dead) continue;
+      const dx = targetPos.x - o.x, dz = targetPos.z - o.z, d = Math.hypot(dx, dz);
+      if (d < 3.6) { targetPos.y = Math.max(targetPos.y, (o.y || 0) + (o.def && o.def.h ? o.def.h : 1.4) + 2.4); if (d > .1) { targetPos.x += dx / d * (3.6 - d) * .6; targetPos.z += dz / d * (3.6 - d) * .6; } }
     }
     targetPos.y = Math.max(1.25, targetPos.y);
 

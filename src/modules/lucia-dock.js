@@ -11,7 +11,7 @@ try {
       document.body.classList.toggle('lucia-docked', !!ok);
       if (!ok) { if (key) { bar.style.left = bar.style.right = bar.style.bottom = bar.style.height = bar.style.transform = ''; key = ''; } return; }
       /* small square icon buttons, centred on the JUMP row, always inside the screen */
-      const avail = r.left - 6 - 8, s = Math.max(26, Math.min(38, Math.floor((avail - 2 * 5) / 3), Math.round(r.height * .72)));
+      const avail = r.left - 6 - 8, s = Math.max(12, Math.min(14, Math.floor((avail - 2 * 3) / 3), Math.round(r.height * .25)));
       const right = Math.round(innerWidth - r.left + 6), bottom = Math.round(innerHeight - r.bottom + (r.height - s) / 2), k = `${right},${bottom},${s}`;
       if (k === key) return;
       key = k;

@@ -641,6 +641,17 @@
         }
       }
 
+      /* finish a sign-in that went through Google's own page */
+      if (authMod.getRedirectResult) {
+        let pending = false;
+        try { pending = sessionStorage.getItem('gtaim6-mp-redirect') === '1'; sessionStorage.removeItem('gtaim6-mp-redirect'); } catch {}
+        authMod.getRedirectResult(auth).catch(err => {
+          if (!pending || !err || err.code === 'auth/no-auth-event') return;
+          bootError = err.code === 'auth/unauthorized-domain' ? 'Add this domain to Firebase Auth Authorized Domains (needed for Netlify).' : 'Sign-in failed: ' + (err.message || 'Try again.');
+          renderLoginBox();
+        });
+      }
+
       authMod.onAuthStateChanged(auth, async u => {
         authReady = true;
         if (u) {
@@ -674,11 +685,26 @@
     if (cleaned) {
       try { localStorage.setItem('gtaim6-mp-name', cleaned); } catch {}
     }
+    /* phones and home-screen apps often block the sign-in popup, so those go
+       straight to Google's own sign-in page and come back here when done */
+    const standalone = (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    const redirectFirst = standalone || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+    const viaRedirect = async () => {
+      try { sessionStorage.setItem('gtaim6-mp-redirect', '1'); } catch {}
+      await fb.authMod.signInWithRedirect(fb.auth, fb.googleProvider);
+    };
     try {
-      await fb.authMod.signInWithPopup(fb.auth, fb.googleProvider);
+      if (redirectFirst && fb.authMod.signInWithRedirect) await viaRedirect();
+      else await fb.authMod.signInWithPopup(fb.auth, fb.googleProvider);
     } catch (err) {
+      const popupTrouble = err && ['auth/popup-blocked', 'auth/cancelled-popup-request', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported', 'auth/internal-error'].includes(err.code);
+      if (popupTrouble && !redirectFirst && fb.authMod.signInWithRedirect) {
+        try { await viaRedirect(); return; } catch (e2) { err = e2; }
+      }
       if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request')) {
         bootError = 'Popup blocked — allow popups for this site and tap Sign in again.';
+      } else if (err && err.code === 'auth/operation-not-supported-in-this-environment') {
+        bootError = 'Google sign-in cannot open inside this page. Open the game in Safari or Chrome to sign in.';
       } else if (err && err.code === 'auth/unauthorized-domain') {
         bootError = 'Add this domain to Firebase Auth Authorized Domains (needed for Netlify).';
       } else if (err && err.code !== 'auth/popup-closed-by-user') {

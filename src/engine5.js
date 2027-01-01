@@ -233,7 +233,7 @@ function fireGun() {
   const tip = new T.Vector3(P.x + Math.sin(P.yaw) * len - Math.cos(P.yaw) * .36, P.y + 1.45, P.z + Math.cos(P.yaw) * len + Math.sin(P.yaw) * .36);
   eye.addScaledVector(dir, Math.max(0, start.clone().sub(eye).dot(dir)));
   assist(eye, dir);
-  const moving = Math.hypot(move.vx, move.vz), spread = w.spread * (w.scope && aimAmt < .5 ? 14 : 1 - aimAmt * .6) * (1 + bloom + (P.car ? 0 : moving * .09) + (P.y > 0 ? 1 : 0));
+  const moving = Math.hypot(move.vx, move.vz), spread = w.spread * (w.scope && aimAmt < .5 ? 14 : 1 - aimAmt * .6) * (1 + bloom + (P.car ? 0 : moving * .09) + (airH() > .04 ? 1 : 0));
   for (let n = 0; n < w.pellets; n++) {
     const d = dir.clone(); d.x += rand(-spread, spread); d.y += rand(-spread, spread); d.z += rand(-spread, spread); d.normalize();
     const h = bullet(eye, d, w.range, w.dmg, 'me', tip);

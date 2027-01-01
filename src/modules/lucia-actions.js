@@ -366,7 +366,7 @@
       }
 
       /* Track airborne state for jump takeoff & landing detection */
-      const inAir = P.y > 0.04;
+      const inAir = (typeof airH === 'function' ? airH() : P.y) > 0.04;
       if (inAir && !anim.wasAir && (P.vy || 0) > 1.8) {
         anim.airT = 0;
         anim.landT = 0;

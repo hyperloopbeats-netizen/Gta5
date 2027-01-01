@@ -230,7 +230,8 @@ try {
   /* ---------- the formant voice for screams ---------- */
   const VOWELS = { ah: [[850, 1], [1220, .55], [2810, .3]], ee: [[310, 1], [2300, .6], [3000, .32]], oh: [[500, 1], [900, .5], [2600, .2]] };
   let voices = 0;
-  function voice(vol, pan, at, female, dur, vowel = 'ah', toVowel = 'ee') {
+  const gritCurve = (() => { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 2.2) * .8; } return c; })();
+  function voice(vol, pan, at, female, dur, vowel = 'ah', toVowel = 'ee', o = {}) {
     const ac = Audio_.ctx; if (!ac || !G || voices > 6 || HD.live > MAX_LIVE) return false;
     const t = ac.currentTime + at, base = female ? rand(420, 640) : rand(230, 360);
     const src = ac.createOscillator(), vib = ac.createOscillator(), vibG = ac.createGain(), jit = ac.createOscillator(), jitG = ac.createGain(), mix = ac.createGain(), env = ac.createGain();
@@ -247,10 +248,15 @@ try {
     /* breath: noise through the top formant */
     const br = ac.createBufferSource(), bf = ac.createBiquadFilter(), bgain = ac.createGain(); br.buffer = pink; br.loop = true; bf.type = 'bandpass'; bf.frequency.value = 2600; bf.Q.value = 1.2; bgain.gain.value = .5;
     br.connect(bf).connect(bgain).connect(mix);
+    /* a voice that strains: a little grit, and for some a crack up in pitch halfway */
+    if (o.crack) { src.frequency.setValueAtTime(base * rand(1.5, 1.9), t + dur * .42); src.frequency.linearRampToValueAtTime(base * rand(1.9, 2.3), t + dur * .5); }
     env.gain.setValueAtTime(.0001, t); env.gain.linearRampToValueAtTime(vol, t + .05); env.gain.setValueAtTime(vol * .9, t + dur * .7); env.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    let out = env;
-    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan || 0, -1, 1); env.connect(p); out = p; }
-    mix.connect(env); out.connect(G.bus); const w = ac.createGain(); w.gain.value = .35; out.connect(w).connect(G.send);
+    const grit = ac.createWaveShaper(); grit.curve = gritCurve; grit.oversample = '2x';
+    /* distance: far screams lose their top end (air and walls) */
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = o.lp || 12000; lp.Q.value = .5;
+    let out = lp;
+    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan || 0, -1, 1); lp.connect(p); out = p; }
+    mix.connect(grit).connect(env).connect(lp); out.connect(G.bus); const w = ac.createGain(); w.gain.value = o.wet !== undefined ? o.wet : .35; out.connect(w).connect(G.send);
     for (const o of [src, vib, jit]) { o.start(t); o.stop(t + dur + .05); }
     br.start(t, Math.random()); br.stop(t + dur + .05);
     voices++; HD.live++; src.onended = () => { voices--; HD.live--; };
@@ -260,10 +266,20 @@ try {
   /* ---------- SFX in HD ---------- */
   const LQ = { ...SFX };
   SFX.gun = (i, vol) => { const b = HD.bufs[FXM.weaponClass(i)]; if (!b) return LQ.gun(i, vol); playBuf(b, 1.05 * vol, rand(-.06, .06), rand(.97, 1.03), .45); };
-  SFX.scream = (vol, pan, at = 0) => { if (!(vol > .01)) return; if (!voice(vol * 1.4, pan, at, Math.random() < .55, rand(.6, 1.15), pick(['ah', 'ah', 'oh']), pick(['ee', 'ah']))) LQ.scream(vol, pan, at); };
+  SFX.scream = (vol, pan, at = 0, o = {}) => { if (!(vol > .01)) return; if (!voice(vol * 1.4, pan, at, o.female !== undefined ? o.female : Math.random() < .55, rand(.6, 1.15), pick(['ah', 'ah', 'oh']), pick(['ee', 'ah']), { crack: Math.random() < .35, ...o })) LQ.scream(vol, pan, at); };
+  /* a scream from a place in the world: quieter, later (sound takes time to travel),
+     duller and more echoey the farther away it is, and panned to where it is */
+  SFX.screamAt = (x, z, k = 1, at = 0) => {
+    const d = Math.hypot(x - P.x, z - P.z); if (d > 140) return;
+    const vol = k * .42 / (1 + Math.pow(d / 11, 1.45)), lp = 11000 - 10000 * clamp(d / 90, 0, 1);
+    SFX.scream(vol, typeof panOf === 'function' ? panOf(x, z) : 0, at + d / 343, { lp, wet: .2 + clamp(d / 70, 0, 1) * .55 });
+  };
   SFX.crowd = (vol, n = 4) => {
     if (!SFX.gate('crowdHD', 1400) || !(vol > .01)) return;
-    for (let i = 0; i < n; i++) SFX.scream(vol * rand(.5, 1), rand(-.9, .9), i * rand(.08, .3));
+    /* the crowd screams from where its people really are, so near ones are loud and far ones faint */
+    const near = typeof peds !== 'undefined' ? peds.filter(p => !p.dead && !p.cop && Math.abs(p.x - P.x) < 70 && Math.abs(p.z - P.z) < 70).sort(() => Math.random() - .5).slice(0, n) : [];
+    if (near.length) near.forEach((p, i) => SFX.screamAt(p.x, p.z, rand(.7, 1.1) * clamp(vol * 3, .5, 1.3), i * rand(.08, .3)));
+    else for (let i = 0; i < n; i++) SFX.scream(vol * rand(.5, 1), rand(-.9, .9), i * rand(.08, .3));
     Audio_.noise(1.4, vol * .25, 900);
   };
   SFX.glass = vol => { if (!SFX.gate('glassHD', 90)) return; if (!HD.bufs.glass) return LQ.glass(vol); playBuf(HD.bufs.glass, vol * 1.1, rand(-.3, .3), rand(.85, 1.2), .35); };

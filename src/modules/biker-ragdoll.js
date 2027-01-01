@@ -196,7 +196,7 @@
     }, false);
     if (typeof addHeat === 'function' && fatal) addHeat(0.28);
     if (typeof SFX !== 'undefined' && SFX.scream && typeof loud === 'function') {
-      SFX.scream(0.32 * loud(x, z), typeof panOf === 'function' ? panOf(x, z) : 0);
+      if (SFX.screamAt) SFX.screamAt(x, z, 1.2); else SFX.scream(0.32 * loud(x, z), typeof panOf === 'function' ? panOf(x, z) : 0);
     }
     respawnQueue.push({ q, t: 16 });
     return true;

@@ -835,6 +835,8 @@ function attack() {
     else hitPed(hit, w.dmg * (end.y > 1.65 ? 2.2 : 1), true);
   }
 }
+/* how high the player is above the floor they stand on (house and shop floors, stairs, sand), so upstairs does not count as being in the air */
+const airH = () => P.y - (P.gy || 0);
 function updatePlayer(dt) {
   P.cool -= dt; P.aim -= dt; bustT = Math.max(0, bustT - dt * .5);
   const ix = clamp((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x, -1, 1);

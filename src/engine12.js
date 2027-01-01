@@ -229,7 +229,7 @@ hitPed = (p, dmg, by) => {
   const push = p.dead ? Math.min(1.1, dmg / 130) : .18; p.x += dx * push; p.z += dz * push; collide(p, .35); if (p.mesh) { p.mesh.position.x = p.x; p.mesh.position.z = p.z; }
   gore(p, dmg, dx, dz, !!p.dead);
   SFX.splat(.4 * loud(p.x, p.z, 45));
-  if (p.dead) { SFX.thud(.5 * loud(p.x, p.z, 45)); SFX.crowd(.25 * loud(p.x, p.z, 70), 2); } else if (Math.random() < .5) SFX.scream(.2 * loud(p.x, p.z, 45), panOf(p.x, p.z));
+  if (p.dead) { SFX.thud(.5 * loud(p.x, p.z, 45)); SFX.crowd(.25 * loud(p.x, p.z, 70), 2); } else if (Math.random() < .5) { if (SFX.screamAt) SFX.screamAt(p.x, p.z, .9); else SFX.scream(.2 * loud(p.x, p.z, 45), panOf(p.x, p.z)); }
 };
 
 /* ---------- vehicles are solid to each other ---------- */
@@ -349,7 +349,7 @@ function updateJacked(dt) {
       if (p.fall <= 0) {
         p.mesh.rotation.x = 0; p.speed = 1.6;
         if (p.fight) { p.coward = false; if (Math.random() < .3) giveGun(p, 1); provoke(p); fight.heat = 20; say('Driver', pick(['Hey! That is my car!', 'Get out of my seat!', 'You picked the wrong car.'])); }
-        else { p.coward = true; p.flee = 9; SFX.scream(.3 * loud(p.x, p.z), panOf(p.x, p.z)); say('Driver', pick(['Help! He took my car!', 'Somebody call the police!', 'Please, just take it!'])); }
+        else { p.coward = true; p.flee = 9; if (SFX.screamAt) SFX.screamAt(p.x, p.z, 1.1); else SFX.scream(.3 * loud(p.x, p.z), panOf(p.x, p.z)); say('Driver', pick(['Help! He took my car!', 'Somebody call the police!', 'Please, just take it!'])); }
       }
     }
     if ((j.t -= dt) <= 0) { setWanted(Math.max(wanted, 1)); banner('Police called', 'The driver reported you', '#6aa8ff', 2.2); SFX.alarm(); jacked.splice(i, 1); }
@@ -536,7 +536,7 @@ updatePlayer = dt => {
   if (!inner) return;
   const x = P.x - IX, z = P.z - IZ;
   if (x < STAIR.x1 && z > STAIR.z0 - .1 && z < STAIR.z1 + .1) floor12 = clamp((STAIR.z1 - z) / 8, 0, 1); else floor12 = before > .5 ? 1 : 0;
-  P.y = floor12 * 4; P.vy = 0; P.mesh.position.set(P.x, P.y, P.z);
+  P.y = floor12 * 4; P.gy = P.y; P.vy = 0; P.mesh.position.set(P.x, P.y, P.z);
 };
 const _updateCamera12 = updateCamera;
 updateCamera = dt => {
@@ -657,7 +657,7 @@ function updateSounds(dt) {
   if (P.car) { const c = P.car, v = Math.hypot(c.vx, c.vz), side = Math.abs(c.vx * Math.cos(c.yaw) - c.vz * Math.sin(c.yaw)); if (side > 5 && v > 9 && SFX.gate('skid', 260)) SFX.hiss(.14, .3, 'bandpass', 1900, 1500, 9); }
   else {
     const moving = Math.hypot(move.vx, move.vz);
-    if (moving > 1.5 && (P.y === 0 || inner) && !swim.on && !P.ride) { stepPhase += moving * dt * .42; if (stepPhase > 1) { stepPhase = 0; SFX.step(underRoof() ? .1 : .16, weather.rain > .2 && !underRoof()); } }
+    if (moving > 1.5 && (airH() < .04 || inner) && !swim.on && !P.ride) { stepPhase += moving * dt * .42; if (stepPhase > 1) { stepPhase = 0; SFX.step(underRoof() ? .1 : .16, weather.rain > .2 && !underRoof()); } }
   }
 }
 

@@ -306,7 +306,7 @@ updatePlayer = dt => {
   const ox = P.x, oz = P.z;
   if (swim.base) P.y = swim.air;
   _updatePlayer8(dt);
-  swim.air = P.y; swim.base = 0;
+  swim.air = P.y; swim.base = 0; P.gy = 0;
   if (P.car || P.z <= EDGE) { if (swim.on) { swim.on = false; P.mesh.rotation.x = 0; } return; }
   const ground = sandY(P.x, P.z), depth = WATER - ground;
   swim.on = depth > .95;
@@ -323,7 +323,7 @@ updatePlayer = dt => {
     if (moving > .5) { a[0].rotation.x = -swim.stroke % (Math.PI * 2); a[1].rotation.x = -(swim.stroke + Math.PI) % (Math.PI * 2); l[0].rotation.x = Math.sin(swim.stroke * 2) * .45; l[1].rotation.x = -l[0].rotation.x; if (Math.sin(swim.stroke) > .96) { puff('smoke', P.x + rand(-.5, .5), WATER + .1, P.z + rand(-.5, .5), 2, .5, .35, .5, .5); Audio_.noise(.18, .07, 900); } }
     else { a[0].rotation.x = -1.3 + Math.sin(swim.stroke) * .5; a[1].rotation.x = -1.3 - Math.sin(swim.stroke) * .5; l[0].rotation.x = Math.sin(swim.stroke * 1.4) * .3; l[1].rotation.x = -l[0].rotation.x; }
   } else {
-    P.mesh.rotation.x = 0; P.y += ground; swim.base = ground ? 1 : 0; P.mesh.position.y = P.y;
+    P.mesh.rotation.x = 0; P.y += ground; P.gy = ground; swim.base = ground ? 1 : 0; P.mesh.position.y = P.y;
   }
 };
 const _attack8 = attack;

@@ -12,7 +12,7 @@
    ============================================================================ */
 (() => {
   const TOW_DELAY_SEC = 30;
-  const CINE_DUR = 2.05;
+  const CINE_DUR = 2.35;
 
   /* Track the player's own vehicles so they are NEVER towed */
   let lastPlayerCar = null;
@@ -286,13 +286,24 @@
     const clearD = rayWorld(V.set(c.x, (c.y || 0) + 2.6, c.z), dirVec, rawDist);
     const safeD = Math.max(6.2, Math.min(rawDist, clearD - 1.1));
     const liftBonus = clearD < rawDist ? Math.min(4.0, (rawDist - clearD) * 0.45) : 0;
-    const camGoalX = c.x + Math.sin(arcAng) * safeD;
-    const camGoalZ = c.z + Math.cos(arcAng) * safeD;
-    const camGoalY = rawY + liftBonus;
-    camera.position.lerp(V.set(camGoalX, camGoalY, camGoalZ), Math.min(1, 0.12 + dt * 6.5));
+    /* the cinematic keeps its own smoothed camera, then blends it with the game's
+       normal camera (already placed this frame): it eases in over the first quarter
+       and hands back over the last quarter, so there is no jump at either end */
+    cine.safeD = cine.safeD === undefined ? safeD : lerp(cine.safeD, safeD, Math.min(1, dt * 4));
+    cine.lift = cine.lift === undefined ? liftBonus : lerp(cine.lift, liftBonus, Math.min(1, dt * 3));
+    const camGoal = new T.Vector3(c.x + Math.sin(arcAng) * cine.safeD, rawY + cine.lift, c.z + Math.cos(arcAng) * cine.safeD);
+    if (!cine.camPos) cine.camPos = camera.position.clone();
+    cine.camPos.lerp(camGoal, 1 - Math.exp(-dt * 7));
     const lookX = c.x + Math.sin(c.yaw) * lerp(0.6, 2.6, ease);
     const lookZ = c.z + Math.cos(c.yaw) * lerp(0.6, 2.6, ease);
+    const gamePos = camera.position.clone(), gameQuat = camera.quaternion.clone();
+    camera.position.copy(cine.camPos);
     camera.lookAt(lookX, (c.y || 0) + 1.25, lookZ);
+    const cineQuat = camera.quaternion.clone();
+    const sm = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+    const w = Math.min(sm(p / 0.25), sm((1 - p) / 0.25));
+    camera.position.lerpVectors(gamePos, cine.camPos, w);
+    camera.quaternion.copy(gameQuat).slerp(cineQuat, w);
 
     if (p >= 1) {
       if (cine.luciaActor) {

@@ -102,6 +102,12 @@ MODULES = [
     ('modules/home-damage.js', 'Home damage and repair'),
     ('modules/extras.js', ''),
     ('modules/city-fill.js', 'Parks and buildings for empty lots'),
+    ('modules/glass-blood.js', 'Glass and blood'),
+    ('modules/pro-aim.js', 'Pro aim'),
+    ('modules/comic-police.js', 'Comic police chases'),
+    ('modules/prison.js', 'Saltline State Prison'),
+    ('modules/arrest.js', 'Arrests and booking'),
+    ('modules/swat-command.js', 'SWAT and the command post'),
 ]
 CSS = ['glass.css', 'theme.css', 'ui.css', 'hud.css', 'law-arsenal.css', 'multiplayer.css']
 # The pictures (about 670 KB) are served as their own file, so the page is a third smaller and the browser keeps

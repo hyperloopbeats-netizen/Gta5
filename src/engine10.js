@@ -774,7 +774,7 @@ updatePlayer = dt => {
     const onStair = P.x > SX0 - .4 && P.x < SX1 && P.z > SZ0 && P.z < SZ1;
     if (onStair) floorNo = clamp((P.z - SZ0) / (SZ1 - SZ0), 0, 1);
     else floorNo = before > .5 ? 1 : 0;
-    P.y = floorNo * 4; P.vy = 0; P.mesh.position.y = P.y;
+    P.y = floorNo * 4; P.gy = P.y; P.vy = 0; P.mesh.position.y = P.y;
   } else floorNo = 0;
   /* at the foot of the stair opening, upstairs has a railing and downstairs does not */
   const rail = floorNo > .99; landBlock.x0 = rail ? landing.x0 : 1e6; landBlock.x1 = rail ? landing.x1 : 1e6;
