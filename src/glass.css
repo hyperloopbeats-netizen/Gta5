@@ -1,0 +1,113 @@
+
+/* ===== black glass ===== */
+#app{--glass:linear-gradient(160deg,#ffffff1f 0%,#ffffff08 28%,#00000000 55%),#07090ec2;--edge:#ffffff26;-webkit-touch-callout:none}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:14px;box-shadow:inset 0 1px 0 #ffffff24,0 6px 18px #0007;backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);box-sizing:border-box}
+button{background:var(--glass);border:1px solid var(--edge);border-radius:12px;box-shadow:inset 0 1px 0 #ffffff24,0 4px 12px #0006;transition:transform .07s,box-shadow .18s,border-color .18s;-webkit-tap-highlight-color:transparent;--neon:#3fe0c5}
+button:hover{border-color:#3fe0c588}
+button:active{transform:scale(.95);border-color:var(--neon);box-shadow:0 0 6px var(--neon),0 0 20px var(--neon),inset 0 0 14px var(--neon)}
+button.main{background:linear-gradient(160deg,#ffffff2e,#0000 50%),#1a1206e6;border-color:var(--sig);color:var(--sig);box-shadow:0 0 14px #ffb34766,inset 0 0 12px #ffb34733;--neon:#ffb347}
+
+#app.istouch button.gb{--neon:#3fe0c5;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;min-height:0;min-width:0;margin:0;padding:0;border-radius:18px;font:600 10px/1 var(--fl);letter-spacing:.08em;color:var(--bone);touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
+.gb svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.gb span{pointer-events:none;white-space:nowrap}
+#app .gb.pink{--neon:#ff3d81}#app .gb.amber{--neon:#ffb020}#app .gb.violet{--neon:#b36bff}#app .gb.cyan{--neon:#22f0ff}
+#app.istouch button.gb:hover{border-color:var(--edge)}
+#app.istouch button.gb.down,#app.istouch button.gb.on{transform:scale(.92);border-color:var(--neon);color:#fff;box-shadow:0 0 5px var(--neon),0 0 18px var(--neon),0 0 34px var(--neon),inset 0 0 16px var(--neon)}
+#app.istouch button.gb.on:not(.down){transform:none}
+.gb.down svg,.gb.on svg{filter:drop-shadow(0 0 5px var(--neon))}
+.gb.pulse::after{content:'';position:absolute;inset:-1px;border:2px solid var(--neon);border-radius:inherit;pointer-events:none;opacity:0;animation:neonring .45s ease-out}
+@keyframes neonring{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.45)}}
+.gb.ready{border-color:var(--neon)!important;animation:breathe 1.1s ease-in-out infinite alternate}
+@keyframes breathe{from{box-shadow:0 0 3px var(--neon)}to{box-shadow:0 0 16px var(--neon),inset 0 0 10px var(--neon)}}
+#app.istouch button.gb.off{opacity:.32}
+@media (prefers-reduced-motion:reduce){.gb.pulse::after,.gb.ready{animation:none}}
+
+/* ---- touch layout: portrait ---- */
+.istouch{--sl:max(10px,env(safe-area-inset-left));--sr:max(10px,env(safe-area-inset-right));--sb:max(10px,env(safe-area-inset-bottom));--st:max(8px,env(safe-area-inset-top));--k:min(62px,15.4vw,9.4vh);--r:min(50px,6.8vh)}
+#app.istouch #hudTop{position:absolute;left:var(--sl);right:var(--sr);top:var(--st);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#app.istouch #topRow{display:flex;justify-content:space-between;align-items:flex-start;width:100%}
+#app.istouch #hudTop>*,#app.istouch #hudInfo>*,#app.istouch #statRow>*,#app.istouch #gauges>*,#app.istouch #topRow>*{position:static;inset:auto;margin:0;transform:none}
+#app.istouch #map{width:min(96px,14vh);height:min(96px,14vh);box-shadow:0 0 0 1px #000,0 6px 18px #0008;border:2px solid #ffffff40}
+#app.istouch #tr{padding:6px 10px;text-align:right;min-width:104px}
+#app.istouch #money{font-size:24px}#app.istouch #stars{font-size:15px;letter-spacing:1px;min-height:0}#app.istouch #clock,#app.istouch #wpn{font-size:13px;line-height:1.25}
+#app.istouch #who{display:none}#app.istouch #gunicon{height:22px}
+#app.istouch #obj{max-width:calc(100% - var(--r) - 16px);padding:6px 10px;font-size:14px;line-height:1.2;border-left:3px solid var(--sig)}
+#app.istouch #obj:empty{display:none}#app.istouch #obj small{font-size:11px}
+#app.istouch #statRow{display:flex;gap:6px;align-items:stretch;max-width:calc(100% - var(--r) - 16px)}
+#app.istouch #bars{width:138px;padding:5px 8px}
+.stat{display:flex;align-items:center;gap:6px;height:11px}.stat span{font:600 9px var(--fl);letter-spacing:.1em;width:42px;opacity:.85}.stat .bar{flex:1;height:5px;margin:0;border-radius:3px;overflow:hidden;background:#ffffff1c}
+#app.istouch #mate{padding:5px 9px;font-size:12px;line-height:1.2;align-items:center}#app.istouch #mate img{display:none}#app.istouch #mate span{font-size:11px}
+
+#app.istouch #deck{position:absolute;left:var(--sl);right:var(--sr);bottom:var(--sb);display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#app.istouch #pad{display:grid;gap:7px;grid-template-columns:repeat(3,var(--k));grid-template-rows:repeat(3,var(--k));grid-template-areas:'reload gun aim' 'alt car fire' 'focus jump fire';pointer-events:none}
+#app.istouch button.gb.fire{border-radius:26px;font-size:13px;border-color:#ff3d8166}
+.gb.fire svg{width:58%;height:34%}
+#app.istouch #stick{position:relative;display:block;inset:auto;margin:0 0 8px;width:min(136px,33vw);height:min(136px,33vw);border-radius:50%;pointer-events:auto;touch-action:none;transition:box-shadow .18s,border-color .18s}
+#stick::before{content:'';position:absolute;inset:13%;border:1px dashed #ffffff2e;border-radius:50%}
+#app.istouch #stick i{position:absolute;left:29%;top:29%;width:42%;height:42%;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffffff47,#ffffff0a 45%,#000000 100%),#0b0e14;border:1px solid #ffffff45;box-shadow:0 5px 12px #000a;box-sizing:border-box;pointer-events:none}
+#app.istouch #stick.down{border-color:#22f0ff;box-shadow:0 0 6px #22f0ff,0 0 22px #22f0ff,inset 0 0 20px #22f0ff88}
+#app.istouch #stick.down i{border-color:#22f0ff;box-shadow:0 0 14px #22f0ff}
+#app.istouch #stick.max{border-color:#ff3d81;box-shadow:0 0 6px #ff3d81,0 0 24px #ff3d81,inset 0 0 22px #ff3d8188}
+
+#app.istouch #rail,#app.istouch #more{position:absolute;display:flex;flex-direction:column;gap:5px;padding:5px;pointer-events:auto;top:calc(var(--st) + min(96px,14vh) + 16px);right:var(--sr)}
+#app.istouch #rail .gb,#app.istouch #more .gb{width:var(--r);height:var(--r);border-radius:13px;font-size:8.5px;flex:none}
+#app.istouch #more{display:none;right:calc(var(--sr) + var(--r) + 18px)}#app.istouch #more.open{display:flex}
+
+#app.istouch #hudInfo{position:absolute;left:var(--sl);right:var(--sr);bottom:calc(var(--sb) + var(--k)*3 + 24px);display:flex;flex-direction:column;align-items:center;gap:6px}
+#app.istouch #say{width:auto;max-width:min(360px,78%);padding:5px 10px;font-size:13px;line-height:1.25;text-align:center;align-self:flex-start}
+#app.istouch #say:empty,#app.istouch #prompt:empty,#app.istouch #speed:empty{display:none}
+#app.istouch #prompt{font-size:14px;padding:5px 11px;white-space:normal;text-align:center;border-left:3px solid var(--sig);align-self:flex-start}
+#app.istouch #gauges{display:flex;gap:6px;align-items:stretch;align-self:flex-start}
+#app.istouch #speed{display:flex;align-items:baseline;gap:7px;padding:4px 12px;font-size:28px;line-height:1.1}
+#app.istouch #speed:empty{display:none}#app.istouch #speed small{font-size:11px}
+#app.istouch #dmg{width:30px;height:40px;padding:2px;border-radius:8px}
+.istouch #big{top:33%;font-size:clamp(24px,7vw,44px);padding:0 70px 0 16px}.istouch #big small{font-size:15px}
+
+/* ---- touch layout: landscape ---- */
+@media (orientation:landscape){
+.istouch{--k:min(60px,15vh);--r:min(46px,12vh)}
+#app.istouch #hudTop{right:auto;width:min(270px,30vw)}
+#app.istouch #topRow{display:block}
+#app.istouch #map{width:min(84px,22vh);height:min(84px,22vh)}
+#app.istouch #tr{position:fixed;right:var(--sr);top:var(--st)}
+#app.istouch #clock,#app.istouch #wpn{display:inline-block;margin-left:8px}#app.istouch #gunicon{display:none}
+#app.istouch #obj,#app.istouch #statRow{max-width:100%}#app.istouch #obj{font-size:12px}
+#app.istouch #bars{width:124px}
+#app.istouch #rail{flex-direction:row;top:var(--st);right:auto;left:50%;transform:translateX(-50%)}
+#app.istouch #more{flex-direction:row;top:calc(var(--st) + var(--r) + 18px);right:auto;left:50%;transform:translateX(-50%)}
+#app.istouch #stick{width:min(130px,34vh);height:min(130px,34vh)}
+#app.istouch #hudInfo{left:calc(var(--sl) + min(130px,34vh) + 12px);right:calc(var(--sr) + var(--k)*3 + 26px);bottom:var(--sb)}
+#app.istouch #say,#app.istouch #prompt,#app.istouch #gauges{align-self:center}
+#app.istouch #say{font-size:12px;max-width:100%}
+.istouch #big{top:30%;font-size:clamp(22px,4vw,40px);padding:0 16px}
+}
+/* bottom panel */
+@media (orientation:portrait){
+#app.istouch #deck{left:6px;right:6px;bottom:max(6px,env(safe-area-inset-bottom));padding:10px;align-items:center;background:var(--glass);border:1px solid var(--edge);border-radius:24px;box-shadow:inset 0 1px 0 #ffffff24,0 -6px 24px #0008;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:auto}
+#app.istouch #stick{margin:0}
+#app.istouch #hudInfo{bottom:calc(max(6px,env(safe-area-inset-bottom)) + var(--k)*3 + 44px)}
+.istouch #big{top:42%}
+}
+@media (orientation:landscape){
+#app.istouch #pad{padding:7px;margin:-7px;background:var(--glass);border:1px solid var(--edge);border-radius:24px;pointer-events:auto}
+}
+#app:not(.istouch) :is(#tr,#obj,#mate,#say,#prompt:not(:empty)){background:linear-gradient(160deg,#ffffff1f,#ffffff08 28%,#0000 55%),#07090ec2;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff24,0 6px 18px #0007;padding:8px 12px}
+#app:not(.istouch) #say:empty{display:none}
+
+/* ---- compact bottom controls: about a third of the old size ---- */
+#app.istouch{--k:min(38px,9.6vw);--stk:min(86px,22vw)}
+#app.istouch #deck{left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));padding:0;margin:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+#app.istouch #stick{width:var(--stk);height:var(--stk);margin:0}
+#app.istouch #pad{grid-template-columns:repeat(4,var(--k));grid-template-rows:repeat(2,var(--k));grid-template-areas:'reload gun aim focus' 'alt car jump fire';gap:6px;padding:7px;margin:0;background:var(--glass);border:1px solid var(--edge);border-radius:18px;pointer-events:auto}
+#app.istouch button.gb{border-radius:11px;font-size:6.5px;letter-spacing:.04em;gap:1px}
+#app.istouch button.gb.fire{border-radius:11px;font-size:7px;border-color:#ff3d81aa}
+#app.istouch .gb svg,#app.istouch .gb.fire svg{width:50%;height:46%}
+#app.istouch #pad .gb::before{content:'';position:absolute;inset:-3px}
+#app.istouch #rail .gb,#app.istouch #more .gb{font-size:8px}
+#app.istouch #hudInfo{left:var(--sl);right:var(--sr);bottom:calc(max(6px,env(safe-area-inset-bottom)) + var(--k)*2 + 30px)}
+.istouch #big{top:36%}
+@media (orientation:landscape){
+#app.istouch{--k:min(38px,11vh);--stk:min(86px,24vh)}
+#app.istouch #hudInfo{left:calc(var(--sl) + var(--stk) + 10px);right:calc(var(--sr) + var(--k)*4 + 44px);bottom:var(--sb)}
+}
+#hitdir{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px;border-radius:50%;opacity:0;pointer-events:none;border:8px solid transparent;border-top-color:#ff3d5c;filter:drop-shadow(0 0 8px #ff3d5c);box-sizing:border-box}

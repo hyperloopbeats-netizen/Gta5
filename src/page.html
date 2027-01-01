@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0f16">
+<title>GTAIM6: Saltline Open City</title>
+<meta name="description" content="An open-city 3D action game in the browser, in the style of GTA. You walk, drive, ride and fly around a coastal city, take on jobs, eat, watch matches, visit shops, a casino and your own house, and play your own music on the radio. It has blocky characters, a day and night cycle and a touch-screen HUD.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+/* the two fonts ship with the game (assets/fonts, SIL Open Font License), so it looks the same offline */
+@font-face{font-family:'Barlow Condensed';font-weight:500;font-display:swap;src:url(assets/fonts/barlow-condensed-500.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(assets/fonts/barlow-condensed-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(assets/fonts/barlow-condensed-700.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:swap;src:url(assets/fonts/barlow-condensed-800.woff2) format('woff2')}
+@font-face{font-family:'Pixelify Sans';font-weight:700;font-display:swap;src:url(assets/fonts/pixelify-sans-700.woff2) format('woff2')}
+:root{color-scheme:dark;--ink:#0d0f16;--bone:#f1ece2;--sig:#ffb347;--pink:#ff5d8f;--teal:#3fe0c5;--fd:'Barlow Condensed','Arial Narrow',sans-serif;--fl:'Barlow Condensed','Arial Narrow',system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--bone);font-family:var(--fl)}
+#app{position:fixed;inset:0;user-select:none;-webkit-user-select:none;touch-action:none}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;inset:0;pointer-events:none;text-shadow:0 1px 3px #000,0 0 2px #000;display:none}
+.play .hud{display:block}
+#map{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));width:170px;height:170px;border:2px solid #f1ece2aa;border-radius:50%;background:#1b2433}
+#bars{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 182px);width:174px}
+.bar{height:7px;background:#0008;margin-top:4px}.bar i{display:block;height:100%}
+#tr{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));text-align:right}
+#money{font:900 34px/1 var(--fd);color:#8ff0a4}
+#stars{font-size:24px;letter-spacing:3px;color:#fff4;min-height:28px}#stars b{color:var(--sig)}
+#clock,#wpn{font-size:19px;letter-spacing:.08em;text-transform:uppercase}
+#obj{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));max-width:min(340px,55vw);border-left:3px solid var(--sig);padding-left:10px;font-size:20px;line-height:1.2}
+#obj:empty{display:none}#obj small{display:block;color:var(--sig);letter-spacing:.2em;text-transform:uppercase;font-size:13px}
+#say{position:absolute;left:50%;transform:translateX(-50%);bottom:16%;width:min(600px,60vw);text-align:center;font-size:21px}
+#say b{color:var(--teal);letter-spacing:.12em;text-transform:uppercase;margin-right:8px}
+#prompt{position:absolute;left:50%;transform:translateX(-50%);top:64%;font-size:19px;background:#000a;padding:5px 12px;border-left:3px solid var(--sig);white-space:nowrap}
+#prompt:empty{display:none}
+#big{position:absolute;left:0;right:0;top:26%;text-align:center;font:900 clamp(34px,8vw,76px)/1 var(--fd);letter-spacing:.08em;text-transform:uppercase;transition:opacity .4s;opacity:0}
+#big small{display:block;font:600 20px var(--fl);color:var(--bone);letter-spacing:.14em;margin-top:8px}
+#speed{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));text-align:right;font:900 54px/.9 var(--fd)}
+#speed small{display:block;font:600 16px var(--fl);letter-spacing:.1em;color:var(--teal)}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border:1px solid #fff;border-radius:50%}
+#hurt{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 160px 50px #d0112b;opacity:0}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;padding:24px max(6vw,env(safe-area-inset-left));overflow:auto;background:linear-gradient(90deg,#0d0f16ee,#0d0f1699 55%,#0d0f1622)}
+.screen.on{display:flex}
+h1{font:900 clamp(56px,13vw,150px)/.85 var(--fd);margin:0;letter-spacing:.06em;margin-block:auto 0}
+h1 span{display:block;font-size:.36em;color:var(--pink);letter-spacing:.34em}
+h2{font:900 48px/1 var(--fd);margin:auto 0 10px;text-transform:uppercase}
+.screen p{max-width:34em;font-size:20px;line-height:1.35}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:auto}
+button{font:600 18px var(--fl);letter-spacing:.18em;text-transform:uppercase;color:var(--bone);background:#0009;border:1px solid #f1ece266;min-height:46px;padding:0 22px;cursor:pointer}
+button.main{background:var(--sig);border-color:var(--sig);color:var(--ink)}
+.keys{font-size:16px!important;color:#c9d0da}
+#shop .row{flex-direction:column;align-items:flex-start}#shop button{min-width:280px;text-align:left}
+#bigmap{position:absolute;inset:0;margin:auto;width:min(92vw,92vh);height:min(92vw,92vh);display:none;border:2px solid var(--bone);background:#1b2433}
+#touch{display:none}.istouch.play #touch{display:block}
+#touch button{position:absolute;border-radius:50%;width:64px;height:64px;padding:0;font-size:13px;letter-spacing:.05em;touch-action:none}
+#stick{position:absolute;width:110px;height:110px;margin:-55px;border:2px solid #fff6;border-radius:50%;display:none;pointer-events:none}
+#stick i{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:#fff5}
+.istouch #map{width:100px;height:100px;left:50%;margin-left:-50px;bottom:auto;top:max(8px,env(safe-area-inset-top))}
+.istouch #bars{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 106px);left:50%;margin-left:-50px;width:104px}
+.istouch #obj{max-width:30vw;font-size:16px}.istouch #money{font-size:24px}.istouch #stars{font-size:18px;min-height:20px}.istouch #clock,.istouch #wpn{font-size:14px}
+.istouch #tr{right:max(172px,env(safe-area-inset-right))}.istouch #big{top:44%}
+.istouch #speed{right:50%;transform:translateX(50%);font-size:36px}
+.istouch #say{bottom:8px;top:auto;width:36vw;font-size:14px}
+@media (orientation:portrait){.istouch #map{left:12px;margin:0;top:96px}.istouch #bars{left:12px;margin:0;top:202px}.istouch #obj{max-width:55vw}}
+#dmg{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 86px);width:60px;height:88px;filter:drop-shadow(0 1px 2px #000)}
+.istouch #dmg{right:auto;left:max(12px,env(safe-area-inset-left));bottom:45%;width:44px;height:65px}
+#face{width:56px;height:56px;border:2px solid #f1ece2aa;border-radius:8px}
+#who{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin-bottom:4px}
+#whoname{font-size:15px;letter-spacing:.14em;text-transform:uppercase}
+#gunicon{height:36px;filter:drop-shadow(0 1px 2px #000)}
+#hit{position:absolute;left:50%;top:50%;margin:-14px 0 0 -14px;width:28px;height:28px;font:700 28px/28px sans-serif;text-align:center;opacity:0}
+.focus #view{filter:saturate(.45) contrast(1.2) hue-rotate(-12deg)}
+#shop{right:auto;width:min(400px,100%);background:#0d0f16e6;justify-content:flex-start;padding-inline:18px}#shop h2{margin-top:8px;font-size:38px}#shop .row{flex:none;gap:6px}#shop .row button{display:flex;align-items:center;gap:10px;width:100%;min-width:0;letter-spacing:.06em;font-size:16px}#shop button img{width:64px;height:28px}#shop button.poor{opacity:.5}
+#crew{background:#0d0f16f2}#crew h2{margin-top:auto}#crewlist{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}#crewlist button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:220px;padding:14px;text-align:left;letter-spacing:.04em;text-transform:none}#crewlist button.on{border-color:var(--teal)}#crewlist img{width:72px;height:72px}#crewlist b{font:900 28px var(--fd)}#crewlist i{font-style:normal;color:var(--teal);text-transform:uppercase;letter-spacing:.14em;font-size:14px}#crewlist em{font-style:normal;color:var(--sig)}
+#mate{position:absolute;left:max(14px,env(safe-area-inset-left));top:96px;display:none;gap:8px;align-items:center;background:#0009;padding:6px 10px 6px 6px;font-size:15px}#mate img{width:40px;height:40px}#mate b,#mate span{display:block}#mate span{color:var(--teal)}#mate u{display:block;height:5px;background:#0008;margin-top:3px}#mate u i{display:block;height:100%;background:#3fe0c5}.istouch #mate{top:46%;font-size:12px}.istouch #mate img{display:none}
+#scope{position:absolute;inset:0;display:none;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(6,24,20,.08) 0 31vmin,rgba(0,0,0,.62) 34.5vmin,#000 37vmin)}#scope .sc-ring{position:absolute;left:50%;top:50%;width:68vmin;height:68vmin;margin:-34vmin 0 0 -34vmin;border-radius:50%;border:2px solid rgba(255,255,255,.16);box-shadow:inset 0 0 28px #000}#scope .sc-h,#scope .sc-v{position:absolute;background:rgba(0,0,0,.9)}#scope .sc-h{left:0;right:0;top:50%;height:1px}#scope .sc-v{top:0;bottom:0;left:50%;width:1px}#scope .sc-dot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#ff3b30;box-shadow:0 0 6px #ff3b30}#scope .sc-ticks-x,#scope .sc-ticks-y{position:absolute;display:flex;justify-content:space-between;align-items:center}#scope .sc-ticks-x{left:18%;right:18%;top:50%;margin-top:-4px;height:8px}#scope .sc-ticks-x i{width:1px;height:8px;background:#000}#scope .sc-ticks-y{top:18%;bottom:18%;left:50%;margin-left:-4px;width:8px;flex-direction:column}#scope .sc-ticks-y i{height:1px;width:8px;background:#000}#scope .sc-meta{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);display:flex;gap:12px;font:700 12px/1 var(--fl);letter-spacing:.12em;color:#8ff0a4;background:#000a;padding:4px 8px;border-radius:4px}#scope .sc-meta span{color:#ffb347}
+.post{display:flex;gap:10px;background:#000a;padding:8px;margin-bottom:6px;max-width:460px;font-size:17px}.post img{width:44px;height:44px}.post small{color:#9aa}
+#feed{max-height:45vh;overflow:auto;flex:none;margin-bottom:10px}
+#lab{background:#0d0f16f7;justify-content:flex-start}
+#lab h2{margin-top:0}#lab h3{margin:14px 0 6px;text-transform:uppercase;letter-spacing:.2em;color:var(--sig)}
+#lab .row{margin:0;flex:none}.sprites{display:flex;flex-wrap:wrap;gap:8px}.sprites canvas{max-width:40vw;background:#ffffff14;border-radius:4px}
+.istouch #face,.istouch #gunicon,.istouch #whoname{display:none}
+/*@CSS@*/</style>
+</head>
+<body>
+<div id="app">
+<canvas id="view"></canvas>
+<div id="hurt"></div>
+<div class="hud">
+ <div id="obj"></div>
+ <div id="tr"><div id="who"><img id="face" alt=""><span id="whoname"></span></div><div id="money"></div><div id="stars"></div><div id="clock"></div><div id="wpn"></div><img id="gunicon" alt=""></div>
+ <div id="bars"><div class="bar"><i id="hp" style="background:#ff5a5a"></i></div><div class="bar"><i id="arm" style="background:#7fb8ff"></i></div><div class="bar"><i id="focus" style="background:#c99bff"></i></div><div class="bar"><i id="food" style="background:#8ff0a4"></i></div></div>
+ <canvas id="map" width="340" height="340"></canvas>
+ <div id="speed"></div><div id="say"></div><div id="prompt"></div><div id="big"></div><div id="cross"></div><div id="hit">✕</div>
+</div>
+<canvas id="bigmap" width="900" height="900"></canvas>
+<div id="touch"><div id="stick"><i></i></div></div>
+<div id="loading"><b>Saltline Open City</b><div class="track"><i></i></div><span>Loading</span></div>
+<div class="screen on" id="title">
+ <h1><span>SALTLINE</span>OPEN CITY</h1>
+ <p>Port Calder. You are Rook Vance, a driver just off the night ferry with forty dollars. Your brother's debt is now yours, and it belongs to a man called Salazar Crane.</p>
+ <div class="row"><button class="main" id="go">Start</button><button id="new">New game</button><button id="lab1">Sprite Lab</button></div>
+ <p class="keys">WASD move / drive · Mouse look · Click shoot · E enter or leave car · Space jump / handbrake / climb · C descend (helicopter) · Shift sprint · 1-9, 0 weapons · N fire mode · Q next weapon · Right mouse aim · C roll · B partners · V partner orders · R reload (radio in car) · Tab switch character · X special · T phone · G cab fares · R radio · H horn · M map · P pause</p>
+</div>
+<div class="screen" id="pause"><h2>Paused</h2><div class="row"><button class="main" id="resume">Resume</button><button id="sound">Sound: on</button><button id="abort">Quit job</button><button id="lab2">Sprite Lab</button></div></div>
+<div class="screen" id="phone"><h2>Phone</h2><p id="bank"></p><div id="feed"></div><div class="row" id="phonelist"></div></div>
+<div class="screen" id="lab"><h2>Sprite Lab</h2><p>18 kinds of picture, drawn at double resolution. Every one is generated from a kind and a seed. <span id="labseed"></span></p><div class="row"><button class="main" id="labroll">Reroll</button><button id="labback">Back</button></div><div id="labgrid"></div></div>
+<div class="screen" id="shop"><h2 id="shopname"></h2><p id="shopmsg"></p><div class="row" id="shoplist"></div></div>
+</div>
+<script>
+/*@THREE@*/</script>
+<!--@ART@-->
+<script>
+/*@GAME@*/</script>
+</body>
+</html>

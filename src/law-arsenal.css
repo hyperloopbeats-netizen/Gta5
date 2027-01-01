@@ -1,0 +1,217 @@
+/* =================================================================
+   POLICE TRACK & FIND RADAR, ANIME-COMIC BLAST FX & 400 HP READOUT
+   ================================================================= */
+
+/* Dispatch Pursuit Tracker HUD (only shown while wanted > 0) */
+#la-dispatch {
+  position: fixed;
+  left: 50%;
+  top: max(12px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 36;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 210px;
+  max-width: min(320px, 74vw);
+  padding: 7px 12px 8px;
+  border-radius: 12px;
+  background: rgba(10, 14, 24, 0.92);
+  border: 2px solid #4c86ff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), 3px 3px 0 #05070c;
+  color: #f8f5ee;
+  font-family: var(--fl);
+  pointer-events: none;
+}
+.play #la-dispatch.on {
+  display: flex;
+}
+#la-dispatch.spotted {
+  border-color: #ff4b5c;
+  box-shadow: 0 6px 20px rgba(255, 50, 70, 0.35), 3px 3px 0 #05070c;
+}
+#la-dispatch.searching {
+  border-color: #ffb347;
+  box-shadow: 0 6px 20px rgba(255, 179, 71, 0.3), 3px 3px 0 #05070c;
+}
+#la-dispatch.evading {
+  border-color: #3fe0c5;
+}
+#la-dispatch .la-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: 800 13px/1 var(--fd);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+#la-dispatch .la-state {
+  color: #ff6b7a;
+}
+#la-dispatch.searching .la-state {
+  color: #ffd24d;
+}
+#la-dispatch.evading .la-state {
+  color: #3fe0c5;
+}
+#la-dispatch.tracking .la-state {
+  color: #6ea8ff;
+}
+#la-dispatch .la-meta {
+  color: #d6deeb;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#la-dispatch .la-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+#la-dispatch .la-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #ffb347 0%, #ff4b5c 100%);
+  transition: width .12s linear;
+}
+#la-dispatch .la-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 700 10px/1 var(--fl);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: #b7c4d9;
+  white-space: nowrap;
+}
+#la-dispatch .la-sub b {
+  color: #ffd86b;
+  font-weight: 800;
+}
+#la-dispatch.evading .la-fill {
+  background: linear-gradient(90deg, #3fe0c5 0%, #4c86ff 100%);
+}
+#app.istouch #la-dispatch,
+.istouch #la-dispatch {
+  left: auto;
+  right: max(8px, env(safe-area-inset-right));
+  top: calc(max(8px, env(safe-area-inset-top)) + 68px);
+  transform: none;
+  min-width: 172px;
+  max-width: calc(100vw - 118px);
+  padding: 5px 9px 6px;
+}
+#app.istouch #la-dispatch .la-top,
+.istouch #la-dispatch .la-top {
+  font-size: 11px;
+  gap: 6px;
+}
+#app.istouch #la-dispatch .la-meta,
+.istouch #la-dispatch .la-meta {
+  font-size: 10px;
+}
+#app.istouch #la-dispatch .la-sub,
+.istouch #la-dispatch .la-sub {
+  font-size: 8.5px;
+}
+
+/* Numeric HP badge inside the HUD stat row */
+#la-hp-num {
+  margin-left: 4px;
+  font: 800 10px/1 var(--fl);
+  letter-spacing: .04em;
+  color: #ffd0d5;
+  opacity: 0.92;
+  white-space: nowrap;
+}
+
+/* Anime-Comic Impact Flash & Manga Radial Speed Lines */
+#la-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, #fffdf0 0%, #ffd84a 42%, #ff4d2e 100%);
+  transition: opacity .18s ease-out;
+}
+#la-flash.hit {
+  opacity: .52;
+  transition: opacity .02s linear;
+}
+
+#la-speedlines {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .22s ease-out;
+  background:
+    repeating-conic-gradient(
+      from 0deg at 50% 50%,
+      rgba(255, 255, 255, 0.28) 0deg 1.1deg,
+      rgba(0, 0, 0, 0) 1.1deg 7.5deg,
+      rgba(10, 10, 15, 0.22) 7.5deg 8.4deg,
+      rgba(0, 0, 0, 0) 8.4deg 14deg
+    );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0%, transparent 46%, #000 76%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0%, transparent 46%, #000 76%);
+}
+#la-speedlines.hit {
+  opacity: 1;
+  transition: opacity .03s linear;
+}
+
+/* Quick Heavy Weapons Strip (shows on touch/desktop when playing) */
+#la-quick {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 33;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+.play #la-quick {
+  display: flex;
+}
+#app.istouch #la-quick,
+.istouch #la-quick {
+  right: max(8px, env(safe-area-inset-right));
+  top: calc(max(8px, env(safe-area-inset-top)) + 124px);
+  bottom: auto;
+  gap: 4px;
+}
+#app.istouch #la-quick button,
+.istouch #la-quick button {
+  min-height: 28px;
+  padding: 0 7px;
+  font-size: 10px;
+}
+#la-quick button {
+  min-height: 32px;
+  padding: 0 9px;
+  border-radius: 9px;
+  font: 800 11px/1 var(--fd);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #f8f5ee;
+  background: rgba(12, 16, 26, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+}
+#la-quick button.on {
+  border-color: #ffd83a;
+  color: #ffd83a;
+  background: rgba(44, 34, 8, 0.92);
+}
+#la-quick button.nade {
+  border-color: #ff6b4a;
+  color: #ff9c82;
+}

@@ -1,0 +1,216 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function isValidName(n) {
+      return n is string && n.size() >= 2 && n.size() <= 24 && n.matches('^[a-zA-Z0-9 _\\-\\.]+$');
+    }
+    function isValidHex(c) {
+      return c is string && c.size() == 7 && c.matches('^#[0-9a-fA-F]{6}$');
+    }
+    function isNumRange(v, lo, hi) {
+      return (v is int || v is float) && v >= lo && v <= hi;
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidSaveData(sd) {
+      return sd is map
+        && sd.keys().size() <= 24
+        && sd.keys().hasOnly([
+          'money', 'mission', 'fares', 'who', 'owned', 'ammo', 'biz', 'jumps',
+          'partner', 'home', 'weapon', 'postsCount', 'v'
+        ]);
+    }
+
+    function isValidPlayer(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'avatarColor', 'money', 'mission', 'fares', 'who', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'avatarColor', 'money', 'mission', 'fares', 'who', 'partner', 'saveData', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && isValidName(data.displayName)
+        && (!('email' in data) || (data.email is string && data.email.size() <= 120))
+        && isValidHex(data.avatarColor)
+        && isNumRange(data.money, 0, 999999999)
+        && isNumRange(data.mission, 0, 50)
+        && isNumRange(data.fares, 0, 100000)
+        && isNumRange(data.who, 0, 10)
+        && (!('partner' in data) || data.partner == null || (data.partner is string && data.partner.size() <= 24))
+        && (!('saveData' in data) || isValidSaveData(data.saveData))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'avatarColor', 'money', 'mission', 'fares', 'joinedAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'avatarColor', 'money', 'mission', 'fares', 'joinedAt', 'updatedAt'])
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && isValidName(data.displayName)
+        && isValidHex(data.avatarColor)
+        && isNumRange(data.money, 0, 999999999)
+        && isNumRange(data.mission, 0, 50)
+        && isNumRange(data.fares, 0, 100000)
+        && data.joinedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPresence(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'avatarColor', 'x', 'y', 'z', 'yaw', 'speed', 'hp',
+          'inCar', 'inBed', 'inHouse', 'carType', 'online', 'activeBubble', 'bubbleNonce', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'avatarColor', 'x', 'y', 'z', 'yaw', 'speed', 'hp',
+          'inCar', 'inBed', 'inHouse', 'carType', 'online', 'activeBubble', 'bubbleNonce', 'updatedAt'
+        ])
+        && data.uid == uid
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && isValidName(data.displayName)
+        && isValidHex(data.avatarColor)
+        && isNumRange(data.x, -1200, 1200)
+        && isNumRange(data.y, -20, 350)
+        && isNumRange(data.z, -1200, 1200)
+        && isNumRange(data.yaw, -20, 20)
+        && isNumRange(data.speed, 0, 150)
+        && isNumRange(data.hp, 0, 200)
+        && data.inCar is bool
+        && data.inBed is bool
+        && data.inHouse is bool
+        && data.carType is string && data.carType.size() <= 24
+        && data.online is bool
+        && data.activeBubble is string && data.activeBubble.size() <= 160
+        && isNumRange(data.bubbleNonce, 0, 999999999)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll([
+          'senderUid', 'senderName', 'senderColor', 'recipientUid', 'recipientName',
+          'kind', 'text', 'x', 'z', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'senderUid', 'senderName', 'senderColor', 'recipientUid', 'recipientName',
+          'kind', 'text', 'x', 'z', 'createdAt'
+        ])
+        && data.senderUid == request.auth.uid
+        && isValidId(data.senderUid)
+        && isValidName(data.senderName)
+        && isValidHex(data.senderColor)
+        && isValidId(data.recipientUid)
+        && data.recipientName is string && data.recipientName.size() <= 24
+        && data.kind in ['chat', 'dm', 'call', 'join']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 160
+        && isNumRange(data.x, -1200, 1200)
+        && isNumRange(data.z, -1200, 1200)
+        && data.createdAt is timestamp;
+    }
+
+    // ---------- Connectivity Check ----------
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // ---------- Private Player Accounts (Owner Only) ----------
+    match /players/{uid} {
+      allow get: if isOwner(uid) && isValidId(uid);
+      allow list: if false;
+      allow create: if isVerified() && isOwner(uid) && isValidId(uid)
+        && isValidPlayer(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isOwner(uid) && isValidId(uid)
+        && isValidPlayer(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'avatarColor', 'money', 'mission', 'fares',
+          'who', 'partner', 'saveData', 'updatedAt'
+        ]);
+      allow delete: if isOwner(uid) && isValidId(uid);
+    }
+
+    // ---------- Public Player Profiles (No PII) ----------
+    match /publicProfiles/{uid} {
+      allow get: if isSignedIn() && isValidId(uid);
+      allow list: if isSignedIn() && resource.data.money >= 0;
+      allow create: if isVerified() && isOwner(uid) && isValidId(uid)
+        && isValidPublicProfile(incoming(), uid)
+        && incoming().joinedAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isOwner(uid) && isValidId(uid)
+        && isValidPublicProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().joinedAt == existing().joinedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarColor', 'money', 'mission', 'fares', 'updatedAt'
+        ]);
+      allow delete: if isOwner(uid) && isValidId(uid);
+    }
+
+    // ---------- Live Multiplayer Presence ----------
+    match /presence/{uid} {
+      allow get: if isSignedIn() && isValidId(uid);
+      allow list: if isSignedIn() && resource.data.online == true;
+      allow create: if isVerified() && isOwner(uid) && isValidId(uid)
+        && isValidPresence(incoming(), uid)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isOwner(uid) && isValidId(uid)
+        && isValidPresence(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarColor', 'x', 'y', 'z', 'yaw', 'speed', 'hp',
+          'inCar', 'inBed', 'inHouse', 'carType', 'online', 'activeBubble', 'bubbleNonce', 'updatedAt'
+        ]);
+      allow delete: if isOwner(uid) && isValidId(uid);
+    }
+
+    // ---------- Live Phone Messages & Calls (Immutable) ----------
+    match /messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId)
+        && (existing().recipientUid == 'all'
+          || existing().recipientUid == request.auth.uid
+          || existing().senderUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.recipientUid == 'all'
+          || resource.data.recipientUid == request.auth.uid
+          || resource.data.senderUid == request.auth.uid);
+      allow create: if isVerified() && isValidId(messageId)
+        && isValidMessage(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(messageId)
+        && existing().senderUid == request.auth.uid;
+    }
+  }
+}

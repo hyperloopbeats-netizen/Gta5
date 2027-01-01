@@ -1,0 +1,846 @@
+/* ============================================================================
+   ENTRY CINEMATICS, COLLISION-AVOIDANCE TRAFFIC, 30s TOWING & PED REACTIONS
+   1. Lucia always sits inside the cabin passenger seat next to the driver,
+      with a smooth dual-door entry cinematic showing both doors opening,
+      both climbing in on either side, and doors closing shut.
+   2. AI traffic actively steers & brakes to avoid collisions, and drivers
+      whose cars are smashed panic and speed away from the player.
+   3. Smoother intersection flow + automatic 30-second tow-truck dispatch for
+      driverless abandoned cars blocking streets (never towing player cars).
+   4. Lively pedestrian flow & reactions (dodging, hurrying across streets,
+      looking/startling/waving on nearby honks, near-misses, and crashes).
+   ============================================================================ */
+(() => {
+  const TOW_DELAY_SEC = 30;
+  const CINE_DUR = 2.05;
+
+  /* Track the player's own vehicles so they are NEVER towed */
+  let lastPlayerCar = null;
+
+  function isUserCar(c) {
+    if (!c) return true;
+    if (c === P.car || c === lastPlayerCar) return true;
+    if (c.keep || c.owned || c.mission || c.home || c.playerCar || c.parkedOwned) return true;
+    if (c.driver === 'player' || c.driver === 'gas') return true;
+    if (c.def && (c.def.boat || c.def.heli || c.def.bike)) return true;
+    if (c.type === 'bicycle') return true;
+    if (typeof HM !== 'undefined' && HM && c.x > HM.x0 - 8 && c.x < HM.g1 + 8 && c.z > HM.z0 - 12 && c.z < HM.z1 + 12) return true;
+    if (typeof L14 !== 'undefined' && L14 && c.x > L14.x0 - 6 && c.x < L14.x1 + 6 && c.z > L14.z0 - 6 && c.z < L14.z1 + 6) return true;
+    if (typeof bays !== 'undefined' && Array.isArray(bays)) {
+      for (const b of bays) {
+        if (b && Math.hypot(c.x - (b.x || 0), c.z - (b.z || 0)) < 10) return true;
+      }
+    }
+    return false;
+  }
+
+  function isBlockingRoad(c) {
+    if (!c || c.dead) return false;
+    if (typeof onRoad === 'function') return !!onRoad(c.x, c.z);
+    if (typeof HALF !== 'undefined' && typeof CELL !== 'undefined') {
+      return Math.abs(c.x) < EDGE && Math.abs(c.z) < EDGE &&
+        (Math.abs((((c.x + HALF) % CELL) + CELL * 1.5) % CELL - CELL / 2) < 8 ||
+         Math.abs((((c.z + HALF) % CELL) + CELL * 1.5) % CELL - CELL / 2) < 8);
+    }
+    return false;
+  }
+
+  function safeHorn(vol = 0.25) {
+    if (typeof Audio_ !== 'undefined' && Audio_.tone) {
+      Audio_.tone(340, 0.14, vol, 'sawtooth');
+      Audio_.tone(430, 0.12, vol * 0.7, 'triangle');
+    }
+  }
+
+  function safeDoorSfx(closing = false) {
+    if (typeof SFX !== 'undefined' && SFX.door) SFX.door();
+    else if (typeof Audio_ !== 'undefined' && Audio_.noise) Audio_.noise(closing ? 0.08 : 0.06, closing ? 0.3 : 0.18, closing ? 420 : 900);
+  }
+
+  /* ---------- 1. DUAL-DOOR ENTRY TRANSITION CINEMATIC ---------- */
+  let entryCine = null;
+  let lastCineCount = 0;
+
+  function makeDoorPivot(car, side) {
+    /* side: +1 = left/driver side (+x), -1 = right/passenger side (-x) */
+    const d = car.def;
+    const [, ch, cl, cz] = d.cab || [1.6, 0.8, 1.8, 0];
+    const deckY = 0.42 + d.h;
+    const doorLen = Math.max(0.85, cl * 0.56);
+    const doorH = Math.max(0.55, d.h * 0.65);
+    const winH = Math.max(0.28, ch * 0.58);
+    const hingeX = side * (d.w * 0.5 + 0.02);
+    const hingeZ = cz + cl * 0.34;
+    const pivot = new T.Group();
+    pivot.position.set(hingeX, deckY * 0.68, hingeZ);
+
+    const bodyHex = (car.paint !== undefined ? car.paint : null) ??
+      (car.bodyMesh && car.bodyMesh.material && car.bodyMesh.material.color ? car.bodyMesh.material.color.getHex() : null) ??
+      (d.color || 0xb91c1c);
+    const panelM = mat(bodyHex, { roughness: 0.38, metalness: 0.32 });
+    const frameM = cm(0x1f2937);
+    const glassDoorM = mat(0x93c5fd, { roughness: 0.08, metalness: 0.45, transparent: true, opacity: 0.52 });
+
+    const panel = new T.Mesh(new T.BoxGeometry(0.08, doorH, doorLen), panelM);
+    panel.position.set(0, 0, -doorLen * 0.5);
+    panel.castShadow = true;
+    pivot.add(panel);
+
+    const frameTop = new T.Mesh(new T.BoxGeometry(0.06, 0.06, doorLen * 0.88), frameM);
+    frameTop.position.set(-side * 0.03, doorH * 0.5 + winH - 0.03, -doorLen * 0.5);
+    pivot.add(frameTop);
+
+    const frameBack = new T.Mesh(new T.BoxGeometry(0.06, winH, 0.06), frameM);
+    frameBack.position.set(-side * 0.03, doorH * 0.5 + winH * 0.5, -doorLen * 0.92);
+    pivot.add(frameBack);
+
+    const pane = new T.Mesh(new T.BoxGeometry(0.03, winH - 0.05, doorLen * 0.82), glassDoorM);
+    pane.position.set(-side * 0.02, doorH * 0.5 + winH * 0.5, -doorLen * 0.48);
+    pivot.add(pane);
+
+    const handle = new T.Mesh(new T.BoxGeometry(0.05, 0.05, 0.16), cm(0xd1d5db));
+    handle.position.set(side * 0.05, doorH * 0.22, -doorLen * 0.78);
+    pivot.add(handle);
+
+    car.mesh.add(pivot);
+    return pivot;
+  }
+
+  function makeActorCloneForPlayer() {
+    const shirtHex = (typeof CREW !== 'undefined' && typeof save !== 'undefined' && CREW[save.who]) ? CREW[save.who].shirt : 0xff5d8f;
+    const g = person(shirtHex, 0x222a3a, 0x14151a);
+    g.castShadow = true;
+    return g;
+  }
+
+  function poseActorEntering(mesh, side, climbT, sitY, seatX, seatZ, deckY, d) {
+    /* climbT: 0 (standing beside open door) -> 1 (seated inside cabin) */
+    const outX = side * (d.w * 0.5 + 0.95);
+    const k = climbT * climbT * (3 - 2 * climbT);
+    const standY = 0;
+    const curX = lerp(outX, seatX, k);
+    const curZ = lerp(seatZ + 0.12, seatZ, k);
+    const curY = lerp(standY, sitY, k);
+    const curSc = lerp(1.0, Math.min(0.62, Math.max(0.42, (d.cab ? d.cab[1] : 0.8) * 0.56)), k);
+    mesh.scale.set(curSc, curSc, curSc);
+    mesh.position.set(curX, curY, curZ);
+    /* Turn inward toward cabin while stepping in, then rotate forward to face the windshield */
+    const inwardYaw = side > 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+    mesh.rotation.set(0, lerp(inwardYaw, 0, Math.min(1, k * 1.15)), 0);
+    if (mesh.legs && mesh.legs.length >= 2) {
+      const legBend = k < 0.35 ? Math.sin(k * Math.PI * 2.5) * 0.35 : lerp(0, -1.42, (k - 0.35) / 0.65);
+      mesh.legs[0].rotation.set(legBend, 0, 0);
+      mesh.legs[1].rotation.set(k < 0.35 ? -legBend : lerp(0, -1.42, (k - 0.35) / 0.65), 0, 0);
+    }
+    if (mesh.arms && mesh.arms.length >= 2) {
+      const reach = k < 0.3 ? lerp(0, -1.05, k / 0.3) : lerp(-1.05, -0.92, (k - 0.3) / 0.7);
+      mesh.arms[0].rotation.set(reach, 0, 0.12);
+      mesh.arms[1].rotation.set(reach, 0, -0.12);
+    }
+  }
+
+  function finishEntryCine() {
+    if (!entryCine) return;
+    const cine = entryCine;
+    entryCine = null;
+    window.__entryCineActive = false;
+    if (cine.car && cine.car.mesh) {
+      if (cine.leftDoor) cine.car.mesh.remove(cine.leftDoor);
+      if (cine.rightDoor) cine.car.mesh.remove(cine.rightDoor);
+      if (cine.driverActor) cine.car.mesh.remove(cine.driverActor);
+      if (cine.luciaActor) cine.car.mesh.remove(cine.luciaActor);
+    }
+    if (cine.hasLucia && typeof mate !== 'undefined' && mate && mate.mesh) {
+      mate.mesh.userData.cineHide = false;
+      mate.mesh.visible = true;
+    }
+    if (typeof updatePartner === 'function') updatePartner(0.016);
+  }
+
+  function startEntryCine(c) {
+    if (!c || !c.mesh || !c.def || !c.def.cab || c.def.bike || c.def.boat || c.def.heli || c.type === 'bicycle') return;
+    if (entryCine) finishEntryCine();
+    if (typeof state !== 'undefined' && state !== 'play') return;
+    /* Keep car gently stationary for the 1.38s entry cinematic */
+    c.vx *= 0.2;
+    c.vz *= 0.2;
+
+    const d = c.def;
+    const [cw, ch, cl, cz] = d.cab;
+    const deckY = 0.42 + d.h;
+    const sc = Math.min(0.62, Math.max(0.42, ch * 0.56));
+    const headWantY = deckY + Math.min(ch * 0.66, ch - 0.18);
+    const sitY = headWantY - 1.78 * sc;
+
+    const leftDoor = makeDoorPivot(c, 1);
+    const rightDoor = makeDoorPivot(c, -1);
+
+    const driverActor = makeActorCloneForPlayer();
+    c.mesh.add(driverActor);
+
+    /* Include Lucia on the passenger side whenever she is active and not ordered to hold */
+    const hasLucia = !!(typeof mate !== 'undefined' && mate && mate.mesh && mate.order !== 'hold' && !mate.down && Math.hypot(mate.x - c.x, mate.z - c.z) < 28);
+    let luciaActor = null;
+    if (hasLucia) {
+      mate.mesh.userData.cineHide = true;
+      mate.mesh.visible = false;
+      mate.ride = c.mesh;
+      if (mate.mesh.parent !== c.mesh) c.mesh.add(mate.mesh);
+      mate.x = c.x;
+      mate.z = c.z;
+      luciaActor = mate.mesh;
+      /* Reuse Lucia's real mesh directly so her outfit/hair match seamlessly! */
+      luciaActor.userData.cineHide = false;
+      luciaActor.visible = true;
+      /* Temporarily mark as owned by cinematic so lucia-ragdoll/engine3 wait until completion */
+      luciaActor.userData.inEntryCine = true;
+    }
+
+    safeDoorSfx(false);
+    /* Pick the clearest unobstructed panoramic sweep side around the car */
+    const originY = (c.y || 0) + 4.4;
+    const scoreSide = side => {
+      let minClear = 999;
+      for (const rel of [0.55, 1.35, 2.25]) {
+        const ang = c.yaw + side * rel;
+        const d = rayWorld(V.set(c.x, originY, c.z), new T.Vector3(Math.sin(ang), 0.14, Math.cos(ang)).normalize(), 16);
+        if (d < minClear) minClear = d;
+      }
+      return minClear;
+    };
+    const panoSide = scoreSide(1) >= scoreSide(-1) ? 1 : -1;
+    lastCineCount++;
+    entryCine = {
+      car: c,
+      t: 0,
+      dur: CINE_DUR,
+      leftDoor,
+      rightDoor,
+      driverActor,
+      luciaActor: hasLucia ? luciaActor : null,
+      hasLucia,
+      cw, ch, cl, cz, deckY, sitY,
+      panoSide,
+      closedPlayed: false,
+    };
+    window.__entryCineActive = true;
+    poseActorEntering(driverActor, 1, 0, sitY, cw * 0.23, cz + cl * 0.04, deckY, d);
+    if (hasLucia && luciaActor) {
+      poseActorEntering(luciaActor, -1, 0, sitY, -cw * 0.23, cz + cl * 0.04, deckY, d);
+    }
+  }
+
+  function stepEntryCine(dt) {
+    if (!entryCine) return;
+    const cine = entryCine;
+    const c = cine.car;
+    if (!c || c.dead || P.car !== c || state !== 'play') {
+      if (cine.luciaActor) {
+        cine.luciaActor.userData.inEntryCine = false;
+        cine.luciaActor.scale.set(1, 1, 1);
+      }
+      finishEntryCine();
+      return;
+    }
+
+    cine.t += dt;
+    const p = Math.min(1, cine.t / cine.dur);
+
+    /* Phase 1: 0.00 - 0.30 doors swing open
+       Phase 2: 0.25 - 0.78 driver (left) & Lucia (right) climb in and sit side by side
+       Phase 3: 0.74 - 1.00 both doors swing shut */
+    let doorOpen = 0;
+    if (p < 0.30) {
+      const k = p / 0.30;
+      doorOpen = k * (2 - k);
+    } else if (p < 0.74) {
+      doorOpen = 1;
+    } else {
+      const k = Math.min(1, (p - 0.74) / 0.26);
+      doorOpen = 1 - k * k;
+      if (!cine.closedPlayed && k > 0.7) {
+        cine.closedPlayed = true;
+        safeDoorSfx(true);
+      }
+    }
+
+    /* Swing doors outward around their front hinge */
+    const maxAngle = 1.06;
+    cine.leftDoor.rotation.y = doorOpen * maxAngle;
+    cine.rightDoor.rotation.y = -doorOpen * maxAngle;
+
+    const climbT = clamp((p - 0.22) / 0.56, 0, 1);
+    poseActorEntering(cine.driverActor, 1, climbT, cine.sitY, cine.cw * 0.23, cine.cz + cine.cl * 0.04, cine.deckY, c.def);
+    if (cine.hasLucia && cine.luciaActor) {
+      cine.luciaActor.visible = true;
+      poseActorEntering(cine.luciaActor, -1, climbT, cine.sitY, -cine.cw * 0.23, cine.cz + cine.cl * 0.04, cine.deckY, c.def);
+    }
+
+    /* Farther, elevated, unobstructed panoramic arc sweeping smoothly into the rear drone chase angle */
+    const ease = p * p * (3 - 2 * p);
+    const s = cine.panoSide || 1;
+    const arcAng = c.yaw + s * lerp(0.68, Math.PI, ease);
+    const rawDist = lerp(14.8, 12.2, ease) + Math.sin(p * Math.PI) * 1.4;
+    const rawY = (c.y || 0) + lerp(5.4, 4.4, ease) + Math.sin(p * Math.PI) * 1.4;
+    const dirVec = new T.Vector3(Math.sin(arcAng), 0.14, Math.cos(arcAng)).normalize();
+    const clearD = rayWorld(V.set(c.x, (c.y || 0) + 2.6, c.z), dirVec, rawDist);
+    const safeD = Math.max(6.2, Math.min(rawDist, clearD - 1.1));
+    const liftBonus = clearD < rawDist ? Math.min(4.0, (rawDist - clearD) * 0.45) : 0;
+    const camGoalX = c.x + Math.sin(arcAng) * safeD;
+    const camGoalZ = c.z + Math.cos(arcAng) * safeD;
+    const camGoalY = rawY + liftBonus;
+    camera.position.lerp(V.set(camGoalX, camGoalY, camGoalZ), Math.min(1, 0.12 + dt * 6.5));
+    const lookX = c.x + Math.sin(c.yaw) * lerp(0.6, 2.6, ease);
+    const lookZ = c.z + Math.cos(c.yaw) * lerp(0.6, 2.6, ease);
+    camera.lookAt(lookX, (c.y || 0) + 1.25, lookZ);
+
+    if (p >= 1) {
+      if (cine.luciaActor) {
+        cine.luciaActor.userData.inEntryCine = false;
+        /* Keep Lucia parented inside the car! Detach null so finishEntryCine doesn't remove her */
+        cine.luciaActor = null;
+      }
+      finishEntryCine();
+    }
+  }
+
+  /* Hook enterCar & exitCar to remember user's car and play dual-door entry cinematic */
+  const _enterCarETP = enterCar;
+  enterCar = c => {
+    const wasCar = P.car;
+    _enterCarETP(c);
+    if (P.car && P.car !== wasCar) {
+      lastPlayerCar = P.car;
+      P.car.playerCar = true;
+      P.car.keep = true;
+      P.car.abandonedT = 0;
+      startEntryCine(P.car);
+    }
+  };
+
+  const _exitCarETP = exitCar;
+  exitCar = force => {
+    const leaving = P.car;
+    if (entryCine) {
+      if (entryCine.luciaActor) entryCine.luciaActor.userData.inEntryCine = false;
+      finishEntryCine();
+    }
+    _exitCarETP(force);
+    if (leaving && !P.car) {
+      lastPlayerCar = leaving;
+      leaving.playerCar = true;
+      leaving.keep = true;
+      leaving.abandonedT = 0;
+    }
+  };
+
+  /* ---------- 2. COLLISION AVOIDANCE, HIT-AND-RUN DRIVER FLEE & BETTER FLOW ---------- */
+  let hornCooldown = 0;
+  let fleeSayCooldown = 0;
+  let towedCount = 0;
+  let fleeEvents = 0;
+
+  function triggerDriverFlee(car, fromX, fromZ, relSpd) {
+    if (!car || car.dead || car === P.car || car.type === 'police') return;
+    if (!car.driver || car.driver !== 'ai') return;
+    if (!car.ai) return;
+    const already = (car.ai.fleeT || 0) > 2;
+    car.ai.fleeT = Math.max(car.ai.fleeT || 0, 10 + Math.random() * 5);
+    car.ai.fleeFrom = { x: fromX, z: fromZ };
+    car.ai.fleeSpeed = clamp(17 + relSpd * 0.45, 17, 24);
+    car.ai.stuck = 0;
+    if (!already) {
+      fleeEvents++;
+      if (hornCooldown <= 0) {
+        hornCooldown = 1.1;
+        safeHorn(0.32);
+      }
+      if (typeof Audio_ !== 'undefined' && Audio_.noise) Audio_.noise(0.18, 0.28, 1600);
+      if (typeof puff === 'function') puff('smoke', car.x - Math.sin(car.yaw) * 1.8, 0.25, car.z - Math.cos(car.yaw) * 1.8, 4, 1.5, 0.3, 0.7);
+      if (fleeSayCooldown <= 0 && typeof say === 'function' && Math.hypot(car.x - P.x, car.z - P.z) < 35) {
+        fleeSayCooldown = 6;
+        say('Driver', pick(['Whoa! I am out of here!', 'Hey! Are you crazy?!', 'Get away from my car!']));
+      }
+      /* Nearby pedestrians react to the smash */
+      reactPedsToEvent(car.x, car.z, 22, 'startle');
+    }
+  }
+
+  function smartTrafficAvoid(c, dt) {
+    const ai = c.ai;
+    if (!ai) return false;
+    const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+    const rx = fz, rz = -fx;
+
+    /* Fleeing driver mode after player smashes into their car */
+    if (ai.fleeT > 0) {
+      ai.fleeT -= dt;
+      const srcX = ai.fleeFrom ? ai.fleeFrom.x : P.x;
+      const srcZ = ai.fleeFrom ? ai.fleeFrom.z : P.z;
+      let awayX = c.x - srcX, awayZ = c.z - srcZ;
+      const ad = Math.hypot(awayX, awayZ) || 1;
+      if (ad > 95 || ai.fleeT <= 0) {
+        ai.fleeT = 0;
+        return false;
+      }
+      awayX /= ad; awayZ /= ad;
+
+      /* Steer clear of walls and cars while flooring it away */
+      let dodgeSteer = 0;
+      let maxWant = ai.fleeSpeed || 20;
+      for (const o of cars) {
+        if (o === c || o.dead || Math.abs(o.x - c.x) > 15 || Math.abs(o.z - c.z) > 15) continue;
+        const dx = o.x - c.x, dz = o.z - c.z;
+        const lz = dx * fx + dz * fz;
+        const lx = dx * rx + dz * rz;
+        if (lz > 0 && lz < 13 && Math.abs(lx) < (c.def.w + o.def.w) * 0.65 + 0.9) {
+          dodgeSteer += (lx >= 0 ? -1 : 1) * clamp((13 - lz) / 13, 0.35, 1.0);
+          if (lz < 6.5) maxWant = Math.min(maxWant, Math.max(4, (lz - 2.5) * 2.5));
+        }
+      }
+      /* Keep inside road bounds */
+      if (typeof rayWorld === 'function') {
+        const hitF = rayWorld({ x: c.x, y: 1.0, z: c.z }, { x: fx, y: 0, z: fz }, 10);
+        if (hitF < 9) {
+          const hitL = rayWorld({ x: c.x, y: 1.0, z: c.z }, { x: -rx, y: 0, z: -rz }, 8);
+          const hitR = rayWorld({ x: c.x, y: 1.0, z: c.z }, { x: rx, y: 0, z: rz }, 8);
+          dodgeSteer += hitR > hitL ? 1.15 : -1.15;
+          maxWant = Math.min(maxWant, 7);
+        }
+      }
+      const err = angDiff(Math.atan2(awayX, awayZ), c.yaw);
+      const steer = clamp(err * 2.1 + dodgeSteer * 0.95, -1, 1);
+      const f = speedOf(c);
+      ai.stuck = Math.abs(f) < 1.2 ? (ai.stuck || 0) + dt : 0;
+      if (ai.stuck > 1.2) {
+        ai.fleeBack = 0.75;
+        ai.stuck = 0;
+      }
+      if (ai.fleeBack > 0) {
+        ai.fleeBack -= dt;
+        driveCar(c, dt, -0.85, -Math.sign(steer || 1) * 0.85, false);
+        return true;
+      }
+      driveCar(c, dt, clamp((maxWant - f) * 0.48, -0.7, 1.0), steer, false);
+      /* Leave faint tire-screech dust when accelerating hard */
+      if (Math.random() < dt * 8 && typeof puff === 'function') {
+        puff('smoke', c.x - fx * 1.9, 0.2, c.z - fz * 1.9, 1, 0.5, 0.2, 0.4);
+      }
+      return true;
+    }
+
+    /* Proactive collision avoidance + lane passing around stopped/abandoned cars */
+    let blockDist = 999;
+    let blockLat = 0;
+    let blockIsDriverless = false;
+    let pedHazard = false;
+
+    for (const o of cars) {
+      if (o === c || o.dead || (o.y || 0) > 1.8) continue;
+      if (Math.abs(o.x - c.x) > 18 || Math.abs(o.z - c.z) > 18) continue;
+      const dx = o.x - c.x, dz = o.z - c.z;
+      const lz = dx * fx + dz * fz;
+      const lx = dx * rx + dz * rz;
+      const minLat = (c.def.w + o.def.w) * 0.5 + 0.85;
+      if (lz > 0.2 && lz < 15.5 && Math.abs(lx) < minLat) {
+        if (lz < blockDist) {
+          blockDist = lz;
+          blockLat = lx;
+          blockIsDriverless = !o.driver || Math.abs(speedOf(o)) < 0.8;
+        }
+      }
+    }
+
+    /* Check player on foot */
+    if (!P.car && P.y < 2 && Math.abs(P.x - c.x) < 16 && Math.abs(P.z - c.z) < 16) {
+      const dx = P.x - c.x, dz = P.z - c.z;
+      const lz = dx * fx + dz * fz, lx = dx * rx + dz * rz;
+      if (lz > 0.2 && lz < 12.5 && Math.abs(lx) < c.def.w * 0.5 + 1.1) {
+        if (lz < blockDist) {
+          blockDist = lz;
+          blockLat = lx;
+          pedHazard = true;
+        }
+      }
+    }
+
+    /* Check active pedestrians near the bumper */
+    for (const p of peds) {
+      if (p.dead || Math.abs(p.x - c.x) > 12 || Math.abs(p.z - c.z) > 12) continue;
+      const dx = p.x - c.x, dz = p.z - c.z;
+      const lz = dx * fx + dz * fz, lx = dx * rx + dz * rz;
+      if (lz > 0.2 && lz < 10.5 && Math.abs(lx) < c.def.w * 0.5 + 0.9) {
+        if (lz < blockDist) {
+          blockDist = lz;
+          blockLat = lx;
+          pedHazard = true;
+        }
+      }
+    }
+
+    if (blockDist < 15.5) {
+      const f = speedOf(c);
+      /* Dodge gently around a stopped/driverless car so intersections keep flowing! */
+      const steerDir = blockLat >= 0 ? -1 : 1;
+      const steerAmt = blockIsDriverless && blockDist > 4.2 ? steerDir * 0.58 : steerDir * 0.32;
+      let want = blockDist < 5.8 ? 0 : (blockDist - 5.2) * 1.45;
+      if (blockIsDriverless && blockDist > 5.0 && (ai.passT || 0) > 0.8) {
+        want = Math.max(want, 6.2);
+      }
+      if (blockIsDriverless) ai.passT = (ai.passT || 0) + dt;
+      else ai.passT = 0;
+
+      if (pedHazard && blockDist < 9.5 && hornCooldown <= 0 && Math.abs(f) > 2.0) {
+        hornCooldown = 2.6;
+        safeHorn(0.2);
+      }
+
+      /* Prevent prolonged deadlock: back up and pivot around if completely stuck */
+      ai.stuck = Math.abs(f) < 0.8 ? (ai.stuck || 0) + dt : Math.max(0, (ai.stuck || 0) - dt);
+      if (ai.stuck > 2.4 && !pedHazard) {
+        ai.backT = 0.7;
+        ai.backDir = steerDir;
+        ai.stuck = 0;
+      }
+      if (ai.backT > 0) {
+        ai.backT -= dt;
+        driveCar(c, dt, -0.75, -ai.backDir * 0.8, false);
+        return true;
+      }
+
+      const thr = clamp((want - f) * 0.45, want <= 0.1 ? -0.95 : -0.5, 0.75);
+      driveCar(c, dt, thr, clamp(steerAmt, -1, 1), want <= 0.1 && Math.abs(f) < 1.0);
+      return true;
+    }
+
+    ai.passT = 0;
+    return false;
+  }
+
+  /* Hook trafficDrive to apply collision avoidance + hit-and-run flee */
+  const _trafficDriveETP = trafficDrive;
+  trafficDrive = (c, dt) => {
+    if (c.ai && c.ai.gasStation) return _trafficDriveETP(c, dt);
+    if (c.ai && c.ai.towJob) return;
+    if (smartTrafficAvoid(c, dt)) return;
+    _trafficDriveETP(c, dt);
+  };
+
+  /* ---------- 3. 30-SECOND ABANDONED STREET-BLOCKING TOW SYSTEM ---------- */
+  const towJobs = [];
+
+  function buildTowMesh() {
+    const g = new T.Group();
+    const yellowM = mat(0xeab308, { roughness: 0.42, metalness: 0.25 });
+    const darkM = cm(0x1f2937);
+    const steelM = mat(0x64748b, { metalness: 0.65, roughness: 0.3 });
+    const glassT = mat(0x93c5fd, { roughness: 0.1, metalness: 0.5, transparent: true, opacity: 0.6 });
+    const amberM = new T.MeshBasicMaterial({ color: 0xffa500 });
+
+    /* Chassis & flatbed */
+    box(2.3, 0.55, 6.2, darkM, 0, 0.65, 0, g);
+    box(2.2, 0.22, 3.6, steelM, 0, 1.02, -1.2, g);
+    /* Cab */
+    box(2.15, 1.2, 2.0, yellowM, 0, 1.5, 1.9, g);
+    box(1.9, 0.68, 0.12, glassT, 0, 1.72, 2.92, g);
+    /* Tow boom */
+    const boom = box(0.26, 0.26, 2.4, steelM, 0, 1.85, -2.0, g);
+    boom.rotation.x = 0.45;
+    /* Flashing amber roof beacon */
+    const beacon = new T.Mesh(new T.BoxGeometry(1.1, 0.24, 0.35), amberM);
+    beacon.position.set(0, 2.25, 1.85);
+    g.add(beacon);
+    /* Wheels */
+    const wheelG = new T.CylinderGeometry(0.45, 0.45, 0.3, 10).rotateZ(Math.PI / 2);
+    for (const wx of [-1.1, 1.1]) for (const wz of [-1.9, 1.8]) {
+      const wh = new T.Mesh(wheelG, darkM);
+      wh.position.set(wx, 0.45, wz);
+      g.add(wh);
+    }
+    scene.add(g);
+    return { g, beacon, amberM };
+  }
+
+  function startTowJob(target) {
+    if (!target || target.beingTowed) return;
+    if (isUserCar(target) || target.dead || target.driver) return;
+    target.beingTowed = true;
+    const dPlayer = Math.hypot(target.x - P.x, target.z - P.z);
+    if (dPlayer > 95) {
+      /* Far from player: clean instant tow removal */
+      removeCar(target);
+      towedCount++;
+      return;
+    }
+    const fx = Math.sin(target.yaw), fz = Math.cos(target.yaw);
+    const sx = target.x + fx * 30, sz = target.z + fz * 30;
+    const truck = buildTowMesh();
+    truck.g.position.set(sx, 0, sz);
+    truck.g.rotation.y = Math.atan2(target.x - sx, target.z - sz);
+    towJobs.push({
+      target,
+      truck,
+      phase: 'arrive',
+      t: 0,
+      startX: sx,
+      startZ: sz,
+      hookX: target.x + fx * 5.2,
+      hookZ: target.z + fz * 5.2,
+      exitX: target.x - fx * 42,
+      exitZ: target.z - fz * 42,
+    });
+    if (dPlayer < 55 && typeof banner === 'function') {
+      banner('TOW SERVICE', 'Clearing abandoned car blocking the street', '#facc15', 2.2);
+    }
+  }
+
+  function updateTowJobs(dt) {
+    const pulse = Math.sin(performance.now() * 0.015) > 0;
+    for (let i = towJobs.length - 1; i >= 0; i--) {
+      const j = towJobs[i];
+      const c = j.target;
+      /* Cancel immediately if the car was removed, destroyed, or claimed by a driver/player */
+      if (!c || !cars.includes(c) || c.dead || c.driver || isUserCar(c)) {
+        scene.remove(j.truck.g);
+        if (c) c.beingTowed = false;
+        towJobs.splice(i, 1);
+        continue;
+      }
+      j.truck.amberM.color.setHex(pulse ? 0xffb703 : 0x7c2d12);
+      j.t += dt;
+
+      if (j.phase === 'arrive') {
+        const k = Math.min(1, j.t / 3.2);
+        const s = k * k * (3 - 2 * k);
+        const x = lerp(j.startX, j.hookX, s);
+        const z = lerp(j.startZ, j.hookZ, s);
+        j.truck.g.position.set(x, 0, z);
+        j.truck.g.rotation.y = Math.atan2(c.x - x, c.z - z);
+        if (k >= 1) {
+          j.phase = 'hook';
+          j.t = 0;
+          if (typeof Audio_ !== 'undefined' && Audio_.tone) Audio_.tone(220, 0.14, 0.16, 'triangle');
+        }
+      } else if (j.phase === 'hook') {
+        if (j.t >= 0.8) {
+          j.phase = 'depart';
+          j.t = 0;
+          j.fromX = j.truck.g.position.x;
+          j.fromZ = j.truck.g.position.z;
+          j.carOffX = c.x - j.fromX;
+          j.carOffZ = c.z - j.fromZ;
+        }
+      } else {
+        const k = Math.min(1, j.t / 3.6);
+        const s = k * k;
+        const tx = lerp(j.fromX, j.exitX, s);
+        const tz = lerp(j.fromZ, j.exitZ, s);
+        j.truck.g.position.set(tx, 0, tz);
+        j.truck.g.rotation.y = Math.atan2(j.exitX - j.fromX, j.exitZ - j.fromZ);
+        c.x = tx + j.carOffX;
+        c.z = tz + j.carOffZ;
+        c.vx = 0; c.vz = 0;
+        c.mesh.position.set(c.x, 0.25, c.z);
+        if (k >= 1) {
+          scene.remove(j.truck.g);
+          c.beingTowed = false;
+          removeCar(c);
+          towedCount++;
+          towJobs.splice(i, 1);
+        }
+      }
+    }
+  }
+
+  /* Monitor cars for player smashes (-> driver flees) and 30s unmanned road blocks (-> towed) */
+  const _lastVel = new WeakMap();
+  function updateCarImpactsAndTow(dt) {
+    if (P.car && !P.car.dead) {
+      lastPlayerCar = P.car;
+    }
+
+    const pCar = P.car;
+    const pSpd = pCar ? Math.hypot(pCar.vx || 0, pCar.vz || 0) : 0;
+
+    for (let i = cars.length - 1; i >= 0; i--) {
+      const c = cars[i];
+      if (!c || c.dead) continue;
+
+      /* Detect smash with player's car -> AI driver panics & speeds away */
+      const prev = _lastVel.get(c);
+      const curVx = c.vx || 0, curVz = c.vz || 0;
+      if (pCar && c !== pCar && c.driver === 'ai' && c.type !== 'police' && c.ai) {
+        const d = Math.hypot(c.x - pCar.x, c.z - pCar.z);
+        const minHit = (c.def.l + pCar.def.l) * 0.42 + 0.9;
+        if (d < minHit) {
+          const dv = prev ? Math.hypot(curVx - prev.vx, curVz - prev.vz) : 0;
+          if (dv > 2.8 || pSpd > 4.2) {
+            triggerDriverFlee(c, pCar.x, pCar.z, Math.max(dv, pSpd));
+          }
+        }
+      }
+      _lastVel.set(c, { vx: curVx, vz: curVz });
+
+      /* 30-second abandoned car towing (strictly excluding user's own cars) */
+      if (isUserCar(c) || c.driver || c.beingTowed) {
+        c.abandonedT = 0;
+        continue;
+      }
+      const sp = Math.hypot(curVx, curVz);
+      if (sp < 1.2 && isBlockingRoad(c)) {
+        c.abandonedT = (c.abandonedT || 0) + dt;
+        if (c.abandonedT >= TOW_DELAY_SEC) {
+          startTowJob(c);
+        }
+      } else {
+        c.abandonedT = Math.max(0, (c.abandonedT || 0) - dt * 0.5);
+      }
+    }
+
+    updateTowJobs(dt);
+  }
+
+  /* ---------- 4. IMPROVED PEDESTRIAN FLOW & REACTIONS ---------- */
+  let pedReactCount = 0;
+
+  function reactPedsToEvent(ex, ez, radius, kind) {
+    if (typeof crowd !== 'undefined') {
+      for (const q of crowd) {
+        const dx = q.x - ex, dz = q.z - ez;
+        if (Math.abs(dx) > radius || Math.abs(dz) > radius) continue;
+        const d = Math.hypot(dx, dz);
+        if (d > radius) continue;
+        q.reactT = 1.6 + Math.random() * 1.4;
+        q.reactKind = kind;
+        if (kind === 'startle' || kind === 'honk') {
+          q.yaw = Math.atan2(ex - q.x, ez - q.z);
+          q.still = false;
+        }
+        pedReactCount++;
+      }
+    }
+    if (typeof peds !== 'undefined') {
+      for (const p of peds) {
+        if (p.dead || p.cop) continue;
+        const d = Math.hypot(p.x - ex, p.z - ez);
+        if (d > radius) continue;
+        if (kind === 'startle' && !p.foe && !p.group) p.flee = Math.max(p.flee || 0, 5);
+        pedReactCount++;
+      }
+    }
+  }
+
+  let pedScanParity = 0;
+  function updatePedFlowAndReactions(dt) {
+    if (typeof VIEW_TIER !== 'undefined' && VIEW_TIER.air && VIEW_TIER.alt > 28) return;
+    pedScanParity ^= 1;
+    if (!pedScanParity) return;
+    const pdt = Math.min(dt * 2, 0.08);
+    /* Active moving vehicles cause nearby crowd & peds to dodge, hurry across streets, or look/wave */
+    const fastCars = cars.filter(c => !c.dead && (c.y || 0) < 1.8 && Math.abs(c.x - P.x) < 70 && Math.abs(c.z - P.z) < 70 && Math.hypot(c.vx || 0, c.vz || 0) > 2.2);
+    if (fastCars.length && typeof crowd !== 'undefined') {
+      for (const c of fastCars) {
+        const sp = Math.hypot(c.vx, c.vz);
+        const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+        const rx = fz, rz = -fx;
+        for (const q of crowd) {
+          if (q.ko || q.dance) continue;
+          const dx = q.x - c.x, dz = q.z - c.z;
+          if (Math.abs(dx) > 16 || Math.abs(dz) > 16) continue;
+          const lz = dx * fx + dz * fz;
+          const lx = dx * rx + dz * rz;
+          const lateralClear = c.def.w * 0.5 + 1.4;
+          if (lz > -1.0 && lz < 15.0 && Math.abs(lx) < lateralClear + 2.2) {
+            /* Step off the lane smoothly! */
+            const pushSign = lx >= 0 ? 1 : -1;
+            const dodgeSpd = lz < 6.5 ? 5.2 : 3.2;
+            q.x += rx * pushSign * dodgeSpd * pdt;
+            q.z += rz * pushSign * dodgeSpd * pdt;
+            q.still = false;
+            q.v = Math.max(q.v || 1.3, sp > 8 ? 3.2 : 2.3);
+            if (lz < 6.0 && Math.abs(lx) < lateralClear + 0.5) {
+              q.yaw = Math.atan2(c.x - q.x, c.z - q.z);
+              q.reactT = 0.9;
+              q.reactKind = 'dodge';
+              pedReactCount++;
+            }
+          }
+        }
+      }
+    }
+
+    /* Smooth decay of temporary crowd reaction states + brisk street crossing */
+    if (typeof crowd !== 'undefined') {
+      for (const q of crowd) {
+        if (q.reactT > 0) {
+          q.reactT -= pdt;
+          if (q.reactT <= 0) {
+            q.reactT = 0;
+            q.reactKind = null;
+          }
+        }
+        /* People crossing the road hurry briskly so traffic flows smoothly */
+        if (q.path && Math.abs(q.x - P.x) < 60 && Math.abs(q.z - P.z) < 60 && typeof onRoad === 'function' && onRoad(q.x, q.z)) {
+          const baseV = q.baseV || (q.baseV = Math.max(q.v || 1.3, 1.1));
+          q.v = Math.min(3.4, baseV * 1.65);
+        } else if (q.baseV && q.v > q.baseV * 1.1 && !q.reactT) {
+          q.v = lerp(q.v, q.baseV, Math.min(1, pdt * 1.8));
+        }
+      }
+    }
+
+    /* Active peds step aside from oncoming cars cleanly */
+    if (fastCars.length && typeof peds !== 'undefined') {
+      for (const p of peds) {
+        if (p.dead || p.cop || p.sat || Math.abs(p.x - P.x) > 65 || Math.abs(p.z - P.z) > 65) continue;
+        for (const c of fastCars) {
+          const dx = p.x - c.x, dz = p.z - c.z;
+          if (Math.abs(dx) > 10 || Math.abs(dz) > 10) continue;
+          const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+          const lz = dx * fx + dz * fz;
+          const lx = dx * fz - dz * fx;
+          if (lz > 0 && lz < 9 && Math.abs(lx) < c.def.w * 0.5 + 1.5) {
+            const side = lx >= 0 ? 1 : -1;
+            p.x += fz * side * 3.6 * pdt;
+            p.z -= fx * side * 3.6 * pdt;
+            p.yaw = Math.atan2(c.x - p.x, c.z - p.z);
+            if (!p.foe && lz < 5.5) p.flee = Math.max(p.flee || 0, 2.5);
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  /* Hook Horn button/key so pedestrians startle/look/wave when player honks */
+  const _actionETP = action;
+  action = code => {
+    if (code === 'KeyH' && P.car) reactPedsToEvent(P.x, P.z, 15, 'honk');
+    _actionETP(code);
+  };
+
+  /* ---------- MAIN TICK HOOK ---------- */
+  const _tickETP = tick;
+  tick = raw => {
+    const dt = Math.min(0.05, Math.max(0.001, raw || 0.016));
+    if (hornCooldown > 0) hornCooldown -= dt;
+    if (fleeSayCooldown > 0) fleeSayCooldown -= dt;
+    _tickETP(raw);
+    if (state !== 'play' && state !== 'down') return;
+    stepEntryCine(dt);
+    updateCarImpactsAndTow(dt);
+    updatePedFlowAndReactions(dt);
+  };
+
+  window.__entryTrafficPeds = {
+    get cineActive() { return !!entryCine; },
+    get cineCount() { return lastCineCount; },
+    get fleeEvents() { return fleeEvents; },
+    get towedCount() { return towedCount; },
+    get activeTowJobs() { return towJobs.length; },
+    get pedReactCount() { return pedReactCount; },
+    get lastPlayerCar() { return lastPlayerCar; },
+    isUserCar,
+    triggerTowNow: c => { if (c) { c.abandonedT = TOW_DELAY_SEC; startTowJob(c); } },
+  };
+})();

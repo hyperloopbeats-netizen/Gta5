@@ -1,0 +1,54 @@
+/* ===== dialogs ===== */
+#ask,#gpulost{position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:#05060acc}
+#ask[hidden],#gpulost[hidden]{display:none}
+#ask .card,#gpulost .card{width:min(460px,100%);background:#121724f5;border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:0 18px 60px #000a}
+#ask h3,#gpulost h3{margin:0 0 8px;font:700 30px/1.05 var(--fp);text-transform:uppercase;color:var(--bone)}
+#ask p,#gpulost p{margin:0 0 18px;font-size:18px;line-height:1.35;color:#d6dbe4}
+#ask .row,#gpulost .row{justify-content:flex-end;margin:0}
+#ask button,#gpulost button{border-radius:10px;letter-spacing:.08em}
+#ask button.danger{background:#d0412b;border-color:#d0412b;color:#fff}
+#ask button:focus-visible,#gpulost button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+/* ===== gun stats in the shop ===== */
+#shop{width:min(500px,100%)}
+#shop button .gunstats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;margin-left:auto;min-width:150px;font:600 11px var(--fl);letter-spacing:.04em;text-transform:none;color:#aab3c4}
+#shop button .gunstats span{display:flex;flex-direction:column;gap:2px}
+#shop button .gunstats i{display:block;height:5px;border-radius:3px;background:#ffffff1f;overflow:hidden}
+#shop button .gunstats b{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--pink))}
+/* ===== loading screen ===== */
+#loading{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:radial-gradient(circle at 50% 40%,#1a2233,#0d0f16 70%);text-align:center}
+#loading[hidden]{display:none}
+#loading b{font:700 clamp(26px,6vw,44px)/1 var(--fp);letter-spacing:.06em;text-transform:uppercase;color:var(--bone)}
+#loading .track{width:min(360px,80vw);height:8px;border-radius:4px;background:#ffffff1a;overflow:hidden}
+#loading .track i{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--teal),var(--pink));transition:width .2s}
+#loading span{font:600 16px var(--fl);letter-spacing:.08em;color:#aab3c4;max-width:34em}
+#loading.failed span{color:#ff8a7a}
+/* ===== controls card ===== */
+.ctrlhost{max-width:none!important;margin:0}
+.ctrlcard{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px 18px;font-size:15px;line-height:1.2;color:#c9d0da}
+.ctrlcard h4{margin:0 0 4px;font:700 13px var(--fl);letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+.ctrlcard div{display:flex;align-items:center;gap:3px;min-height:24px}
+.ctrlcard span{margin-left:6px}
+.ctrlcard kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid #ffffff40;border-bottom-width:2px;border-radius:5px;background:#0d0f16cc;font:700 12px var(--fl);letter-spacing:.04em;text-align:center;color:var(--bone)}
+#pm .ctrlcard{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+/* ===== mute button on the touch HUD ===== */
+#touch #mutebtn{right:calc(14px + env(safe-area-inset-right));top:calc(150px + env(safe-area-inset-top));width:64px;height:30px;border-radius:10px;font-size:11px;letter-spacing:.06em}
+/* ===== bigger subtitles ===== */
+.subs-large #say{font-size:26px}.subs-larger #say{font-size:32px}
+.subs-large .istouch #say{font-size:18px}.subs-larger .istouch #say{font-size:22px}
+.subs-large #say b,.subs-larger #say b{display:block}
+/* ===== tutorial hint ===== */
+#tut{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:14px;max-width:min(640px,92vw);padding:10px 12px 10px 16px;border-radius:14px;background:#121724ee;border:1px solid var(--teal);box-shadow:0 8px 30px #0008;font-size:18px;line-height:1.3;pointer-events:auto}
+#tut[hidden]{display:none}
+#tut b{display:block;font:700 12px var(--fl);letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+#tut kbd{display:inline-block;min-width:22px;margin:0 1px;padding:0 6px;border:1px solid #ffffff55;border-bottom-width:2px;border-radius:5px;font:700 14px var(--fl);text-align:center}
+#tut button{flex:none;min-height:34px;padding:0 12px;border-radius:9px;font-size:13px;letter-spacing:.06em}
+.istouch #tut{top:auto;bottom:calc(50% + 10px);font-size:15px}
+/* ===== photo mode ===== */
+.photo .hud,.photo #touch,.photo #tut,.photo #fps{display:none!important}
+#photo{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;transition:background .15s}
+#photo[hidden]{display:none}
+#photo.flash{background:#fff3}
+#photo p{margin:0;padding:4px 12px;border-radius:8px;background:#0009;font-size:15px;color:#d6dbe4}
+#photo .row{margin:0;justify-content:center;pointer-events:auto}
+#photo button{border-radius:10px;min-height:40px;padding:0 14px;font-size:14px;letter-spacing:.06em}
+#pm .item.dim{opacity:.55}
