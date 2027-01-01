@@ -6075,7 +6075,7 @@ const PAVE_FRAG = (slabs, puddle) => `{
 const WET_AFTER = 'roughnessFactor = mix(roughnessFactor, .04, wet_); metalnessFactor = mix(metalnessFactor, .78, wet_);';
 const roadify = m => worldShader(m, 'road', PAVE_FRAG(false, true), WET_AFTER);
 const walkify = m => worldShader(m, 'walk', PAVE_FRAG(true, true), WET_AFTER);
-await loadStep(0, 61, 'Building the city');
+await loadStep(0, 62, 'Building the city');
 const T = window.THREE;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -6503,7 +6503,7 @@ function driveCar(c, dt, throttle, steer, handbrake) {
     const into = c.vx * hit.x + c.vz * hit.z;
     if (into < 0) { c.vx -= hit.x * into * 1.35; c.vz -= hit.z * into * 1.35; if (-into > 6) { hurtCar(c, (-into - 6) * 2.2); crash(c, -into); impact(c, -into, p.x - hit.x * d.w / 2, p.z - hit.z * d.w / 2); } else if (Math.hypot(c.vx, c.vz) > 7 && Math.random() < dt * 40) sparks(p.x - hit.x * d.w / 2, .65, p.z - hit.z * d.w / 2, 5, -c.vx * .35, -c.vz * .35, 3); c.yaw += (k > 0 ? 1 : -1) * (nz * hit.x - nx * hit.z) * Math.min(-into, 12) * .006; }
   }
-  const zMin = inAirport(c.x, c.z, 3) ? -640 : -EDGE + 1.5, zMax = EDGE + 44;   /* north shore and the far edge of the beach sand */
+  const zMin = inAirport(c.x, c.z, 3) ? -680 : -EDGE + 1.5, zMax = EDGE + 44;   /* north shore and the far edge of the beach sand */
   if (Math.abs(c.x) > XW + 245) { c.x = clamp(c.x, -XW - 245, XW + 245); c.vx *= -.3; }
   if (c.z < zMin || c.z > zMax) { c.z = clamp(c.z, zMin, zMax); c.vz *= -.3; }
   c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.set(0, c.yaw, clamp(s * .006, -.07, .07));
@@ -6708,7 +6708,7 @@ function updatePeds(dt) {
     p.hd += angDiff(want, p.hd) * Math.min(1, dt * (speed > 4 ? 9 : 6));
     p.v = p.v === undefined ? speed : p.v + (speed - p.v) * Math.min(1, dt * 5);
     p.x += Math.sin(p.hd) * p.v * dt; p.z += Math.cos(p.hd) * p.v * dt;
-    collide(p, .4); if (!p.inside) { p.x = clamp(p.x, -XW - 244, XW + 244); p.z = clamp(p.z, inAirport(p.x, p.z, 2) ? -640 : -EDGE + 1, EDGE + 40); }   /* the world's real edges, not the old city line */
+    collide(p, .4); if (!p.inside) { p.x = clamp(p.x, -XW - 244, XW + 244); p.z = clamp(p.z, inAirport(p.x, p.z, 2) ? -680 : -EDGE + 1, EDGE + 40); }   /* the world's real edges, not the old city line */
     /* hit by a car */
     for (const c of cars) {
       const sp = Math.hypot(c.vx, c.vz); if (sp < 3 || (c.y || 0) > 1.5 || Math.abs(c.x - p.x) > 4 || Math.abs(c.z - p.z) > 4) continue;
@@ -6933,7 +6933,7 @@ function updatePlayer(dt) {
   P.vy -= 19 * dt; P.y = Math.max(0, P.y + P.vy * dt); if (P.y === 0) P.vy = 0;
   collide(P, .45);
   for (const c of cars) { const o = c.def.l / 2 - c.def.w / 2; for (const k of [o, -o]) { const dx = P.x - c.x - Math.sin(c.yaw) * k, dz = P.z - c.z - Math.cos(c.yaw) * k, d = Math.hypot(dx, dz), r = c.def.w / 2 + .4; if (d < r && d > .001 && Math.abs(P.y - (c.y || 0)) < 1.2) { const v = Math.hypot(c.vx, c.vz); P.x += dx / d * (r - d); P.z += dz / d * (r - d); if (v > 9 && c.ai) { hurt(v * 1.2); c.vx *= .3; c.vz *= .3; } } } }
-  if (!INNER.on) P.x = clamp(P.x, -XW - 245, XW + 245); if (!INNER.on) P.z = clamp(P.z, inAirport(P.x, P.z, 3) ? -640 : -EDGE - 108, EDGE + 165);
+  if (!INNER.on) P.x = clamp(P.x, -XW - 245, XW + 245); if (!INNER.on) P.z = clamp(P.z, inAirport(P.x, P.z, 3) ? -680 : -EDGE - 108, EDGE + 165);
   if (!INNER.on && P.z < -EDGE) {
     const onPier = Math.abs(P.x - roadAt(4)) <= 18;
     const onHarbourSt = P.z >= -EDGE - 48 && Math.abs(P.x - (-36)) <= 28;
@@ -7755,7 +7755,7 @@ tick = rawDt => {
   updateRain(rawDt);
 };
 
-await loadStep(1, 61, 'Reflections and vehicles');
+await loadStep(1, 62, 'Reflections and vehicles');
 /* ================================================================================
    ENGINE 2: reflections, sparks, vehicle damage, motorcycle + helicopter
    ================================================================================ */
@@ -8128,7 +8128,7 @@ function fly(c, dt, throttle, steer) {
     const nx = dx / q, nz = dz / q, into = c.vx * nx + c.vz * nz; c.x += nx * (2.2 - q); c.z += nz * (2.2 - q);
     if (into < 0) { c.vx -= nx * into * 1.3; c.vz -= nz * into * 1.3; if (-into > 7) { hurtCar(c, (-into - 6.5) * 2.5); impact(c, -into + 3, cx, cz); } }
   }
-  c.x = clamp(c.x, -XW - 245, XW + 245); c.z = clamp(c.z, inAirport(c.x, c.z, 3) ? -640 : -EDGE - 40, EDGE + 130);
+  c.x = clamp(c.x, -XW - 245, XW + 245); c.z = clamp(c.z, inAirport(c.x, c.z, 3) ? -680 : -EDGE - 40, EDGE + 130);
   c.steer = lerp(c.steer, steer, Math.min(1, dt * 6));
   c.mesh.position.set(c.x, c.y, c.z);
   c.mesh.rotation.set(air ? clamp(f / d.max, -.35, 1) * .22 : 0, c.yaw, air ? -c.steer * .24 : 0);
@@ -8268,7 +8268,7 @@ tick = raw => {
 };
 for (const c of cars) prepare(c);
 stock();
-await loadStep(2, 61, 'Sky, facades and weapons');
+await loadStep(2, 62, 'Sky, facades and weapons');
 /* ================================================================================
    ENGINE 3: sky, facades, car detail, weather audio, movement, guns, stores, partner
    ================================================================================ */
@@ -8924,7 +8924,7 @@ tick = raw => {
 const _frameAmb = updateRain;
 updateRain = dt => { _frameAmb(dt); Amb.update(dt); };
 updateSkyDome(0);
-await loadStep(3, 61, 'Controls');
+await loadStep(3, 62, 'Controls');
 /* ================================================================================
    ENGINE 4: black glass HUD and touch controls
    ================================================================================ */
@@ -9107,7 +9107,7 @@ if (TOUCH) {
   const _show = show;
   show = id => { if (id) { release.forEach(f => f()); firing = false; keys.Space = keys.KeyC = false; more.classList.remove('open'); moreBtn.classList.remove('on'); } _show(id); };
 }
-await loadStep(4, 61, 'Crews and venues');
+await loadStep(4, 62, 'Crews and venues');
 /* ================================================================================
    ENGINE 5: ballistics and glass, armed citizens, gangs and crews, big venues
    ================================================================================ */
@@ -9744,7 +9744,7 @@ tick = raw => {
   if (!INNER.on && Math.abs(P.x) > EDGE && !inAirport(P.x, P.z, 2)) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 44); }
   for (const p of peds) { p.mesh.visible = Math.abs(p.x - P.x) < 120 && Math.abs(p.z - P.z) < 120; if (p.swing > 0) { p.swing -= raw; p.mesh.arms[1].rotation.x = -1.6; } }
 };
-await loadStep(5, 61, 'The map');
+await loadStep(5, 62, 'The map');
 
 /* =================================================================
    ENGINE 6: map kernel (1 pixel = 1 metre) and working venue crews
@@ -10008,10 +10008,10 @@ panic = (x, z, r) => {
 };
 const _tick6 = tick;
 tick = dt => { _tick6(dt); if (state === 'play') updateCrews(dt); };
-await loadStep(6, 61, 'Pictures');
+await loadStep(6, 62, 'Pictures');
 /* the pictures are in assets/art.js, loaded by the page before this script */
 const ART = window.SALTLINE_ART || {};
-await loadStep(7, 61, 'Streets');
+await loadStep(7, 62, 'Streets');
 
 /* =================================================================
    ENGINE 7: one unified world from the supplied art, denser streets,
@@ -10328,7 +10328,7 @@ tick = dt => {
   for (let i = 0; i < shopSigns.length; i++) shopSigns[i].position.y = 8.4 + Math.sin(performance.now() / 600 + i) * .25;
 };
 daemon('load', 0, watchLoad);
-await loadStep(8, 61, 'Light and the beach');
+await loadStep(8, 62, 'Light and the beach');
 
 /* =================================================================
    ENGINE 8: richer light, walk-in places, daily life, the beach,
@@ -10715,7 +10715,7 @@ function clearLens() {
 const nightFill = new T.PointLight(0xc8d4ff, 0, 11, 1.4); scene.add(nightFill);
 const _tick8 = tick;
 tick = dt => { _tick8(dt); if (state !== 'play' && state !== 'down' && state !== 'title') return; nightFill.intensity = darkness() * 7; nightFill.position.set((P.x + camera.position.x) / 2, P.y + 3.4, (P.z + camera.position.z) / 2); clearLens(); updateContact(); updateUnits(); updateLife(dt); updateBeach(dt); };
-await loadStep(9, 61, 'Towers, crowds and music');
+await loadStep(9, 62, 'Towers, crowds and music');
 /* =================================================================
    ENGINE 9: towers, casino, outlets, posters, night spots, crowd,
    your own music, easing camera, finishing pass, frame budget
@@ -11395,7 +11395,7 @@ tick = raw => {
 };
 chip.hidden = true;
 for (const u of units) if (u.lid) fold(u.lid, 0);
-await loadStep(10, 61, 'Your home and the hills');
+await loadStep(10, 62, 'Your home and the hills');
 /* =================================================================
    ENGINE 10: your home, the hills, the west side, the long beach
    and waterpark, the Skyline train, flowing traffic, more of everyone
@@ -12185,7 +12185,7 @@ tick = raw => {
   winM.emissiveIntensity = darkness() * .9;
   if ((waveT -= raw) <= 0) { waveT = .1; }
 };
-await loadStep(11, 61, 'Indoors and radio');
+await loadStep(11, 62, 'Indoors and radio');
 /* =================================================================
    ENGINE 11: dry indoors, radio, solid people, street fights,
    a working casino, busy shops, shoppers, a bigger fleet, cyclists,
@@ -12924,7 +12924,7 @@ const dialog = (() => {
 const confirmBox = (title, text, yes, no = 'Cancel', style = 'main') => dialog.ask(title, text, [[no, false], [yes, true, style]]).then(v => v === true);
 /* a button on the Settings tab of the pause screen: label() is shown, fn() runs on click, then the game saves */
 const settingBtn = (label, fn) => { const b = menuBtn(label, fn); parked.appendChild(b); return b; };
-await loadStep(12, 61, 'Traffic');
+await loadStep(12, 62, 'Traffic');
 /* =================================================================
    ENGINE 12: solid traffic, carjacking, tills, five guns with blood
    and recoil, recorded-feel sound, two-floor buildings, a private
@@ -13649,7 +13649,7 @@ function feminine(m) {
 if (save.partner && !PARTNERS[save.partner]) save.partner = 'lucia';
 if (mate) feminine(mate.mesh);
 const hooks12 = ({ SFX, doors, flights, tills, goInside, goOut, rob, scare, inner12: () => inner, floor12: () => floor12, ctxNow: () => ctxNow, overlap, BLD, WEAPONS, save: () => save, enterCar: c => enterCar(c), jacked, lockDoor, P, peds, weaponSet: i => { P.weapon = i; }, shoot: () => fireGun() });
-await loadStep(13, 61, 'Residents and gardens');
+await loadStep(13, 62, 'Residents and gardens');
 
 /* ================= ENGINE 13: falls, residents, gardens, casino tables, fixtures, hunger ================= */
 
@@ -14124,7 +14124,7 @@ tick = dt => {
   updateRags(dt); updateParked(); updateCitizens(dt); updateOccupants(); updateCasino13(dt); updateStalls(); updateHunger(dt); updateLod(dt);
 };
 const hooks13 = ({ rags, citizens, parkedCars, stalls, casino13, occupants, feed: feed13, fixtureAt, hurtMe: n => hurt(n), killPed: (p, b) => killPed(p, b), stateNow: () => state, match13: () => match });
-await loadStep(14, 61, 'Homes, lots and garages');
+await loadStep(14, 62, 'Homes, lots and garages');
 
 /* =================================================================
    ENGINE 14: the residence grounds, movable belongings, the dog,
@@ -15173,7 +15173,7 @@ tick = dt => {
 };
 syncHome();
 const hooks14 = ({ lots, lotSlots, bays, job14: () => job14, nodes14, edges14, todo14, buildEdges, preload14, NAV, onLot, ST14, L14, POOL, dog14, editAct, placedG: () => placedG, ripples, puddleAt, cyclists14: () => cyclists, takeBike, freshCar, enterCar: c => enterCar(c), exitCar: () => exitCar(true), setWanted, setSave: () => save, inCrowd: () => crowd });
-await loadStep(15, 61, 'Birds and street life');
+await loadStep(15, 62, 'Birds and street life');
 /* =================================================================
    ENGINE 15: one car model everywhere, puddles that dry out, people
    who run from a drawn gun, birds, street planting, pay phones, and
@@ -18508,7 +18508,7 @@ const ACT_ONE_JOBS = MISSIONS.length;
     } else speedSig = '';
   };
 }
-await loadStep(16, 61, 'Upgrading Saltline');
+await loadStep(16, 62, 'Upgrading Saltline');
 /* ================================================================================
    WORLD UPGRADE:
    - Expanded parking lots around malls & painted empty parking lines in open areas
@@ -20167,7 +20167,7 @@ await loadStep(16, 61, 'Upgrading Saltline');
     playerPos: [P.x, P.y, P.z],
   });
 }
-await loadStep(17, 61, 'Ghost afterlife and hospital wake-up');
+await loadStep(17, 62, 'Ghost afterlife and hospital wake-up');
 /* =================================================================
    GHOST AFTERLIFE & CALDER GENERAL HOSPITAL RECOVERY
    After dying: player separates into a light-blue see-through ghost
@@ -21179,7 +21179,7 @@ await loadStep(17, 61, 'Ghost afterlife and hospital wake-up');
     skipWakeUp: () => { if (ghostPhase === 'wakeup') finishHospitalWakeUp(); },
   };
 }
-await loadStep(18, 61, 'Holiday lights and decor');
+await loadStep(18, 62, 'Holiday lights and decor');
 /* =================================================================
    HOLIDAY MODULE: indoor decorated Christmas tree (NO electric lights
    inside — lights exist strictly outside!), outdoor house/street/
@@ -22874,7 +22874,7 @@ await loadStep(18, 61, 'Holiday lights and decor');
     setMode: m => { if (H_MODES.includes(m)) { hCfg.mode = m; persist(); syncPanelUI(); } },
   };
 })();
-await loadStep(19, 61, 'Pool and ocean swimming');
+await loadStep(19, 62, 'Pool and ocean swimming');
 /* Improved swimming animations for Player, Lucia, Biscuit (dog14), and adopted pet
    in the home pool (POOL), waterpark pools (WP.pools), and the South Beach sea. */
 (() => {
@@ -23204,7 +23204,7 @@ await loadStep(19, 61, 'Pool and ocean swimming');
     petState,
   };
 })();
-await loadStep(20, 61, 'Gas stations and traffic');
+await loadStep(20, 62, 'Gas stations and traffic');
 /* Five full-service gas stations placed in verified open areas around Saltline City,
    complete with flush connecting asphalt roads, illuminated canopies, convenience marts,
    price pylons, interactive refuel/repair, and AI traffic visiting in and out. */
@@ -23835,7 +23835,7 @@ await loadStep(20, 61, 'Gas stations and traffic');
     roads: stationRoads,
   };
 })();
-await loadStep(21, 61, 'Beach holiday decor and fireworks');
+await loadStep(21, 62, 'Beach holiday decor and fireworks');
 /* Beach Christmas decorations (glowing trees, presents, pier festoon arches, candy-cane ramp posts,
    sandman, reindeer) plus huge 15-second aerial fireworks every night at 10pm (clock >= 1320). */
 (() => {
@@ -24589,7 +24589,7 @@ await loadStep(21, 61, 'Beach holiday decor and fireworks');
     mailboxesHit: mailboxes.filter(m => m.hit).length,
   });
 })();
-await loadStep(22, 61, 'Upgrading optics and weapons');
+await loadStep(22, 62, 'Upgrading optics and weapons');
 /* ================================================================================
    SCOPES, OPTICS, AIMING & FIRING UPGRADE:
    - Upgraded precision optics for scoped rifles (adjustable zoom via Q / mouse
@@ -24941,7 +24941,7 @@ await loadStep(22, 61, 'Upgrading optics and weapons');
     vapors: vaporTrails.length,
   });
 }
-await loadStep(23, 61, 'Adding biker ragdoll physics');
+await loadStep(23, 62, 'Adding biker ragdoll physics');
 /* ================================================================================
    BIKER & BIKE RAGDOLL PHYSICS:
    When a cyclist or motorcycle/bicycle rider is struck by a car, bullet, blast,
@@ -25396,7 +25396,7 @@ await loadStep(23, 61, 'Adding biker ragdoll physics');
     respawning: respawnQueue.length,
   });
 }
-await loadStep(24, 61, 'Adding bird hunting effects');
+await loadStep(24, 62, 'Adding bird hunting effects');
 /* ================================================================================
    SHOOTABLE BIRDS WITH 3 KILL ANIMATIONS, FEATHERS & FLYING PARTS:
    Lets players shoot pigeons, gulls, cardinals (birds15), and high sky gulls
@@ -25743,7 +25743,7 @@ await loadStep(24, 61, 'Adding bird hunting effects');
     spirals: spirals.length,
   });
 }
-await loadStep(25, 61, 'Adding map teleport and drop animations');
+await loadStep(25, 62, 'Adding map teleport and drop animations');
 /* =================================================================
    MAP TELEPORT, 3-FT DROP & 5 STUMBLE ANIMATIONS
    Tapping any location on the map (#bigmap) or location list moves
@@ -26121,7 +26121,7 @@ await loadStep(25, 61, 'Adding map teleport and drop animations');
     names: STUMBLE_NAMES,
   };
 })();
-await loadStep(26, 61, 'Upgrading home TV, bath, and lighting');
+await loadStep(26, 62, 'Upgrading home TV, bath, and lighting');
 /* =================================================================
    HOME EXPERIENCE UPGRADE
    - Live animated TV screen CanvasTexture (5 channels!) attached to
@@ -26614,7 +26614,7 @@ await loadStep(26, 61, 'Upgrading home TV, bath, and lighting');
     get bedBlend() { return bedBlend; },
   };
 })();
-await loadStep(27, 61, 'Adding Lucia touch and ragdoll physics');
+await loadStep(27, 62, 'Adding Lucia touch and ragdoll physics');
 /* =================================================================
    LUCIA SOLID TOUCH / BUMP & 3D RAGDOLL PHYSICS
    - Solid player-to-Lucia collision so you can walk into, touch, and
@@ -27017,7 +27017,7 @@ await loadStep(27, 61, 'Adding Lucia touch and ragdoll physics');
     get lastPos() { return { x: lastMateX, z: lastMateZ }; },
   };
 })();
-await loadStep(28, 61, 'Upgrading vehicle entry, traffic flow, and crowds');
+await loadStep(28, 62, 'Upgrading vehicle entry, traffic flow, and crowds');
 /* ============================================================================
    ENTRY CINEMATICS, COLLISION-AVOIDANCE TRAFFIC, 30s TOWING & PED REACTIONS
    1. Lucia always sits inside the cabin passenger seat next to the driver,
@@ -27912,7 +27912,7 @@ await loadStep(28, 61, 'Upgrading vehicle entry, traffic flow, and crowds');
     triggerTowNow: c => { if (c) { c.abandonedT = TOW_DELAY_SEC; startTowJob(c); } },
   };
 })();
-await loadStep(29, 61, 'Optimizing render pipeline');
+await loadStep(29, 62, 'Optimizing render pipeline');
 /* ================================================================================
    PIPELINE: Streaming, light-pooling, reflection-gating, spatial chunk culling,
    and frame-budget controller so Saltline runs smoothly while flying AND at home
@@ -28427,7 +28427,7 @@ await loadStep(29, 61, 'Optimizing render pipeline');
     totalChunks: streamList.length,
   });
 })();
-await loadStep(30, 61, 'Upgrading police pursuit & heavy arsenal');
+await loadStep(30, 62, 'Upgrading police pursuit & heavy arsenal');
 /* =====================================================================
    LAW ENFORCEMENT OVERHAUL, TRAFFIC YIELDING, TRACK-AND-FIND RADAR,
    IMPROVED POLICE CARS, HEAVY ARSENAL (MG / MINIGUN / BAZOOKA / GRENADE),
@@ -30346,7 +30346,7 @@ await loadStep(30, 61, 'Upgrading police pursuit & heavy arsenal');
     get maxHp() { return TARGET_HP; },
   };
 }
-await loadStep(31, 61, 'Adding blast ragdoll & vehicle impact physics');
+await loadStep(31, 62, 'Adding blast ragdoll & vehicle impact physics');
 /* =====================================================================
    SUPER UNIQUE RAGDOLL EXPLOSION & VEHICLE BLAST PHYSICS SYSTEM
    - Every explosion computes a blast profile scaled by size, power, and
@@ -31060,7 +31060,7 @@ await loadStep(31, 61, 'Adding blast ragdoll & vehicle impact physics');
     trigger: (x, y, z, r = 10, p = 320) => triggerBlastPhysics(x, y, z, r, p, null),
   };
 }
-await loadStep(32, 61, 'Syncing weapon ammo & gunplay FX');
+await loadStep(32, 62, 'Syncing weapon ammo & gunplay FX');
 /* =====================================================================
    WEAPON AMMO INTEGRITY + GUNPLAY VFX & ANIMATION UPGRADE
    - Canonical mag/reserve ammo table for ALL weapons (0..16), fixing
@@ -31573,7 +31573,7 @@ await loadStep(32, 61, 'Syncing weapon ammo & gunplay FX');
     onShot: f => shotHooks.push(f),
   };
 }
-await loadStep(33, 61, 'Adding Lucia commands & parkour moves');
+await loadStep(33, 62, 'Adding Lucia commands & parkour moves');
 /* =====================================================================
    LUCIA ACTION BAR (Stay / Follow / Attack) + JUMP & ROLL ANIMATIONS
    - Separate 3-button strip positioned just above the bottom bar.
@@ -31984,7 +31984,7 @@ await loadStep(33, 61, 'Adding Lucia commands & parkour moves');
   /* Initial sync */
   syncLuciaBar();
 })();
-await loadStep(34, 61, 'Setting up drone chase camera');
+await loadStep(34, 62, 'Setting up drone chase camera');
 /* =====================================================================
    CINEMATIC DRONE CHASING CAMERA FOR DRIVING
    - Smooth aerial drone follow that breathes organically closer and
@@ -32216,7 +32216,7 @@ await loadStep(34, 61, 'Setting up drone chase camera');
 
   window.__droneCam = dc;
 })();
-await loadStep(35, 61, 'Connecting Saltline Online');
+await loadStep(35, 62, 'Connecting Saltline Online');
 /* ================================================================================
    SALTLINE ONLINE — FIREBASE AUTH, PERSISTENT ACCOUNTS (AI STUDIO + NETLIFY),
    LIVE MULTIPLAYER MAP & 3D AVATARS, PHONE COMMUNICATION & LARGE SPEECH BUBBLES
@@ -33833,7 +33833,7 @@ await loadStep(35, 61, 'Connecting Saltline Online');
     sendBubble: (text, toUid = 'all') => sendChatMessage(text, toUid, toUid === 'all' ? 'All Players' : 'Player'),
   };
 })();
-await loadStep(36, 61, 'Tracers and muzzle blasts');
+await loadStep(36, 62, 'Tracers and muzzle blasts');
 /* =====================================================================
    GUN VISUALS AND HANDLING
    - Every gun class leaves its own tracer colour, thickness, speed and
@@ -34214,7 +34214,7 @@ try {
 
   window.__wallDamage = { get spots() { return spots.size; }, wallHit, blastWalls, chunk, puffDust };
 } catch (e) { console.error('wall-damage: this feature failed to start and is off', e); }
-await loadStep(37, 61, 'HD sound');
+await loadStep(37, 62, 'HD sound');
 /* =====================================================================
    HD AUDIO
    Every sound in the game is made in code, so "HD" here means better
@@ -34597,7 +34597,7 @@ try {
   setup();
   HD.playBuf = playBuf;
 } catch (e) { console.error('hd-audio: this feature failed to start and is off', e); }
-await loadStep(38, 61, 'Police waves and barricades');
+await loadStep(38, 62, 'Police waves and barricades');
 /* =====================================================================
    POLICE UPGRADE
    Builds on law-arsenal.js (its waves, tracking and property siege):
@@ -35077,7 +35077,7 @@ try {
     window.__luciaDock = { place, get inDeck() { return document.body.classList.contains('lucia-in-deck'); } };
   }
 } catch (e) { console.error('lucia-dock: this feature failed to start and is off', e); }
-await loadStep(39, 61, 'Top HUD tidy-up');
+await loadStep(39, 62, 'Top HUD tidy-up');
 /* ---------- Top HUD tidy-up on touch screens ----------
    - The four quick gun buttons (MG, MINI, RPG, NADE) are gone; those guns are
      still picked with the GUN button and the weapon wheel.
@@ -35392,7 +35392,7 @@ try {
   tick = dt => { _tickHL(dt); if (state === 'play' || state === 'down') updateHL(Math.min(.05, Math.max(.001, dt || .016))); };
   window.__headlights = { get highBeam() { return highBeam; }, slots };
 } catch (e) { console.error('headlights: this feature failed to start and is off', e); }
-await loadStep(40, 61, 'Home damage and repair');
+await loadStep(40, 62, 'Home damage and repair');
 /* =====================================================================
    HOME DAMAGE AND REPAIR
    Your house (engine10's Residence) now takes damage piece by piece:
@@ -35744,7 +35744,7 @@ try {
   const _tickEX = tick, exStep = FXM.guard('extras', dt => { stepRoom(dt); stepGearHud(dt); stepFires(dt); });
   tick = raw => { _tickEX(raw); exStep(Math.min(.05, Math.max(.001, raw || .016))); };
 } catch (e) { console.error('extras: this feature failed to start and is off', e); }
-await loadStep(41, 61, 'Parks and buildings for empty lots');
+await loadStep(41, 62, 'Parks and buildings for empty lots');
 /* =====================================================================
    CITY FILL: parks and buildings for the empty lots
    At start-up this scans the land on a 20 m grid for ground that has
@@ -35859,7 +35859,7 @@ try {
   if (litMats.length) daemon('cityfill-lights', 2, () => { const k = clamp((darkness() - .25) * 2, 0, 1) * .9; for (const m of litMats) m.emissiveIntensity = k; });
   window.__cityFill = made;
 } catch (e) { console.error('city-fill: this feature failed to start and is off', e); }
-await loadStep(42, 61, 'Glass and blood');
+await loadStep(42, 62, 'Glass and blood');
 /* =====================================================================
    BREAKING GLASS AND BLOOD SPLATTERS
    Glass: every break now throws shards of three shapes along the hit,
@@ -36065,7 +36065,7 @@ try {
   tick = dt => { _tickGB(dt); if (state === 'play' || state === 'down') stepGB(Math.min(dt, .05)); };
   window.__glassBlood = { burst, splat, get shards() { return shards.reduce((n, a) => n + a.filter(s => s.t > 0).length, 0); }, get carpet() { return carpet.length; } };
 } catch (e) { console.error('glass-blood: this feature failed to start and is off', e); }
-await loadStep(43, 61, 'Pro aim');
+await loadStep(43, 62, 'Pro aim');
 /* =====================================================================
    PRO AIM
    Holding AIM now zooms in on what you point at, like a real shooter:
@@ -36162,7 +36162,7 @@ try {
   };
   window.__proAim = { get target() { return target; }, get locked() { return locked; }, get zoom() { return zoomFov; } };
 } catch (e) { console.error('pro-aim: this feature failed to start and is off', e); }
-await loadStep(44, 61, 'Comic police chases');
+await loadStep(44, 62, 'Comic police chases');
 /* =====================================================================
    COMIC POLICE CHASES, LOUDSPEAKER AND THE NEGOTIATOR
    - Chases look and sound like a cartoon: POW / BAM / WHAM / SCREECH /
@@ -36417,7 +36417,7 @@ try {
   tick = dt => { _tickCP(dt); if (state === 'play' || state === 'down') stepAll(Math.min(dt, .05)); };
   window.__comicPolice = { pop, TOON, get negotiator() { return neg.on; }, speak: (t) => speak(t, 1), endNegotiator };
 } catch (e) { console.error('comic-police: this feature failed to start and is off', e); }
-await loadStep(45, 61, 'Saltline State Prison');
+await loadStep(45, 62, 'Saltline State Prison');
 /* =====================================================================
    SALTLINE STATE PRISON (80 parts: 50 below, and 30 more in the second list)
    A new district past the far west edge, reached by a causeway from the
@@ -36812,7 +36812,7 @@ try {
     parts: 80,
   };
 } catch (e) { console.error('prison: this feature failed to start and is off', e); }
-await loadStep(46, 61, 'Arrests and booking');
+await loadStep(46, 62, 'Arrests and booking');
 /* =====================================================================
    ARRESTS: CUFFS, THE RIDE, PROCESSING, RELEASE
    Police can now arrest you:
@@ -37001,7 +37001,7 @@ try {
   tick = dt => { _tickAR(dt); stepG(Math.min(dt, .05)); };
   window.__arrest = { surrender, get busy() { return !!S.stage; }, get stage() { return S.stage; }, state: S, skip: () => { if (S.stage === 'process') { stepI = steps.length; showStep(); } } };
 } catch (e) { console.error('arrest: this feature failed to start and is off', e); }
-await loadStep(47, 61, 'SWAT and the command post');
+await loadStep(47, 62, 'SWAT and the command post');
 /* =====================================================================
    HEAVY POLICE: ENFORCER TRUCKS, SWAT TRANSPORTERS, THE COMMAND POST,
    NEGOTIATION BREAKS AND A WAY OUT
@@ -37300,7 +37300,7 @@ try {
   clearCops = () => { _clearCopsSW(); teams.length = 0; if (cmd.on) teardown(false); cmd.gone = false; };
   window.__swatCommand = { teams, cmd, nb, deploy, makeHeavy, startBreak, markExit };
 } catch (e) { console.error('swat-command: this feature failed to start and is off', e); }
-await loadStep(48, 61, 'Police tactics and breaching');
+await loadStep(48, 62, 'Police tactics and breaching');
 /* =====================================================================
    POLICE GO IN AFTER YOU, AND THEIR TACTICS CHANGE WITH THEIR NUMBERS
    - Buildings: hide inside a shop, office or flat while wanted and the
@@ -37474,7 +37474,7 @@ try {
   tick = dt => { _tickPB(dt); if (state === 'play') stepAll(Math.min(dt, .05)); };
   window.__policeBreach = { bld, home, tac };
 } catch (e) { console.error('police-breach: this feature failed to start and is off', e); }
-await loadStep(49, 61, 'Hospital staff');
+await loadStep(49, 62, 'Hospital staff');
 /* =====================================================================
    CALDER GENERAL: A LIVING WARD AND A BEDSIDE TEAM WHEN YOU WAKE UP
    - Staff move through the ward: a nurse pushing a patient in a
@@ -37538,7 +37538,7 @@ try {
   tick = dt => { _tickHL(dt); stepG(Math.min(dt, .05)); };
   window.__hospitalLife = { walkers, bedside };
 } catch (e) { console.error('hospital-life: this feature failed to start and is off', e); }
-await loadStep(50, 61, 'Lucia commando');
+await loadStep(50, 62, 'Lucia commando');
 /* =====================================================================
    LUCIA THE COMMANDO (the ATTACK order)
    On ATTACK Lucia no longer runs straight at the nearest enemy. She:
@@ -37676,7 +37676,7 @@ try {
   };
   window.__luciaCommando = cm;
 } catch (e) { console.error('lucia-commando: this feature failed to start and is off', e); }
-await loadStep(51, 61, 'Prison or a job');
+await loadStep(51, 62, 'Prison or a job');
 /* ---------- The job card: prison, or a job ----------
    The game no longer opens on a job offer. The first time the player
    commits a crime, and every time after that when the police would arrest
@@ -37793,7 +37793,7 @@ try {
   };
   window.__jobCard = { offer, get open() { return open; }, get busy() { return open || retryT > 0 || retryAfterDown || firstT > 0; } };
 } catch (e) { console.error('job-card: this feature failed to start and is off', e); }
-await loadStep(52, 61, 'Courts, cafes and lights by the parks');
+await loadStep(52, 62, 'Courts, cafes and lights by the parks');
 /* ---------- Park life: courts, a cafe, more green, paths, benches and lights ----------
    Beside every park (the city's park blocks and the parks in the open lots)
    this adds, where there is free ground next to it:
@@ -37999,7 +37999,7 @@ try {
 
   window.__parkLife = { parks: parks.length, courts, cafes: cafesN, lawns, lamps: lampsAt.length, placed };
 } catch (e) { console.error('park-life: this feature failed to start and is off', e); }
-await loadStep(53, 61, 'Saltline International Airport');
+await loadStep(53, 62, 'Saltline International Airport');
 /* ---------- Saltline International Airport ----------
    A new island off the north shore, reached by a causeway road from the
    east district (and listed under Travel on the phone). It has:
@@ -38062,7 +38062,8 @@ try {
   B(TX0 - 3, TX1 + 3, TZ0 - 3, TZ1 + 3, TH - 1, TH, 'roof'); B(TX0 + 10, TX1 - 10, TZ1, TZ1 + 9, 4.6, 5, 'roof');
   for (let x = TX0 + 12; x < TX1 - 10; x += 20) B(x - .2, x + .2, TZ1 + 8.4, TZ1 + 8.8, 0, 4.6, 'frame');
   sign('SALTLINE INTERNATIONAL', '#ffffff', 610, 11.2, TZ1 + 1.4, 0, 48);
-  sign('DEPARTURES', '#ffd58a', 610, 5.6, TZ1 + 9.2, 0, 14);
+  sign('DEPARTURES', '#ffd58a', 585, 5.6, TZ1 + 9.2, 0, 14);
+  sign('ARRIVALS', '#8ff0a4', 665, 5.6, TZ1 + 9.2, 0, 12);
   for (const x of [540, 610, 680]) {
     B(x - 1.6, x + 1.6, TZ0 - 22, TZ0, 4, 7, 'frame'); B(x - 1.8, x + 1.8, TZ0 - 22, TZ0, 7, 7.3, 'roof');
     for (const z of [TZ0 - 20, TZ0 - 10]) B(x - .3, x + .3, z - .3, z + .3, 0, 4, 'dark', true);
@@ -38098,6 +38099,7 @@ try {
 
   /* ---------- airliners ---------- */
   const livery = [[0xf4f6f8, 0x234a8f], [0xf4f6f8, 0xc8262e], [0xf4f6f8, 0x2f8f6a], [0xf4f6f8, 0xf2a02a]];
+  const planes = [];
   function makePlane(n) {
     const g = new T.Group(), [body, stripe] = livery[n % livery.length], bm = mat(body, { roughness: .35, metalness: .2 }), sm = mat(stripe, { roughness: .4 });
     const fus = new T.Mesh(new T.CylinderGeometry(2, 2, 30, 18).rotateX(Math.PI / 2), bm); fus.position.y = 3.6; g.add(fus);
@@ -38113,6 +38115,22 @@ try {
     for (const [x, z] of [[0, 11], [-3, -1], [3, -1]]) { add(.18, 2, .18, x, 1, z, M.dark); add(.35, .7, .7, x, .35, z, M.dark); }
     const beacon = add(.3, .3, .3, 0, 5.7, 0, M.lampR);
     g.userData.beacon = beacon;
+    /* more detail: cockpit windows, doors, winglets, flaps, pylons, fan faces, exhausts, belly, lights, gear */
+    add(2.6, .55, 1.3, 0, 4.85, 13.9, M.dark, 0).rotation.x = -.5;
+    for (const s of [-1, 1]) {
+      for (const z of [11.2, -12.4]) { add(.05, 1.9, .08, s * 2.03, 3.7, z - .5, M.dark); add(.05, 1.9, .08, s * 2.03, 3.7, z + .5, M.dark); add(.05, .08, 1.08, s * 2.03, 4.64, z, M.dark); }
+      add(.3, 1.6, 1.2, s * 17.1, 3.9, -1.2, sm, s * .32);                          /* winglet */
+      add(8.5, .12, 1.1, s * 9.5, 2.78, -1.3, M.roof, s * .32);                     /* flaps */
+      add(.35, .9, 2.6, s * 6.6, 2.6, 3.6, bm, 0);                                  /* pylon */
+      const fan = new T.Mesh(new T.CircleGeometry(.78, 14), M.dark); fan.position.set(s * 6.6, 1.9, 5.02); g.add(fan);
+      const ex = new T.Mesh(new T.ConeGeometry(.55, 1.2, 12).rotateX(-Math.PI / 2), M.dark); ex.position.set(s * 6.6, 1.9, 1); g.add(ex);
+      const nav = new T.Mesh(new T.SphereGeometry(.16, 8, 6), new T.MeshBasicMaterial({ color: s < 0 ? 0xff2a2a : 0x2aff5a })); nav.position.set(s * 17.2, 3.5, -.6); g.add(nav);
+    }
+    add(3.2, .8, 9, 0, 1.85, 0, bm);                                                   /* belly fairing */
+    const strobe = new T.Mesh(new T.SphereGeometry(.18, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff })); strobe.position.set(0, 4.4, -21); g.add(strobe); g.userData.strobe = strobe;
+    g.userData.gear = g.children.filter(o => o.position.y < 1.2 && Math.abs(o.position.x) < 3.5 && o.geometry === geoB && o.scale.y <= 2.01 && o.scale.x < .8);
+    if (typeof window.__planeDecal === 'function') try { window.__planeDecal(g); } catch (e) {}
+    planes.push(g);
     root.add(g); return g;
   }
   const gates = [[540, -462], [610, -462], [680, -462]];
@@ -38160,48 +38178,229 @@ try {
     cash(-f[2]); persist();
     banner(f[1], `Boarding now · $${f[2]}`, '#3fe0c5', 2.4); Audio_.tone(660, .12, .2); Audio_.tone(880, .2, .2);
     const plane = makePlane((f[2] / 10) | 0); plane.position.set(RX0 + 10, 0, RY); plane.rotation.y = Math.PI / 2;
-    flight = { t: 0, plane, to, name: f[1], scenic: f[0] === 'scenic', dur: f[0] === 'scenic' ? 30 : 18, was: { x: P.x, z: P.z } };
+    flight = buildFlight(plane, to, f[1], f[0] === 'scenic');
     P.mesh.visible = false; if (mate) mate.order = 'follow';
   }
-  /* the flight path: run down the runway, climb, cross the city towards the destination */
-  const fp = new T.Vector3(), fl = new T.Vector3();
-  function flightPos(t, f) {
-    const run = 7;
-    if (t < run) { const u = t / run; return fp.set(RX0 + 10 + u * u * 330, 0, RY); }
-    const k = (t - run) / (f.dur - run), sx = RX0 + 340, tx = f.scenic ? 0 : f.to.x, tz = f.scenic ? 0 : f.to.z;
-    if (f.scenic) { const a = k * Math.PI * 2; return fp.set(lerp(sx, 0, Math.min(1, k * 3)) + Math.sin(a) * 260 * Math.min(1, k * 3), 70 + Math.min(1, k * 4) * 60, lerp(RY, 0, Math.min(1, k * 3)) + Math.cos(a) * 200 * Math.min(1, k * 3) - 100 * (1 - Math.min(1, k * 3))); }
-    return fp.set(lerp(sx, tx, k), Math.min(110, (t - run) * 14) * (1 - Math.max(0, k - .8) * 3), lerp(RY, tz, k));
+  /* ---------- the flight ----------
+     Engines spool up at the end of the runway, the plane rolls and speeds up, lifts its nose and climbs,
+     tucks its wheels away, banks into its turns, flies over where you are going (a loop over the city on
+     the scenic flight), then comes back, lines up with the runway from the west, lowers its wheels, flares,
+     touches down with a puff of tyre smoke and brakes to a stop. Then you are at your destination.
+     All the way you can look around the plane: drag, or use the thumbstick, and pinch or scroll to zoom. */
+  const SPOOL = 2.6, ROLL_A = 8.5, VR = 74, T0x = RX0 + 10;
+  const ROLL_S = VR * VR / (2 * ROLL_A);
+  function buildFlight(plane, to, name, scenic) {
+    const V = (x, y, z) => new T.Vector3(x, y, z);
+    const lift = V(T0x + ROLL_S, 0, RY), pts = [lift, V(T0x + ROLL_S + 220, 28, RY), V(T0x + ROLL_S + 520, 90, RY - 40)];
+    if (scenic) pts.push(V(560, 130, -200), V(250, 140, 120), V(-150, 140, 200), V(-250, 130, -120), V(0, 135, -260));
+    else { const tx = to.x, tz = to.z; pts.push(V(lerp(T0x + 800, tx, .5), 130, lerp(RY - 40, tz, .5)), V(tx, 120, tz), V(tx - 160, 125, tz - 120)); }
+    const TD = V(T0x + 60, 0, RY);
+    pts.push(V(RX0 - 760, 150, RY - 260), V(RX0 - 520, 95, RY), V(RX0 - 240, 38, RY), V(RX0 - 60, 9, RY), TD);
+    const curve = new T.CatmullRomCurve3(pts, false, 'centripetal', .5);
+    return { t: 0, plane, to, name, scenic, curve, len: curve.getLength(), s: 0, v: 0, phase: 'spool', bank: 0, yawPrev: Math.PI / 2, pitch: 0, smoke: 0, was: { x: P.x, z: P.z },
+      cam: { yaw: Math.PI + .5, pitch: .22, dist: 46, off: new T.Vector3(), init: false } };
   }
+  const fp = new T.Vector3(), fl = new T.Vector3(), tg = new T.Vector3();
   function stepFlight(dt) {
     const f = flight; if (!f) return;
     f.t += dt;
-    const p = flightPos(f.t, f).clone(), n = flightPos(f.t + .3, f);
-    f.plane.position.copy(p); f.plane.rotation.set(0, Math.atan2(n.x - p.x, n.z - p.z), 0); f.plane.rotateX(-Math.atan2(n.y - p.y, Math.hypot(n.x - p.x, n.z - p.z)) * .8);
-    P.x = p.x; P.z = p.z; P.y = 0; P.vy = 0;
-    if (Math.random() < dt * 8) Audio_.noise(.2, .16, 420);
-    if (f.t >= f.dur) {
-      root.remove(f.plane);
-      P.x = f.to.x; P.z = f.to.z; P.y = 0; P.yaw = camYaw = f.to.yaw; P.mesh.visible = true; collide(P, 1);
-      if (mate && !mate.ride) { mate.x = P.x + 1.5; mate.z = P.z + 1; }
-      banner('Landed', f.name, '#8ff0a4', 2.6); Audio_.tone(523, .2, .2);
-      flight = null;
+    const g = f.plane; let x, y, z, yaw = Math.PI / 2, pitch = 0, roll = 0;
+    if (f.phase === 'spool') {
+      x = T0x; y = 0; z = RY;
+      if (f.t >= SPOOL) { f.phase = 'roll'; f.rt = 0; }
+    } else if (f.phase === 'roll') {
+      f.rt += dt; const d = Math.min(ROLL_S, .5 * ROLL_A * f.rt * f.rt); f.v = ROLL_A * f.rt;
+      x = T0x + d; y = 0; z = RY;
+      pitch = clamp((d - ROLL_S * .78) / (ROLL_S * .22), 0, 1) * .16;             /* the nose comes up near the end of the roll */
+      if (d >= ROLL_S) { f.phase = 'air'; f.s = 0; }
+    } else if (f.phase === 'air') {
+      const left = f.len - f.s;
+      const cruise = f.s < 600 ? lerp(VR, 96, f.s / 600) : left < 900 ? lerp(62, 96, left / 900) : 96;
+      f.v = lerp(f.v, cruise, Math.min(1, dt * .8));
+      f.s = Math.min(f.len, f.s + f.v * dt);
+      const pt = f.curve.getPointAt(f.s / f.len, fp), tan = f.curve.getTangentAt(f.s / f.len, tg);
+      x = pt.x; y = Math.max(0, pt.y); z = pt.z;
+      yaw = Math.atan2(tan.x, tan.z);
+      pitch = Math.asin(clamp(tan.y, -1, 1)) * .9;
+      if (left < 90) pitch = Math.max(pitch, .02) + .09 * (1 - left / 90);          /* the flare just before touchdown */
+      const yr = angDiff(yaw, f.yawPrev) / Math.max(dt, 1e-3); f.yawPrev = yaw;
+      f.bank = lerp(f.bank, clamp(-yr * f.v / 9.8 * .55, -.55, .55), Math.min(1, dt * 1.6));
+      roll = f.bank * clamp(y / 20, 0, 1);
+      if (f.s >= f.len - .01) { f.phase = 'rollout'; f.ro = 0; f.rv = f.v; f.rx = x; f.smoke = 1; }
+    } else if (f.phase === 'rollout') {
+      f.ro += dt; const dec = 7, v = Math.max(0, f.rv - dec * f.ro), d = (f.rv * f.rv - v * v) / (2 * dec);
+      x = f.rx + d; y = 0; z = RY; pitch = .11 * Math.max(0, 1 - f.ro / 1.2); f.v = v;
+      if (v <= 0) { f.phase = 'stop'; f.st = 0; f.stopX = x; }
+    } else {
+      f.st += dt; x = f.stopX; y = 0; z = RY;
+      if (f.st > 1.6) return landFlight(f);
     }
+    if (f.smoke > 0) { f.smoke -= dt; if (typeof puff === 'function' && Math.random() < .8) for (const s of [-3, 3]) puff('smoke', x + Math.sin(yaw) * -1 + Math.cos(yaw) * s, .4, z + Math.cos(yaw) * -1 - Math.sin(yaw) * s, 2, 1.2, .5, .9); }
+    g.position.set(x, y, z); g.rotation.set(0, yaw, 0); g.rotateX(-pitch); g.rotateZ(roll);
+    const gearDown = y < 45; for (const k of g.userData.gear || []) k.visible = gearDown;
+    if (g.userData.strobe) g.userData.strobe.visible = Math.sin(f.t * 9) > .85;
+    P.x = x; P.z = z; P.y = 0; P.vy = 0;
+    const thr = f.phase === 'spool' ? f.t / SPOOL : f.phase === 'roll' || f.phase === 'air' ? 1 : .45;
+    if (Math.random() < dt * 10) Audio_.noise(.22, .08 + .12 * thr, 300 + thr * 260);
+  }
+  function landFlight(f) {
+    root.remove(f.plane); const i = planes.indexOf(f.plane); if (i >= 0) planes.splice(i, 1);
+    P.x = f.to.x; P.z = f.to.z; P.y = 0; P.yaw = camYaw = f.to.yaw; P.mesh.visible = true; collide(P, 1);
+    if (mate && !mate.ride) { mate.x = P.x + 1.5; mate.z = P.z + 1; }
+    banner('Landed', f.scenic ? 'Back at Saltline International' : f.name, '#8ff0a4', 2.6); Audio_.tone(523, .2, .2);
+    flight = null;
   }
   activity(610, TZ1 + 7, 'Buy a flight ticket', 0, () => { ticketDesk(); }, 2.6);
   { const desk = box(6, 1.1, 1, M.white, 610, .55, TZ1 + 5, root); desk.castShadow = true; addCollider(607, 613, TZ1 + 4.5, TZ1 + 5.5, 1.1);
     const clerk = person(0x234a8f, 0x2a2d33, 0x20140c); clerk.position.set(610, 0, TZ1 + 4.2); root.add(clerk); }
 
-  /* the plane you are on: the camera rides behind it, and you can't move until it lands */
+  /* the plane you are on: you can't move until it lands, and you can look all around it */
   const _updatePlayerAP = updatePlayer;
   updatePlayer = dt => { if (flight) return; _updatePlayerAP(dt); };
+  const drag = new Map(); let pinch0 = 0;
+  const viewEl = document.getElementById('view') || document;
+  viewEl.addEventListener('pointerdown', e => { if (!flight) return; drag.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (drag.size === 2) { const [a, b] = [...drag.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); } });
+  addEventListener('pointermove', e => {
+    if (!flight || !drag.has(e.pointerId)) return;
+    const q = drag.get(e.pointerId), c = flight.cam;
+    if (drag.size === 2) { q.x = e.clientX; q.y = e.clientY; const [a, b] = [...drag.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0) c.dist = clamp(c.dist * pinch0 / d, 16, 110); pinch0 = d; return; }
+    c.yaw -= (e.clientX - q.x) * .006; c.pitch = clamp(c.pitch + (e.clientY - q.y) * .004, -.35, 1.2); q.x = e.clientX; q.y = e.clientY;
+  });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { drag.delete(e.pointerId); if (drag.size < 2) pinch0 = 0; });
+  addEventListener('wheel', e => { if (flight) flight.cam.dist = clamp(flight.cam.dist * (e.deltaY > 0 ? 1.1 : .9), 16, 110); }, { passive: true });
   const _updateCameraAP = updateCamera;
   updateCamera = dt => {
     _updateCameraAP(dt);
     if (!flight || state !== 'play') return;
-    const p = flight.plane.position, yaw = flight.plane.rotation.y;
-    fl.set(p.x - Math.sin(yaw) * 46, p.y + 14, p.z - Math.cos(yaw) * 46);
-    camera.position.lerp(fl, Math.min(1, dt * 3)); camera.lookAt(p.x + Math.sin(yaw) * 20, p.y + 3, p.z + Math.cos(yaw) * 20);
+    const c = flight.cam, p = flight.plane.position, yaw = flight.plane.rotation.y;
+    if (typeof stick !== 'undefined' && (Math.abs(stick.x) > .08 || Math.abs(stick.y) > .08)) { c.yaw -= stick.x * dt * 1.8; c.pitch = clamp(c.pitch + stick.y * dt * 1.1, -.35, 1.2); }
+    const a = yaw + c.yaw, hz = Math.cos(c.pitch) * c.dist;
+    fl.set(Math.sin(a) * hz, Math.sin(c.pitch) * c.dist + 3, Math.cos(a) * hz);
+    /* the offset from the plane is smoothed, not the position, so the view is steady at any speed */
+    if (!c.init) { c.init = true; c.off.copy(fl); } else c.off.lerp(fl, Math.min(1, dt * 3.5));
+    camera.position.set(p.x + c.off.x, Math.max(1.2, p.y + c.off.y), p.z + c.off.z);
+    camera.lookAt(p.x, p.y + 3, p.z);
   };
+
+  /* ---------- the terminal in detail: doors, boards, check-in queue, food, gate lounges, arrivals ---------- */
+  const det = new T.Group(); det.name = 'airport-details'; root.add(det);
+  const dk = M.dark, gl = M.glass;
+  const bx = (w, h, d, m, x, y, z) => { const k = box(w, h, d, m, x, y, z, det); k.castShadow = false; return k; };
+  const own = m => { if (m.parent) m.parent.remove(m); det.add(m); return m; };
+  /* two entrances with sliding glass doors: departures on the left, arrivals on the right */
+  const doors = [];
+  for (const [dx, col] of [[585, 0xffd58a], [665, 0x8ff0a4]]) {
+    bx(8.4, 3.4, .3, dk, dx, 1.7, TZ1 + .16);
+    for (const s of [-1, 1]) doors.push({ m: bx(1.9, 3, .12, gl, dx + s * 1, 1.55, TZ1 + .36), x0: dx + s * 1, s, cx: dx });
+    bx(8.6, .5, .5, mat(col, { emissive: col, emissiveIntensity: .35 }), dx, 3.6, TZ1 + .3);
+  }
+  /* departures and arrivals boards on the front of the terminal */
+  const boards = [];
+  function board(x, title, arr) {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
+    const tex = new T.CanvasTexture(cv), m = new T.Mesh(new T.PlaneGeometry(13, 6.5), new T.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    m.position.set(x, 8.2, TZ1 + .3); det.add(m); bx(13.6, 7.1, .2, dk, x, 8.2, TZ1 + .15);
+    boards.push({ g: cv.getContext('2d'), tex, title, arr, sig: '' });
+  }
+  board(575, 'DEPARTURES', false); board(655, 'ARRIVALS', true);
+  const DEST = ['Scenic · Port Calder', 'Calder Hills', 'Saltline Stadium', 'Calder Galleria', 'The Calder Grand', 'Breakwater Beach', 'Harbour Isle', 'North Cape', 'Vancouver', 'Seaview'];
+  function drawBoards() {
+    const mins = Math.floor(clock);
+    for (const b of boards) {
+      const sig = b.title + Math.floor(mins / 10); if (sig === b.sig) continue; b.sig = sig;
+      const g = b.g; g.fillStyle = '#060a12'; g.fillRect(0, 0, 512, 256);
+      g.fillStyle = b.arr ? '#8ff0a4' : '#ffd58a'; g.font = '800 30px Barlow Condensed, Arial, sans-serif'; g.fillText(b.title, 16, 36);
+      g.fillStyle = '#7d8799'; g.font = '700 15px Barlow Condensed, Arial, sans-serif'; g.fillText('TIME', 16, 62); g.fillText(b.arr ? 'FROM' : 'TO', 86, 62); g.fillText('GATE', 330, 62); g.fillText('STATUS', 396, 62);
+      for (let r = 0; r < 6; r++) {
+        const tm = (Math.floor(mins / 30) * 30 + (r - 1) * 30 + 1440) % 1440, hh = String(Math.floor(tm / 60)).padStart(2, '0'), mm = String(tm % 60).padStart(2, '0');
+        const dest = DEST[(Math.floor(tm / 30) * 3 + (b.arr ? 5 : 0)) % DEST.length], gate = 'A' + (1 + (Math.floor(tm / 30) + r) % 3);
+        const diff = tm - mins, st = b.arr ? (diff < -10 ? 'LANDED' : diff < 10 ? 'ARRIVING' : 'ON TIME') : (diff < -5 ? 'DEPARTED' : diff < 25 ? 'BOARDING' : 'ON TIME');
+        const y = 92 + r * 28;
+        g.fillStyle = r % 2 ? '#0c1320' : '#09101b'; g.fillRect(8, y - 20, 496, 26);
+        g.font = '700 19px Barlow Condensed, Arial, sans-serif'; g.fillStyle = '#f1ece2'; g.fillText(`${hh}:${mm}`, 16, y); g.fillText(dest, 86, y); g.fillText(gate, 330, y);
+        g.fillStyle = st === 'BOARDING' || st === 'ARRIVING' ? '#ffb347' : st === 'ON TIME' ? '#8ff0a4' : '#7d8799'; g.fillText(st, 396, y);
+      }
+      b.tex.needsUpdate = true;
+    }
+  }
+  /* the check-in line: posts and belts, and people with suitcases waiting their turn at the desk */
+  const postM = mat(0xc9ced6, { metalness: .7, roughness: .3 }), beltM = mat(0x2b4a9a), bagMs = [mat(0x23262e), mat(0xc8262e), mat(0x234a8f), mat(0x6b4a30)];
+  for (let x = 591; x <= 605; x += 2.8) for (const z of [TZ1 + 6.1, TZ1 + 7.9]) bx(.08, 1, .08, postM, x, .5, z);
+  for (const z of [TZ1 + 6.1, TZ1 + 7.9]) bx(14, .07, .03, beltM, 598, .92, z);
+  const queue = [];
+  const shirts = [0x2e7dd1, 0xd6453d, 0x2fa37b, 0xf2c14e, 0x8e5bd0, 0xeeeae0, 0xf2792e];
+  for (let i = 0; i < 6; i++) {
+    const m = own(person(shirts[i % shirts.length], 0x2a2d33, 0x1b1d22));
+    box(.42, .62, .26, bagMs[i % 4], .45, .31, .1, m);
+    queue.push({ m, slot: i, x: 0, z: 0 });
+  }
+  const slotAt = n => ({ x: 606 - n * 2.2, z: TZ1 + 7 });
+  let qT = 0;
+  function stepQueue(dt) {
+    qT += dt;
+    if (qT > 7) {                              /* the one at the front is done and walks in through the departures doors */
+      qT = 0;
+      const front = queue.find(q => q.slot === 0);
+      if (front) front.slot = -1;
+      for (const q of queue) if (q.slot > 0) q.slot--;
+    }
+    for (const q of queue) {
+      let tx, tz;
+      if (q.slot < 0) { tx = 585; tz = TZ1 - .5; if (Math.hypot(q.x - tx, q.z - tz) < .4) { q.slot = 5; q.x = slotAt(6).x - 3; q.z = TZ1 + 9.6; } }
+      else ({ x: tx, z: tz } = slotAt(q.slot));
+      if (!q.x) { q.x = tx; q.z = tz; }
+      const dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz), sp = Math.min(d, dt * 1.3);
+      if (d > .02) { q.x += dx / d * sp; q.z += dz / d * sp; }
+      const moving = d > .05;
+      q.m.position.set(q.x, 0, q.z); q.m.rotation.y = moving ? Math.atan2(dx, dz) : Math.PI * .5 + .2;
+      q.ph = (q.ph || 0) + dt * (moving ? 7 : 1.4);
+      const sw = moving ? Math.sin(q.ph) * .5 : Math.sin(q.ph) * .04;
+      q.m.legs[0].rotation.x = sw; q.m.legs[1].rotation.x = -sw; q.m.arms[0].rotation.x = -sw * .6; q.m.arms[1].rotation.x = -.15;
+    }
+  }
+  /* food on the forecourt: coffee, noodles and burgers, each with someone serving */
+  const FOOD = [['COFFEE', '#ffd58a', 0x6b4a30, 530, 6, 20, 'Coffee and a pastry'], ['NOODLES', '#ff8a5a', 0xc8262e, 545, 9, 35, 'Hot noodles'], ['BURGERS', '#8ff0a4', 0x2f8f6a, 560, 11, 45, 'Burger and fries']];
+  for (const [name, col, c, x, price, fill, what] of FOOD) {
+    const z = TZ1 + 3.4;
+    bx(5, 1.1, 1.4, mat(0xe9e6df), x, .55, z); bx(5.4, .1, 2.4, mat(c), x, 3, z - .3);
+    for (const sx of [-2.4, 2.4]) bx(.12, 3, .12, dk, x + sx, 1.5, z + .6);
+    addCollider(x - 2.5, x + 2.5, z - .7, z + .7, 1.1);
+    sign(name, col, x, 3.45, z + .95, 0, 4.2);
+    const v = own(person(0xf4f1e8, 0x2a2d33, 0xf4f1e8)); v.position.set(x, 0, z - 1.1);
+    activity(x, z + 2.2, `${what} · $${price}`, price, () => { if (typeof feed13 === 'function') feed13(fill, name.charAt(0) + name.slice(1).toLowerCase()); }, 1.6);
+  }
+  /* upstairs gate lounges behind the glass: a floor, rows of seats, gate desks and signs, people waiting */
+  bx(TX1 - TX0 - 2, .3, TZ1 - TZ0 - 2, mat(0xcfd4da), (TX0 + TX1) / 2, 4.05, (TZ0 + TZ1) / 2);
+  const seatM = mat(0x234a8f, { roughness: .6 });
+  gates.forEach(([gx], n) => {
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) { bx(.55, .45, .55, seatM, gx - 6 + k * .62, 4.43, TZ0 + 6 + r * 1.6); bx(.55, .55, .1, seatM, gx - 6 + k * .62, 4.75, TZ0 + 6.3 + r * 1.6); }
+    bx(2.4, 1.1, .8, mat(0xe9e6df), gx + 4, 4.75, TZ0 + 3.2);
+    sign('GATE A' + (n + 1), '#ffffff', gx + 4, 7.6, TZ0 + .8, Math.PI, 5);
+    sign('A' + (n + 1), '#ffd58a', gx, 7.9, TZ0 - 21.9, Math.PI, 2.6);
+    for (let k = 0; k < 4; k++) {
+      const m = own(person(shirts[(n * 4 + k) % shirts.length], 0x2a2d33, 0x1b1d22));
+      m.position.set(gx - 5.7 + k * 1.24, 4.2, TZ0 + 6.2 + (k % 3) * 1.6); m.rotation.y = Math.PI;
+      if (k % 2 === 0) { m.legs[0].rotation.x = m.legs[1].rotation.x = -1.4; m.position.y = 3.95; }
+    }
+  });
+  /* arrivals: people waiting with name boards, and taxis at the kerb */
+  for (let k = 0; k < 4; k++) {
+    const m = own(person(shirts[(k + 3) % shirts.length], 0x2a2d33, 0x1b1d22)); m.position.set(660 + k * 2, 0, TZ1 + 3); m.rotation.y = Math.PI;
+    if (k % 2) { box(.7, .45, .04, mat(0xf4f1e8), 0, 1.45, .45, m); m.arms[0].rotation.x = m.arms[1].rotation.x = -1.2; }
+  }
+  for (const x of [672, 681, 690]) { try { const c = makeCar('taxi', x, -372, -Math.PI / 2); c.keep = true; c.driver = null; c.ai = null; } catch (e) {} }
+  sign('TAXIS', '#f2c232', 681, 3.2, -375.4, 0, 4);
+  let dT = 0;
+  function stepDetails(dt) {
+    if (Math.abs(P.x - 620) > 260 || P.z > -250 || P.z < -640) { det.visible = false; return; }
+    det.visible = true;
+    stepQueue(dt);
+    for (const d of doors) {                   /* the doors slide open when anyone is near */
+      const near = Math.hypot(P.x - d.cx, P.z - TZ1) < 5 || queue.some(q => q.slot < 0 && Math.hypot(q.x - d.cx, q.z - TZ1) < 4);
+      d.k = lerp(d.k || 0, near ? 1 : 0, Math.min(1, dt * 5)); d.m.position.x = d.x0 + d.s * 1.6 * d.k;
+    }
+    if ((dT -= dt) <= 0) { dT = 1; drawBoards(); }
+  }
 
   /* ---------- travel, map and night lights ---------- */
   if (typeof TRAVEL !== 'undefined') TRAVEL.push({ id: 'airport', name: 'Saltline International', sub: 'Airport · flights from $60', art: 'b_shop', x: 610, z: -372, yaw: Math.PI });
@@ -38217,14 +38416,15 @@ try {
     root.visible = near || !!flight;
     if (near) stepLoop(dt);
     stepFlight(dt);
+    stepDetails(dt);
     const b = Math.sin(performance.now() * .006) > .6;
     for (const c of root.children) if (c.userData && c.userData.beacon) c.userData.beacon.visible = b;
   });
   const _tickAP = tick;
   tick = dt => { _tickAP(dt); stepAll(dt); };
-  window.__airport = { get flight() { return flight ? { t: flight.t, dur: flight.dur, to: flight.name } : null; }, flights: FLIGHTS.map(f => [f[0], f[1], f[2]]), ticketDesk, bounds: { x0: X0, x1: X1, z0: Z0, z1: Z1 }, desk: { x: 610, z: TZ1 + 7 } };
+  window.__airport = { planes, get flight() { return flight ? { t: flight.t, phase: flight.phase, s: flight.s, len: flight.len, y: flight.plane.position.y, to: flight.name } : null; }, flights: FLIGHTS.map(f => [f[0], f[1], f[2]]), ticketDesk, bounds: { x0: X0, x1: X1, z0: Z0, z1: Z1 }, desk: { x: 610, z: TZ1 + 7 } };
 } catch (e) { console.error('airport: this feature failed to start and is off', e); }
-await loadStep(54, 61, 'Your own songs and videos on the TV, and TV from bed');
+await loadStep(54, 62, 'Your own songs and videos on the TV, and TV from bed');
 /* ---------- Your own MP3s and videos on the TV, and TV from bed ----------
    1. The music player gets a "TV: MP3s and videos" button. Pick MP3s or
       videos from the phone (several at once is fine) and they play in order:
@@ -38408,7 +38608,7 @@ try {
   tick = dt => { _tickMT(dt); step(); };
   window.__mediaTV = { addFiles, get playing() { return !!window.__mediaTVOn; }, get list() { return list.map(q => q.name); }, startBedTV, endBedTV, get bed() { return !!bed; }, get wrist() { return wrist; }, setWrist, get fpWatch() { return fpWatch.visible; }, get onWatch() { return watchScreen.material === watchVidM; } };
 } catch (e) { console.error('media-tv: this feature failed to start and is off', e); }
-await loadStep(55, 61, 'Holo glasses');
+await loadStep(55, 62, 'Holo glasses');
 /* ---------- Holo glasses ----------
    A glasses button sits with the buttons at the top right. Put the glasses
    on and the view goes to first person with a holographic overlay. A row of
@@ -38540,7 +38740,243 @@ try {
   tick = dt => { _tickHG(dt); step(dt); };
   window.__holoGlasses = { get on() { return wearing; }, set: setGlasses, cats: () => [...on], toggle: k => { const b = chips.querySelector(`[data-k="${k}"]`); if (b) b.click(); }, get shown() { return pool.filter(d => d.style.display !== 'none').length; } };
 } catch (e) { console.error('holo-glasses: this feature failed to start and is off', e); }
-await loadStep(56, 61, 'Boxing');
+await loadStep(56, 62, 'Saltline Motors and Saltline Silicon islands');
+/* ================= two factory islands beside the airport =================
+   West of Saltline International, two more islands of the same size as the airport's:
+     Saltline Motors, a car factory: a huge assembly hall with a sawtooth roof and smoking stacks, an open
+       assembly line where car bodies ride a conveyor past swinging robot arms and through a paint booth,
+       a lot full of brand-new cars, a test track with a car lapping it, loading docks with trucks,
+       containers, a water tower, staff parking, a canteen and a factory outlet where you can buy a new car.
+     Saltline Silicon, a computer factory: a white clean-room chip plant with solar panels and cooling units
+       on the roof, a glass office tower, server halls with blinking lights, cooling towers, satellite
+       dishes, a logistics yard with containers, staff parking and a canteen.
+   Bridges join the two islands to each other and to the airport, and a causeway runs from the car
+   factory's south gate to the city. Each island has a gatehouse with a barrier that lifts as you come up
+   to it, and a low sea wall round the edge so you can't walk or drive off into the water.
+   The still parts are instanced (a few draw calls per island) and the moving parts only move when you
+   are near. */
+try {
+  const root = new T.Group(); root.name = 'factory-islands'; scene.add(root);
+  const CI = { x0: -130, x1: 350, z0: -660, z1: -400 }, PI_ = { x0: -640, x1: -160, z0: -660, z1: -400 };
+  AIRPORT_BOX.push(
+    { x0: CI.x0, x1: CI.x1, z0: CI.z0, z1: CI.z1 }, { x0: PI_.x0, x1: PI_.x1, z0: PI_.z0, z1: PI_.z1 },
+    { x0: 340, x1: 432, z0: -428, z1: -412 }, { x0: 416, x1: 434, z0: -428, z1: -364 },     /* bridge to the airport */
+    { x0: -172, x1: -118, z0: -538, z1: -522 },                                             /* bridge between the islands */
+    { x0: 136, x1: 152, z0: -402, z1: -298 });                                              /* causeway to the city */
+  const M = {
+    wall: mat(0xd9dde3, { roughness: .8 }), wall2: mat(0xf4f6f8, { roughness: .6 }), roof: mat(0x6b7280, { metalness: .4, roughness: .5 }),
+    dark: mat(0x2a2d33, { metalness: .4, roughness: .5 }), steel: mat(0x9aa3ad, { metalness: .7, roughness: .3 }), glass: new T.MeshStandardMaterial({ color: 0x4f86b0, metalness: .6, roughness: .12, transparent: true, opacity: .8 }),
+    red: mat(0xc8262e), blue: mat(0x234a8f), yellow: mat(0xf2c232), orange: mat(0xf2792e), green: mat(0x2f8f6a), teal: mat(0x1aa894),
+    concrete: mat(0xb9b4aa, { roughness: .95 }), line: mat(0xf4f4f0), curb: mat(0xa8a39a, { roughness: .9 }), lawn: mat(0x5d7a4a, { roughness: 1 }),
+    solar: mat(0x1c2f5a, { metalness: .5, roughness: .2 }), led: new T.MeshStandardMaterial({ color: 0x40ffa0, emissive: 0x40ffa0, emissiveIntensity: 1.6 }),
+    crate: mat(0x9b6b3f), belt: mat(0x1b1d22, { roughness: .6 }),
+  };
+  const BOX = {};
+  /* an axis-aligned box from x0..x1, y0..y1, z0..z1; solid ones are walls you can't pass */
+  const B = (x0, x1, z0, z1, y0, y1, m, solid) => {
+    (BOX[m] || (BOX[m] = [])).push([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)]);
+    if (solid) addCollider(Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1), y1);
+  };
+  const rd = (x0, z0, x1, z1) => { if (typeof road10 === 'function') road10(x0, z0, x1, z1); else flat(Math.abs(x1 - x0), Math.abs(z1 - z0), mat(0x3a3d44), (x0 + x1) / 2, .02, (z0 + z1) / 2); };
+
+  /* ---------- the land, the sea wall and the links ---------- */
+  function island(I, openings) {
+    const land = box(I.x1 - I.x0, 1.4, I.z1 - I.z0, mat(0x667a58, { roughness: 1 }), (I.x0 + I.x1) / 2, -.72, (I.z0 + I.z1) / 2, root); land.receiveShadow = true;
+    /* a sea wall all round, with gaps where the roads come in */
+    const edge = (axis, fixed, a, b) => {
+      let cut = [a, b];
+      const gaps = openings.filter(o => o.axis === axis && o.fixed === fixed).sort((p, q) => p.a - q.a);
+      const segs = []; let from = cut[0];
+      for (const g of gaps) { if (g.a > from) segs.push([from, g.a]); from = Math.max(from, g.b); }
+      if (from < cut[1]) segs.push([from, cut[1]]);
+      for (const [s0, s1] of segs) {
+        if (axis === 'x') B(s0, s1, fixed - .3, fixed + .3, 0, 1.1, 'curb', true);
+        else B(fixed - .3, fixed + .3, s0, s1, 0, 1.1, 'curb', true);
+      }
+    };
+    edge('x', I.z0 + .3, I.x0, I.x1); edge('x', I.z1 - .3, I.x0, I.x1); edge('z', I.x0 + .3, I.z0, I.z1); edge('z', I.x1 - .3, I.z0, I.z1);
+  }
+  island(CI, [{ axis: 'z', fixed: CI.x1 - .3, a: -428, b: -412 }, { axis: 'z', fixed: CI.x0 + .3, a: -538, b: -522 }, { axis: 'x', fixed: CI.z1 - .3, a: 136, b: 152 }]);
+  island(PI_, [{ axis: 'z', fixed: PI_.x1 - .3, a: -538, b: -522 }]);
+  /* bridges: a deck on pillars with rails along both sides */
+  function bridge(x0, x1, z0, z1) {
+    const alongX = x1 - x0 > z1 - z0;
+    box(x1 - x0, .8, z1 - z0, M.concrete, (x0 + x1) / 2, -.4, (z0 + z1) / 2, root);
+    if (alongX) { for (const z of [z0 + .2, z1 - .2]) B(x0, x1, z - .12, z + .12, 0, 1.1, 'steel', true); for (let x = x0 + 6; x < x1; x += 12) B(x - .8, x + .8, (z0 + z1) / 2 - 2, (z0 + z1) / 2 + 2, -8, -.8, 'concrete'); }
+    else { for (const x of [x0 + .2, x1 - .2]) B(x - .12, x + .12, z0, z1, 0, 1.1, 'steel', true); for (let z = z0 + 6; z < z1; z += 12) B((x0 + x1) / 2 - 2, (x0 + x1) / 2 + 2, z - .8, z + .8, -8, -.8, 'concrete'); }
+  }
+  bridge(350, 380, -428, -412); bridge(-160, -130, -538, -522); bridge(136, 152, -400, -300);
+  rd(336, -427, 432, -413); rd(418, -427, 432, -366);                /* to the airport's front road */
+  rd(-170, -537, -120, -523);                                        /* between the islands */
+  rd(137, -402, 151, -300);                                          /* the causeway to the city */
+
+  /* a gatehouse with a barrier that lifts as you come up to it */
+  const barriers = [];
+  function gate(x, z, alongX, name, col) {
+    /* the road runs along x (alongX) or along z; the gatehouse stands beside it */
+    const gx = alongX ? x : x + 11, gz = alongX ? z - 11 : z;
+    B(gx - 2.2, gx + 2.2, gz - 2.2, gz + 2.2, 0, 3, 'wall2', true); B(gx - 2.6, gx + 2.6, gz - 2.6, gz + 2.6, 3, 3.3, 'roof');
+    B(gx - 2.25, gx + 2.25, gz - 1.2, gz + 1.2, 1.1, 2.4, 'glass');
+    const arm = new T.Group(); arm.position.set(alongX ? x : x + 8, 1.05, alongX ? z - 8 : z); arm.rotation.y = alongX ? 0 : -Math.PI / 2; root.add(arm);
+    const bar = box(.16, .16, 15, M.red, 0, 0, 7.5, arm); bar.castShadow = false;
+    for (let k = 1; k < 7; k += 2) box(.17, .17, 1, M.wall2, 0, 0, k * 2 + .5, arm);
+    B((alongX ? x : x + 8) - .3, (alongX ? x : x + 8) + .3, (alongX ? z - 8 : z) - .3, (alongX ? z - 8 : z) + .3, 0, 1.2, 'yellow', true);
+    const guard = person(0x234a8f, 0x1b1d22, 0x1b1d22); guard.position.set(gx, 0, gz + (alongX ? 2.8 : 0)); if (!alongX) guard.position.x = gx - 2.8;
+    sign(name, col, alongX ? x : x + 11, 4.2, alongX ? z - 13.5 : z, alongX ? Math.PI : -Math.PI / 2, 10);
+    barriers.push({ arm, x, z, k: 0 });
+  }
+  gate(144, -410, false, 'SALTLINE MOTORS', '#ff6a5a');
+  gate(-190, -530, true, 'SALTLINE SILICON', '#6ab8ff');
+
+  /* ---------- Saltline Motors ---------- */
+  rd(-130, -427, 340, -413); rd(137, -625, 151, -402); rd(-130, -537, 137, -523);
+  /* the assembly hall: walls, a sawtooth roof, roller doors, stacks */
+  { const x0 = -110, x1 = 100, z0 = -645, z1 = -548, H = 18;
+    B(x0, x1, z0, z1, 0, H, 'wall', true);
+    for (let x = x0 + 5; x < x1; x += 10) { B(x - 5, x + 1.5, z0, z1, H, H + 1.2, 'roof'); B(x + 1.5, x + 5, z0, z1, H, H + 3.2, 'glass'); }
+    for (let x = x0 + 14; x < x1 - 8; x += 28) B(x - 4, x + 4, z1, z1 + .2, .2, 7, 'dark');
+    for (let x = x0 + 4; x < x1; x += 14) B(x - 3, x + 3, z1, z1 + .15, 10, 13, 'glass');
+    B(x1, x1 + .2, z0 + 10, z0 + 18, .2, 6, 'dark'); B(x1, x1 + .2, z0 + 30, z0 + 38, .2, 6, 'dark');
+    sign('SALTLINE MOTORS', '#ff6a5a', (x0 + x1) / 2, 15, z1 + .4, 0, 44);
+    for (const x of [-80, -60]) { const s = new T.Mesh(new T.CylinderGeometry(1.2, 1.6, 16, 12), M.steel); s.position.set(x, H + 8, z0 + 20); root.add(s); }
+  }
+  const stacks = [[-80, 34, -625], [-60, 34, -625], [-300, 22, -600]];
+  /* the open assembly line: a canopy, a conveyor, robots, a paint booth */
+  const LX0 = -100, LX1 = 90, LZ = -478;
+  B(LX0 - 6, LX1 + 6, LZ - 34, LZ + 34, 9, 9.6, 'roof');
+  for (let x = LX0 - 6; x <= LX1 + 6; x += 16) for (const z of [LZ - 34, LZ + 34]) B(x - .4, x + .4, z - .4, z + .4, 0, 9, 'steel', true);
+  flat(LX1 - LX0 + 12, 68, M.concrete, (LX0 + LX1) / 2, .03, LZ);
+  B(LX0, LX1, LZ - 1.6, LZ + 1.6, 0, .7, 'belt', true);
+  for (let x = LX0; x <= LX1; x += 3) B(x - .06, x + .06, LZ - 1.65, LZ + 1.65, .7, .74, 'yellow');
+  B(-10, 12, LZ - 4.5, LZ + 4.5, 0, 6, 'wall2', true); sign('PAINT', '#ffd58a', 1, 5, LZ + 4.7, 0, 5);
+  const bodyGrey = mat(0x8d949e, { metalness: .5, roughness: .4 }), paints = [0xd6453d, 0x2e7dd1, 0xf2c14e, 0x23262e, 0xeeeae0, 0x2fa37b].map(c => mat(c, { metalness: .35, roughness: .35 }));
+  const shells = [];
+  for (let k = 0; k < 11; k++) {
+    const g = new T.Group(); root.add(g);
+    const b = new T.Mesh(new T.BoxGeometry(4.2, .8, 2), bodyGrey); b.position.y = 1.15; g.add(b);
+    const c = new T.Mesh(new T.BoxGeometry(2.2, .6, 1.8), M.glass); c.position.set(-.2, 1.85, 0); g.add(c);
+    shells.push({ g, b, u: k / 11, paint: paints[k % paints.length] });
+  }
+  const robots = [];
+  for (const x of [-80, -60, -40, 30, 55, 75]) for (const s of [-1, 1]) {
+    const z = LZ + s * 4.2; B(x - .8, x + .8, z - .8, z + .8, 0, .9, 'orange', true);
+    const base = new T.Group(); base.position.set(x, .9, z); root.add(base);
+    const a1 = new T.Group(); base.add(a1); box(.5, 2.4, .5, M.orange, 0, 1.2, 0, a1);
+    const a2 = new T.Group(); a2.position.y = 2.4; a1.add(a2); box(.4, .4, 2.2, M.orange, 0, 0, -s * 1.1, a2); box(.3, .3, .5, M.dark, 0, -.2, -s * 2.2, a2);
+    robots.push({ base, a1, a2, ph: x * .37 + s });
+  }
+  /* new cars waiting to go, the test track, loading docks and the outlet */
+  const lot = []; for (let r = 0; r < 5; r++) for (let k = 0; k < 14; k++) lot.push([172 + k * 12, -640 + r * 18]);
+  flat(176, 100, M.concrete, 254, .03, -594);
+  for (const [x, z] of lot) { flat(.15, 5.5, M.line, x - 3, .04, z); }
+  const carBodyG = new T.BoxGeometry(2.1, .8, 4.4), carCabG = new T.BoxGeometry(1.9, .6, 2.2);
+  const bodies = new T.InstancedMesh(carBodyG, new T.MeshStandardMaterial({ roughness: .35, metalness: .35 }), lot.length), cabs = new T.InstancedMesh(carCabG, M.glass, lot.length);
+  { const m4 = new T.Matrix4(), c = new T.Color(); lot.forEach(([x, z], n) => { bodies.setMatrixAt(n, m4.makeTranslation(x, .85, z)); cabs.setMatrixAt(n, m4.makeTranslation(x, 1.55, z - .2)); bodies.setColorAt(n, c.setHex([0xd6453d, 0x2e7dd1, 0xf2c14e, 0x23262e, 0xeeeae0, 0x2fa37b, 0x8e5bd0][n % 7])); }); }
+  bodies.castShadow = true; root.add(bodies, cabs);
+  for (let r = 0; r < 5; r++) addCollider(166, 340, -643 + r * 18, -637 + r * 18, 1.4);
+  const track = new T.Mesh(new T.RingGeometry(30, 38, 48).rotateX(-Math.PI / 2), mat(0x3a3d44, { roughness: .9 })); track.scale.set(1.9, 1, 1); track.position.set(262, .035, -484); root.add(track);
+  const runner = new T.Group(); root.add(runner);
+  { const b = new T.Mesh(new T.BoxGeometry(2.1, .7, 4.4), mat(0xd6453d, { metalness: .4, roughness: .3 })); b.position.y = .75; runner.add(b); const c = new T.Mesh(new T.BoxGeometry(1.8, .5, 1.9), M.glass); c.position.set(0, 1.35, -.3); runner.add(c); }
+  B(106, 110, -640, -600, 0, 2.2, 'concrete', true);
+  for (let k = 0; k < 3; k++) for (let h = 0; h < 2; h++) B(112, 124, -652 + k * 3.2, -649.6 + k * 3.2, h * 2.6, h * 2.6 + 2.5, ['red', 'blue', 'teal'][(k + h) % 3], true);
+  { const t = new T.Mesh(new T.CylinderGeometry(4, 4, 6, 16), M.wall2); t.position.set(-118, 22, -455); root.add(t); B(-121, -115, -458, -452, 0, 19, 'steel', true); sign('SALTLINE MOTORS', '#ff6a5a', -118, 22, -450.9, 0, 7); }
+  for (let k = 0; k < 10; k++) flat(.15, 5, M.line, -100 + k * 6, .04, -435);
+  flat(70, 12, M.concrete, -70, .03, -435);
+  /* the outlet and the canteen */
+  B(170, 212, -545, -530, 0, 5, 'glass'); B(169, 213, -546, -529, 5, 5.5, 'roof'); addCollider(170, 212, -545, -532, 5);
+  sign('FACTORY OUTLET', '#ff6a5a', 191, 6.3, -529.6, 0, 12);
+  B(222, 236, -545, -533, 0, 3.5, 'wall2', true); B(221, 237, -546, -531, 3.5, 3.8, 'red'); sign('CANTEEN', '#ffd58a', 229, 4.4, -530.9, 0, 7);
+  activity(191, -527, 'Buy a new car off the line · $600', 600, () => {
+    const c = makeCar(pick(['sport', 'sedan', 'muscle', 'suv']), 191, -519, Math.PI / 2, pick([0xd6453d, 0x2e7dd1, 0xf2c14e, 0x23262e, 0xeeeae0]));
+    c.keep = true; banner('Saltline Motors', 'Your new car is waiting out front', '#ff6a5a', 2.4);
+  }, 2);
+  activity(229, -528.4, 'Canteen lunch · $8', 8, () => { if (typeof feed13 === 'function') feed13(40, 'Canteen lunch'); }, 1.8);
+  try { for (const [x, z, yaw] of [[118, -590, -Math.PI / 2], [118, -575, -Math.PI / 2]]) { const c = makeCar('boxtruck', x, z, yaw); c.keep = true; c.driver = null; c.ai = null; } } catch (e) {}
+
+  /* ---------- Saltline Silicon ---------- */
+  rd(-160, -537, -625, -523); rd(-407, -645, -393, -537);
+  { const x0 = -625, x1 = -425, z0 = -650, z1 = -552, H = 16;
+    B(x0, x1, z0, z1, 0, H, 'wall2', true); B(x0 - .2, x1 + .2, z1 - .2, z1 + .2, 6, 9, 'glass'); B(x0 - .5, x1 + .5, z0 - .5, z1 + .5, H, H + .6, 'roof');
+    for (let x = x0 + 10; x < x1 - 10; x += 8) for (let z = z0 + 8; z < z1 - 20; z += 6) B(x - 3, x + 3, z - 2, z + 2, H + .6, H + 1.2, 'solar');
+    for (let x = x0 + 20; x < x1; x += 40) B(x - 4, x + 4, z1 - 16, z1 - 8, H + .6, H + 3.6, 'steel');
+    sign('SALTLINE SILICON', '#6ab8ff', (x0 + x1) / 2, 12.5, z1 + .4, 0, 40);
+    B(-540, -510, z1, z1 + .2, .2, 5, 'dark');
+  }
+  { const x0 = -380, x1 = -320, z0 = -650, z1 = -600, H = 34;
+    B(x0, x1, z0, z1, 0, H, 'glass', true);
+    for (let y = 4; y < H; y += 4) B(x0 - .2, x1 + .2, z0 - .2, z1 + .2, y - .2, y + .2, 'steel');
+    for (let x = x0; x <= x1; x += 6) B(x - .25, x + .25, z1, z1 + .3, 0, H, 'steel');
+    B(x0 - 1, x1 + 1, z0 - 1, z1 + 1, H, H + 1, 'roof'); sign('SALTLINE SILICON', '#6ab8ff', (x0 + x1) / 2, H - 3, z1 + .5, 0, 24);
+  }
+  const leds = [];
+  for (let k = 0; k < 3; k++) {
+    const z0 = -590 + k * 16, x0 = -300, x1 = -180;
+    B(x0, x1, z0, z0 + 10, 0, 6, 'wall', true); B(x0 - .4, x1 + .4, z0 - .4, z0 + 10.4, 6, 6.5, 'roof');
+    for (let x = x0 + 4; x < x1 - 2; x += 5) leds.push([x, 2 + (x % 3), z0 + 10.08]);
+    sign('DATA HALL ' + (k + 1), '#40ffa0', x0 + 10, 4.6, z0 + 10.2, 0, 6);
+  }
+  const ledIM = new T.InstancedMesh(new T.BoxGeometry(2.6, .14, .06), M.led, leds.length);
+  { const m4 = new T.Matrix4(); leds.forEach(([x, y, z], n) => ledIM.setMatrixAt(n, m4.makeTranslation(x, y, z))); } root.add(ledIM);
+  for (const x of [-232, -200]) { const t = new T.Mesh(new T.CylinderGeometry(9, 12, 26, 20, 1, true), M.wall2); t.position.set(x, 13, -628); root.add(t); addCollider(x - 10, x + 10, -638, -618, 26); }
+  const dishes = [];
+  for (const x of [-620, -600, -580]) {
+    B(x - .3, x + .3, -505.3, -504.7, 0, 3, 'steel', true);
+    const d = new T.Mesh(new T.SphereGeometry(3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 3.2), M.wall2); d.material = d.material.clone(); d.material.side = T.DoubleSide;
+    const g = new T.Group(); g.position.set(x, 3.4, -505); d.rotation.x = -Math.PI / 2 - .5; g.add(d); root.add(g); dishes.push(g);
+  }
+  for (let k = 0; k < 4; k++) for (let h = 0; h < 3 - (k % 2); h++) B(-380 + k * 13, -368 + k * 13, -515, -509, h * 2.6, h * 2.6 + 2.5, ['blue', 'red', 'green', 'orange'][(k + h) % 4], true);
+  flat(180, 56, M.concrete, -530, .03, -480);
+  for (let k = 0; k < 24; k++) flat(.15, 5, M.line, -612 + k * 7, .04, -497), flat(.15, 5, M.line, -612 + k * 7, .04, -463);
+  B(-250, -236, -515, -503, 0, 3.5, 'wall2', true); B(-251, -235, -516, -502, 3.5, 3.8, 'blue'); sign('CANTEEN', '#6ab8ff', -243, 4.4, -502, 0, 7);
+  activity(-243, -499.5, 'Canteen lunch · $8', 8, () => { if (typeof feed13 === 'function') feed13(40, 'Canteen lunch'); }, 1.8);
+  try { for (const [x, z] of [[-590, -497], [-562, -497], [-534, -463], [-506, -463]]) { const c = makeCar(pick(['sedan', 'hatch', 'suv']), x, z, 0); c.keep = true; c.driver = null; c.ai = null; }
+    for (const [x, z] of [[-330, -492], [-312, -492]]) { const c = makeCar('boxtruck', x, z, 0); c.keep = true; c.driver = null; c.ai = null; } } catch (e) {}
+
+  /* ---------- build the instanced boxes ---------- */
+  { const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3(), geo = new T.BoxGeometry(1, 1, 1);
+    for (const [k, list] of Object.entries(BOX)) {
+      const im = new T.InstancedMesh(geo, M[k], list.length);
+      list.forEach(([x, y, z, w, h, d], n) => im.setMatrixAt(n, m4.compose(v.set(x, y, z), q.identity(), sc.set(w, h, d))));
+      im.castShadow = k !== 'glass' && k !== 'line'; im.receiveShadow = true; root.add(im);
+    } }
+
+  /* ---------- on the map and in the travel list ---------- */
+  if (typeof PLACES !== 'undefined') { PLACES.motors_isle = { x: 191, z: -525, name: 'Saltline Motors', c: '#ff6a5a', icon: '★' }; PLACES.silicon_isle = { x: -243, z: -498, name: 'Saltline Silicon', c: '#6ab8ff', icon: '★' }; }
+  if (typeof PAINTS !== 'undefined') PAINTS.push([CI.x0, CI.z0, CI.x1, CI.z1, rgb(0x667a58)], [PI_.x0, PI_.z0, PI_.x1, PI_.z1, rgb(0x667a58)],
+    [-110, -645, 100, -548, rgb(0xd9dde3)], [-625, -650, -425, -552, rgb(0xf4f6f8)], [350, -428, 432, -412, rgb(0x2c303b)], [-170, -538, -120, -522, rgb(0x2c303b)], [136, -402, 152, -300, rgb(0x2c303b)]);
+  if (typeof TRAVEL !== 'undefined') TRAVEL.push({ id: 'motors_isle', name: 'Saltline Motors', sub: 'Car factory island', art: 'b_shop', x: 144, z: -395, yaw: Math.PI }, { id: 'silicon_isle', name: 'Saltline Silicon', sub: 'Computer factory island', art: 'b_shop', x: -200, z: -520, yaw: -Math.PI / 2 });
+
+  /* ---------- moving parts ---------- */
+  let t = 0, sT = 0;
+  const step = FXM.guard('factory islands', dt => {
+    const near = P.z < -200 && P.x > -800 && P.x < 520;
+    root.visible = near || !!(window.__airport && window.__airport.flight);
+    if (!near) return;
+    t += dt;
+    for (const b of barriers) {
+      const open = Math.hypot(P.x - b.x, P.z - b.z) < 22 || cars.some(c => !c.dead && Math.abs(c.vx) + Math.abs(c.vz) > .5 && Math.hypot(c.x - b.x, c.z - b.z) < 16);
+      b.k = lerp(b.k, open ? 1 : 0, Math.min(1, dt * 2.5)); b.arm.rotation.x = -b.k * 1.35;
+    }
+    if (Math.abs(P.x - 0) < 330 && P.z < -330) {
+      /* the line moves on, the robots weld, bodies come out of the paint booth in colour */
+      for (const s of shells) {
+        s.u = (s.u + dt * .018) % 1; const x = lerp(LX0 + 3, LX1 - 3, s.u);
+        s.g.position.set(x, .2, LZ); s.b.material = x > 1 ? s.paint : bodyGrey;
+      }
+      for (const r of robots) { const k = t * 1.6 + r.ph; r.base.rotation.y = Math.sin(k * .5) * .6; r.a1.rotation.x = Math.sin(k) * .35; r.a2.rotation.x = -.4 + Math.sin(k * 1.7) * .4; }
+      const a = t * .35; runner.position.set(262 + Math.cos(a) * 34 * 1.9, 0, -484 + Math.sin(a) * 34); runner.rotation.y = Math.atan2(-Math.sin(a) * 34 * 1.9, Math.cos(a) * 34);
+      if ((sT -= dt) <= 0) { sT = .3; for (const [x, y, z] of stacks) if (typeof puff === 'function') puff('smoke', x, y, z, 1, 1.5, 1.6, 4, 2.2); }
+    }
+    if (P.x < -100) {
+      M.led.emissiveIntensity = 1 + Math.abs(Math.sin(t * 3.1)) * 1.4;
+      for (const d of dishes) d.rotation.y = Math.sin(t * .1 + d.position.x) * .8;
+    }
+  });
+  const _tickFI = tick;
+  tick = dt => { _tickFI(dt); step(dt); };
+  window.__factories = { motors: CI, silicon: PI_, barriers: barriers.length, shells: shells.length, robots: robots.length, newCars: lot.length, leds: leds.length };
+} catch (e) { console.error('factory-islands: this feature failed to start and is off', e); }
+await loadStep(57, 62, 'Boxing');
 /* ================= boxing: fist fights as a proper bout =================
    A fist fight now opens with the two of them shoving each other, then one of them throws the first punch.
    There are three punches, each with its own wind-up, strike and recovery:
@@ -38931,7 +39367,7 @@ await loadStep(56, 61, 'Boxing');
 
   window.__boxing = { get lastEnd() { return bout.lastEnd; }, get on() { return bout.on; }, get phase() { return bout.phase; }, get foe() { return bout.foe; }, me, it, punch: myPunch, end: endBout, LV };
 })();
-await loadStep(57, 61, 'Dinner at home');
+await loadStep(58, 62, 'Dinner at home');
 /* ================= dinner at home =================
    Sitting down at your dining table at home is a meal: two plates with food appear in front of you and
    whoever sits across from you, you eat (the food on the plate goes down bite by bite) and the meal bar
@@ -38984,7 +39420,7 @@ await loadStep(57, 61, 'Dinner at home');
   tick = dt => { _tickHM(dt); step(dt); };
   window.__homeMeal = { get on() { return M.on; }, get plates() { return M.plates.length; }, get t() { return M.t; } };
 })();
-await loadStep(58, 61, 'Grocery stores');
+await loadStep(59, 62, 'Grocery stores');
 /* ================= grocery stores around the map =================
    Up to seven grocery stores, spread out over the city and the roads outside it. Each one is placed on
    free ground right beside a road and only where the whole lot is clear: no road, building, collider,
@@ -38995,6 +39431,10 @@ await loadStep(58, 61, 'Grocery stores');
      - the store: walls, a glass front with sliding doors, a flat roof with an awning and a lit sign.
    Step onto the mat at the doors to buy groceries: it fills the meal bar and heals you a little.
    Everything is drawn with one instanced mesh per material, so seven stores cost only a few draw calls. */
+/* the stores are placed on the first frame, once every other part of the city has been built, so the
+   check for a clear lot sees every tree, light and decoration too */
+(() => {
+const buildGroceries = () => {
 try {
   const root = new T.Group(); root.name = 'grocery-stores'; scene.add(root);
   const M = {
@@ -39019,11 +39459,25 @@ try {
   for (const s of (typeof spots !== 'undefined' ? spots : [])) used.push({ x0: s.x - 4, x1: s.x + 4, z0: s.z - 4, z1: s.z + 4 });
   const overlaps = r => used.some(u => r.x0 < u.x1 && r.x1 > u.x0 && r.z0 < u.z1 && r.z1 > u.z0);
   const clearAt = (x, z) => z > -EDGE + 6 && z < EDGE + 30 && Math.abs(x) < XW + 230 && !onRoad(x, z) && freeSpot(x, z, .8) && !(typeof inAirport === 'function' && inAirport(x, z, 6));
+  /* trees, lights and decorations often have no collider, so a lot must also be clear of anything drawn
+     above the ground: rays straight down over the whole lot must only meet flat ground */
+  let meshes = null;
+  const rc = new T.Raycaster(), down = new T.Vector3(0, -1, 0), from = new T.Vector3(); rc.layers.enableAll();
+  function nothingDrawn(r) {
+    if (!meshes) { scene.updateMatrixWorld(true); meshes = []; scene.traverse(o => { if ((o.isMesh || o.isInstancedMesh) && !o.isSprite && o !== root) meshes.push(o); }); }
+    rc.far = 80;
+    for (let x = r.x0 - 1; x <= r.x1 + 1.01; x += 3) for (let z = r.z0 - 1; z <= r.z1 + 1.01; z += 3) {
+      from.set(x, 60, z); rc.set(from, down);
+      const h = rc.intersectObjects(meshes, false).find(q => q.point.y > .09);
+      if (h) return false;
+    }
+    return true;
+  }
   function fits(r) {
     if (overlaps(r)) return false;
     for (const [x, z] of [[r.x0, r.z0], [r.x1, r.z0], [r.x0, r.z1], [r.x1, r.z1], [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]]) if (!clearAt(x, z)) return false;
     for (let x = r.x0; x <= r.x1 + .01; x += 2) for (let z = r.z0; z <= r.z1 + .01; z += 2) if (!clearAt(x, z)) return false;
-    return true;
+    return nothingDrawn(r);
   }
 
   /* ---------- candidate lots: along both sides of every road ---------- */
@@ -39123,7 +39577,12 @@ try {
   }
   window.__grocery = { count: stores.length, stores: stores.map(s => ({ name: s.name, x: Math.round(s.x), z: Math.round(s.z), door: s.door })), parked: parkedCars.length };
 } catch (e) { console.warn('Grocery stores: this feature failed to start and is off', e); }
-await loadStep(59, 61, 'AIM Vancouver logos');
+};
+let built = false, waitGS = 1.2;
+const _tickGS = tick;
+tick = dt => { if (!built && (waitGS -= dt) <= 0) { built = true; buildGroceries(); } _tickGS(dt); };
+})();
+await loadStep(60, 62, 'AIM Vancouver logos');
 /* ================= AIM Vancouver music branding =================
    The AIM Vancouver music logo (drawn in code: mountains over a sound wave, AIM in big letters,
    VANCOUVER and MUSIC under it) goes on:
@@ -39189,6 +39648,18 @@ await loadStep(59, 61, 'AIM Vancouver logos');
     else if (DOOR[c.type]) { for (const s of [-1, 1]) decal(c.mesh, s * (d.w / 2 + .02), .45 + d.h * .55, d.cab ? d.cab[3] : 0, 1.5, .56, s > 0); }
   }
 
+  /* ---------- airliners: the logo along both sides of the body and on both sides of the tail ---------- */
+  const planeDecal = g => {
+    if (g.userData.aim) return; g.userData.aim = true;
+    for (const s of [-1, 1]) {
+      const m = new T.Mesh(planeG, decalM); m.scale.set(7.2, 2.7, 1); m.position.set(s * 2.04, 3.05, -3.5); m.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(m);
+      const fin = new T.Group(); fin.position.set(0, 7.6, -17.6); fin.rotation.x = -.35; g.add(fin);
+      const t = new T.Mesh(planeG, decalM); t.scale.set(3.6, 1.35, 1); t.position.set(s * .23, .6, .2); t.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; fin.add(t);
+    }
+  };
+  window.__planeDecal = planeDecal;
+  for (const g of (window.__airport && window.__airport.planes) || []) planeDecal(g);
+
   /* ---------- music events: banners and LED screens ---------- */
   const screens = [];
   function screen(x, y, z, yaw, w, h, poles) {
@@ -39244,7 +39715,7 @@ await loadStep(59, 61, 'AIM Vancouver logos');
   tick = dt => { _tickAV(dt); step(dt); };
   window.__aimVancouver = { get screens() { return screens.length; }, trucks: () => cars.filter(c => c.mesh && c.mesh.children.some(o => o.material === decalM)).length };
 })();
-await loadStep(60, 61, 'Clean screen during cinematics');
+await loadStep(61, 62, 'Clean screen during cinematics');
 /* ================= nothing on screen during cinematic moments =================
    Whenever a cinematic moment plays, every menu, button and part of the HUD is hidden, so only the
    picture is on screen. That covers the opening flyby, getting into a vehicle, the flight, the arrest

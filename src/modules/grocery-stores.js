@@ -8,6 +8,10 @@
      - the store: walls, a glass front with sliding doors, a flat roof with an awning and a lit sign.
    Step onto the mat at the doors to buy groceries: it fills the meal bar and heals you a little.
    Everything is drawn with one instanced mesh per material, so seven stores cost only a few draw calls. */
+/* the stores are placed on the first frame, once every other part of the city has been built, so the
+   check for a clear lot sees every tree, light and decoration too */
+(() => {
+const buildGroceries = () => {
 try {
   const root = new T.Group(); root.name = 'grocery-stores'; scene.add(root);
   const M = {
@@ -32,11 +36,25 @@ try {
   for (const s of (typeof spots !== 'undefined' ? spots : [])) used.push({ x0: s.x - 4, x1: s.x + 4, z0: s.z - 4, z1: s.z + 4 });
   const overlaps = r => used.some(u => r.x0 < u.x1 && r.x1 > u.x0 && r.z0 < u.z1 && r.z1 > u.z0);
   const clearAt = (x, z) => z > -EDGE + 6 && z < EDGE + 30 && Math.abs(x) < XW + 230 && !onRoad(x, z) && freeSpot(x, z, .8) && !(typeof inAirport === 'function' && inAirport(x, z, 6));
+  /* trees, lights and decorations often have no collider, so a lot must also be clear of anything drawn
+     above the ground: rays straight down over the whole lot must only meet flat ground */
+  let meshes = null;
+  const rc = new T.Raycaster(), down = new T.Vector3(0, -1, 0), from = new T.Vector3(); rc.layers.enableAll();
+  function nothingDrawn(r) {
+    if (!meshes) { scene.updateMatrixWorld(true); meshes = []; scene.traverse(o => { if ((o.isMesh || o.isInstancedMesh) && !o.isSprite && o !== root) meshes.push(o); }); }
+    rc.far = 80;
+    for (let x = r.x0 - 1; x <= r.x1 + 1.01; x += 3) for (let z = r.z0 - 1; z <= r.z1 + 1.01; z += 3) {
+      from.set(x, 60, z); rc.set(from, down);
+      const h = rc.intersectObjects(meshes, false).find(q => q.point.y > .09);
+      if (h) return false;
+    }
+    return true;
+  }
   function fits(r) {
     if (overlaps(r)) return false;
     for (const [x, z] of [[r.x0, r.z0], [r.x1, r.z0], [r.x0, r.z1], [r.x1, r.z1], [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]]) if (!clearAt(x, z)) return false;
     for (let x = r.x0; x <= r.x1 + .01; x += 2) for (let z = r.z0; z <= r.z1 + .01; z += 2) if (!clearAt(x, z)) return false;
-    return true;
+    return nothingDrawn(r);
   }
 
   /* ---------- candidate lots: along both sides of every road ---------- */
@@ -136,3 +154,8 @@ try {
   }
   window.__grocery = { count: stores.length, stores: stores.map(s => ({ name: s.name, x: Math.round(s.x), z: Math.round(s.z), door: s.door })), parked: parkedCars.length };
 } catch (e) { console.warn('Grocery stores: this feature failed to start and is off', e); }
+};
+let built = false, waitGS = 1.2;
+const _tickGS = tick;
+tick = dt => { if (!built && (waitGS -= dt) <= 0) { built = true; buildGroceries(); } _tickGS(dt); };
+})();

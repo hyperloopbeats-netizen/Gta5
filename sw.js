@@ -1,7 +1,7 @@
 /* Service worker for GTAIM6, made by src/build.py from src/sw.js.
    Network-first for the page itself so new builds appear right away when online,
    with offline cache fallback for assets, fonts and icons. */
-const VERSION = '2d5cc1ffa41d';
+const VERSION = 'f924a4ebff75';
 const FILES = ["./", "index.html", "manifest.webmanifest", "assets/art.js?v=1cf79f826a", "assets/fonts/barlow-condensed-500.woff2", "assets/fonts/barlow-condensed-600.woff2", "assets/fonts/barlow-condensed-700.woff2", "assets/fonts/barlow-condensed-800.woff2", "assets/fonts/pixelify-sans-700.woff2", "assets/icons/icon-192.png", "assets/icons/icon-512.png"];
 const CACHE = 'gtaim6-' + VERSION;
 self.addEventListener('install', e => {

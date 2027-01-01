@@ -425,7 +425,7 @@ function driveCar(c, dt, throttle, steer, handbrake) {
     const into = c.vx * hit.x + c.vz * hit.z;
     if (into < 0) { c.vx -= hit.x * into * 1.35; c.vz -= hit.z * into * 1.35; if (-into > 6) { hurtCar(c, (-into - 6) * 2.2); crash(c, -into); impact(c, -into, p.x - hit.x * d.w / 2, p.z - hit.z * d.w / 2); } else if (Math.hypot(c.vx, c.vz) > 7 && Math.random() < dt * 40) sparks(p.x - hit.x * d.w / 2, .65, p.z - hit.z * d.w / 2, 5, -c.vx * .35, -c.vz * .35, 3); c.yaw += (k > 0 ? 1 : -1) * (nz * hit.x - nx * hit.z) * Math.min(-into, 12) * .006; }
   }
-  const zMin = inAirport(c.x, c.z, 3) ? -640 : -EDGE + 1.5, zMax = EDGE + 44;   /* north shore and the far edge of the beach sand */
+  const zMin = inAirport(c.x, c.z, 3) ? -680 : -EDGE + 1.5, zMax = EDGE + 44;   /* north shore and the far edge of the beach sand */
   if (Math.abs(c.x) > XW + 245) { c.x = clamp(c.x, -XW - 245, XW + 245); c.vx *= -.3; }
   if (c.z < zMin || c.z > zMax) { c.z = clamp(c.z, zMin, zMax); c.vz *= -.3; }
   c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.set(0, c.yaw, clamp(s * .006, -.07, .07));
@@ -630,7 +630,7 @@ function updatePeds(dt) {
     p.hd += angDiff(want, p.hd) * Math.min(1, dt * (speed > 4 ? 9 : 6));
     p.v = p.v === undefined ? speed : p.v + (speed - p.v) * Math.min(1, dt * 5);
     p.x += Math.sin(p.hd) * p.v * dt; p.z += Math.cos(p.hd) * p.v * dt;
-    collide(p, .4); if (!p.inside) { p.x = clamp(p.x, -XW - 244, XW + 244); p.z = clamp(p.z, inAirport(p.x, p.z, 2) ? -640 : -EDGE + 1, EDGE + 40); }   /* the world's real edges, not the old city line */
+    collide(p, .4); if (!p.inside) { p.x = clamp(p.x, -XW - 244, XW + 244); p.z = clamp(p.z, inAirport(p.x, p.z, 2) ? -680 : -EDGE + 1, EDGE + 40); }   /* the world's real edges, not the old city line */
     /* hit by a car */
     for (const c of cars) {
       const sp = Math.hypot(c.vx, c.vz); if (sp < 3 || (c.y || 0) > 1.5 || Math.abs(c.x - p.x) > 4 || Math.abs(c.z - p.z) > 4) continue;
@@ -855,7 +855,7 @@ function updatePlayer(dt) {
   P.vy -= 19 * dt; P.y = Math.max(0, P.y + P.vy * dt); if (P.y === 0) P.vy = 0;
   collide(P, .45);
   for (const c of cars) { const o = c.def.l / 2 - c.def.w / 2; for (const k of [o, -o]) { const dx = P.x - c.x - Math.sin(c.yaw) * k, dz = P.z - c.z - Math.cos(c.yaw) * k, d = Math.hypot(dx, dz), r = c.def.w / 2 + .4; if (d < r && d > .001 && Math.abs(P.y - (c.y || 0)) < 1.2) { const v = Math.hypot(c.vx, c.vz); P.x += dx / d * (r - d); P.z += dz / d * (r - d); if (v > 9 && c.ai) { hurt(v * 1.2); c.vx *= .3; c.vz *= .3; } } } }
-  if (!INNER.on) P.x = clamp(P.x, -XW - 245, XW + 245); if (!INNER.on) P.z = clamp(P.z, inAirport(P.x, P.z, 3) ? -640 : -EDGE - 108, EDGE + 165);
+  if (!INNER.on) P.x = clamp(P.x, -XW - 245, XW + 245); if (!INNER.on) P.z = clamp(P.z, inAirport(P.x, P.z, 3) ? -680 : -EDGE - 108, EDGE + 165);
   if (!INNER.on && P.z < -EDGE) {
     const onPier = Math.abs(P.x - roadAt(4)) <= 18;
     const onHarbourSt = P.z >= -EDGE - 48 && Math.abs(P.x - (-36)) <= 28;

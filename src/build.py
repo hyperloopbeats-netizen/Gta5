@@ -116,6 +116,7 @@ MODULES = [
     ('modules/airport.js', 'Saltline International Airport'),
     ('modules/media-tv.js', 'Your own songs and videos on the TV, and TV from bed'),
     ('modules/holo-glasses.js', 'Holo glasses'),
+    ('modules/factory-islands.js', 'Saltline Motors and Saltline Silicon islands'),
     ('modules/boxing.js', 'Boxing'),
     ('modules/home-meals.js', 'Dinner at home'),
     ('modules/grocery-stores.js', 'Grocery stores'),

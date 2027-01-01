@@ -63,6 +63,18 @@
     else if (DOOR[c.type]) { for (const s of [-1, 1]) decal(c.mesh, s * (d.w / 2 + .02), .45 + d.h * .55, d.cab ? d.cab[3] : 0, 1.5, .56, s > 0); }
   }
 
+  /* ---------- airliners: the logo along both sides of the body and on both sides of the tail ---------- */
+  const planeDecal = g => {
+    if (g.userData.aim) return; g.userData.aim = true;
+    for (const s of [-1, 1]) {
+      const m = new T.Mesh(planeG, decalM); m.scale.set(7.2, 2.7, 1); m.position.set(s * 2.04, 3.05, -3.5); m.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; g.add(m);
+      const fin = new T.Group(); fin.position.set(0, 7.6, -17.6); fin.rotation.x = -.35; g.add(fin);
+      const t = new T.Mesh(planeG, decalM); t.scale.set(3.6, 1.35, 1); t.position.set(s * .23, .6, .2); t.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2; fin.add(t);
+    }
+  };
+  window.__planeDecal = planeDecal;
+  for (const g of (window.__airport && window.__airport.planes) || []) planeDecal(g);
+
   /* ---------- music events: banners and LED screens ---------- */
   const screens = [];
   function screen(x, y, z, yaw, w, h, poles) {

@@ -60,7 +60,8 @@ try {
   B(TX0 - 3, TX1 + 3, TZ0 - 3, TZ1 + 3, TH - 1, TH, 'roof'); B(TX0 + 10, TX1 - 10, TZ1, TZ1 + 9, 4.6, 5, 'roof');
   for (let x = TX0 + 12; x < TX1 - 10; x += 20) B(x - .2, x + .2, TZ1 + 8.4, TZ1 + 8.8, 0, 4.6, 'frame');
   sign('SALTLINE INTERNATIONAL', '#ffffff', 610, 11.2, TZ1 + 1.4, 0, 48);
-  sign('DEPARTURES', '#ffd58a', 610, 5.6, TZ1 + 9.2, 0, 14);
+  sign('DEPARTURES', '#ffd58a', 585, 5.6, TZ1 + 9.2, 0, 14);
+  sign('ARRIVALS', '#8ff0a4', 665, 5.6, TZ1 + 9.2, 0, 12);
   for (const x of [540, 610, 680]) {
     B(x - 1.6, x + 1.6, TZ0 - 22, TZ0, 4, 7, 'frame'); B(x - 1.8, x + 1.8, TZ0 - 22, TZ0, 7, 7.3, 'roof');
     for (const z of [TZ0 - 20, TZ0 - 10]) B(x - .3, x + .3, z - .3, z + .3, 0, 4, 'dark', true);
@@ -96,6 +97,7 @@ try {
 
   /* ---------- airliners ---------- */
   const livery = [[0xf4f6f8, 0x234a8f], [0xf4f6f8, 0xc8262e], [0xf4f6f8, 0x2f8f6a], [0xf4f6f8, 0xf2a02a]];
+  const planes = [];
   function makePlane(n) {
     const g = new T.Group(), [body, stripe] = livery[n % livery.length], bm = mat(body, { roughness: .35, metalness: .2 }), sm = mat(stripe, { roughness: .4 });
     const fus = new T.Mesh(new T.CylinderGeometry(2, 2, 30, 18).rotateX(Math.PI / 2), bm); fus.position.y = 3.6; g.add(fus);
@@ -111,6 +113,22 @@ try {
     for (const [x, z] of [[0, 11], [-3, -1], [3, -1]]) { add(.18, 2, .18, x, 1, z, M.dark); add(.35, .7, .7, x, .35, z, M.dark); }
     const beacon = add(.3, .3, .3, 0, 5.7, 0, M.lampR);
     g.userData.beacon = beacon;
+    /* more detail: cockpit windows, doors, winglets, flaps, pylons, fan faces, exhausts, belly, lights, gear */
+    add(2.6, .55, 1.3, 0, 4.85, 13.9, M.dark, 0).rotation.x = -.5;
+    for (const s of [-1, 1]) {
+      for (const z of [11.2, -12.4]) { add(.05, 1.9, .08, s * 2.03, 3.7, z - .5, M.dark); add(.05, 1.9, .08, s * 2.03, 3.7, z + .5, M.dark); add(.05, .08, 1.08, s * 2.03, 4.64, z, M.dark); }
+      add(.3, 1.6, 1.2, s * 17.1, 3.9, -1.2, sm, s * .32);                          /* winglet */
+      add(8.5, .12, 1.1, s * 9.5, 2.78, -1.3, M.roof, s * .32);                     /* flaps */
+      add(.35, .9, 2.6, s * 6.6, 2.6, 3.6, bm, 0);                                  /* pylon */
+      const fan = new T.Mesh(new T.CircleGeometry(.78, 14), M.dark); fan.position.set(s * 6.6, 1.9, 5.02); g.add(fan);
+      const ex = new T.Mesh(new T.ConeGeometry(.55, 1.2, 12).rotateX(-Math.PI / 2), M.dark); ex.position.set(s * 6.6, 1.9, 1); g.add(ex);
+      const nav = new T.Mesh(new T.SphereGeometry(.16, 8, 6), new T.MeshBasicMaterial({ color: s < 0 ? 0xff2a2a : 0x2aff5a })); nav.position.set(s * 17.2, 3.5, -.6); g.add(nav);
+    }
+    add(3.2, .8, 9, 0, 1.85, 0, bm);                                                   /* belly fairing */
+    const strobe = new T.Mesh(new T.SphereGeometry(.18, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff })); strobe.position.set(0, 4.4, -21); g.add(strobe); g.userData.strobe = strobe;
+    g.userData.gear = g.children.filter(o => o.position.y < 1.2 && Math.abs(o.position.x) < 3.5 && o.geometry === geoB && o.scale.y <= 2.01 && o.scale.x < .8);
+    if (typeof window.__planeDecal === 'function') try { window.__planeDecal(g); } catch (e) {}
+    planes.push(g);
     root.add(g); return g;
   }
   const gates = [[540, -462], [610, -462], [680, -462]];
@@ -158,48 +176,229 @@ try {
     cash(-f[2]); persist();
     banner(f[1], `Boarding now · $${f[2]}`, '#3fe0c5', 2.4); Audio_.tone(660, .12, .2); Audio_.tone(880, .2, .2);
     const plane = makePlane((f[2] / 10) | 0); plane.position.set(RX0 + 10, 0, RY); plane.rotation.y = Math.PI / 2;
-    flight = { t: 0, plane, to, name: f[1], scenic: f[0] === 'scenic', dur: f[0] === 'scenic' ? 30 : 18, was: { x: P.x, z: P.z } };
+    flight = buildFlight(plane, to, f[1], f[0] === 'scenic');
     P.mesh.visible = false; if (mate) mate.order = 'follow';
   }
-  /* the flight path: run down the runway, climb, cross the city towards the destination */
-  const fp = new T.Vector3(), fl = new T.Vector3();
-  function flightPos(t, f) {
-    const run = 7;
-    if (t < run) { const u = t / run; return fp.set(RX0 + 10 + u * u * 330, 0, RY); }
-    const k = (t - run) / (f.dur - run), sx = RX0 + 340, tx = f.scenic ? 0 : f.to.x, tz = f.scenic ? 0 : f.to.z;
-    if (f.scenic) { const a = k * Math.PI * 2; return fp.set(lerp(sx, 0, Math.min(1, k * 3)) + Math.sin(a) * 260 * Math.min(1, k * 3), 70 + Math.min(1, k * 4) * 60, lerp(RY, 0, Math.min(1, k * 3)) + Math.cos(a) * 200 * Math.min(1, k * 3) - 100 * (1 - Math.min(1, k * 3))); }
-    return fp.set(lerp(sx, tx, k), Math.min(110, (t - run) * 14) * (1 - Math.max(0, k - .8) * 3), lerp(RY, tz, k));
+  /* ---------- the flight ----------
+     Engines spool up at the end of the runway, the plane rolls and speeds up, lifts its nose and climbs,
+     tucks its wheels away, banks into its turns, flies over where you are going (a loop over the city on
+     the scenic flight), then comes back, lines up with the runway from the west, lowers its wheels, flares,
+     touches down with a puff of tyre smoke and brakes to a stop. Then you are at your destination.
+     All the way you can look around the plane: drag, or use the thumbstick, and pinch or scroll to zoom. */
+  const SPOOL = 2.6, ROLL_A = 8.5, VR = 74, T0x = RX0 + 10;
+  const ROLL_S = VR * VR / (2 * ROLL_A);
+  function buildFlight(plane, to, name, scenic) {
+    const V = (x, y, z) => new T.Vector3(x, y, z);
+    const lift = V(T0x + ROLL_S, 0, RY), pts = [lift, V(T0x + ROLL_S + 220, 28, RY), V(T0x + ROLL_S + 520, 90, RY - 40)];
+    if (scenic) pts.push(V(560, 130, -200), V(250, 140, 120), V(-150, 140, 200), V(-250, 130, -120), V(0, 135, -260));
+    else { const tx = to.x, tz = to.z; pts.push(V(lerp(T0x + 800, tx, .5), 130, lerp(RY - 40, tz, .5)), V(tx, 120, tz), V(tx - 160, 125, tz - 120)); }
+    const TD = V(T0x + 60, 0, RY);
+    pts.push(V(RX0 - 760, 150, RY - 260), V(RX0 - 520, 95, RY), V(RX0 - 240, 38, RY), V(RX0 - 60, 9, RY), TD);
+    const curve = new T.CatmullRomCurve3(pts, false, 'centripetal', .5);
+    return { t: 0, plane, to, name, scenic, curve, len: curve.getLength(), s: 0, v: 0, phase: 'spool', bank: 0, yawPrev: Math.PI / 2, pitch: 0, smoke: 0, was: { x: P.x, z: P.z },
+      cam: { yaw: Math.PI + .5, pitch: .22, dist: 46, off: new T.Vector3(), init: false } };
   }
+  const fp = new T.Vector3(), fl = new T.Vector3(), tg = new T.Vector3();
   function stepFlight(dt) {
     const f = flight; if (!f) return;
     f.t += dt;
-    const p = flightPos(f.t, f).clone(), n = flightPos(f.t + .3, f);
-    f.plane.position.copy(p); f.plane.rotation.set(0, Math.atan2(n.x - p.x, n.z - p.z), 0); f.plane.rotateX(-Math.atan2(n.y - p.y, Math.hypot(n.x - p.x, n.z - p.z)) * .8);
-    P.x = p.x; P.z = p.z; P.y = 0; P.vy = 0;
-    if (Math.random() < dt * 8) Audio_.noise(.2, .16, 420);
-    if (f.t >= f.dur) {
-      root.remove(f.plane);
-      P.x = f.to.x; P.z = f.to.z; P.y = 0; P.yaw = camYaw = f.to.yaw; P.mesh.visible = true; collide(P, 1);
-      if (mate && !mate.ride) { mate.x = P.x + 1.5; mate.z = P.z + 1; }
-      banner('Landed', f.name, '#8ff0a4', 2.6); Audio_.tone(523, .2, .2);
-      flight = null;
+    const g = f.plane; let x, y, z, yaw = Math.PI / 2, pitch = 0, roll = 0;
+    if (f.phase === 'spool') {
+      x = T0x; y = 0; z = RY;
+      if (f.t >= SPOOL) { f.phase = 'roll'; f.rt = 0; }
+    } else if (f.phase === 'roll') {
+      f.rt += dt; const d = Math.min(ROLL_S, .5 * ROLL_A * f.rt * f.rt); f.v = ROLL_A * f.rt;
+      x = T0x + d; y = 0; z = RY;
+      pitch = clamp((d - ROLL_S * .78) / (ROLL_S * .22), 0, 1) * .16;             /* the nose comes up near the end of the roll */
+      if (d >= ROLL_S) { f.phase = 'air'; f.s = 0; }
+    } else if (f.phase === 'air') {
+      const left = f.len - f.s;
+      const cruise = f.s < 600 ? lerp(VR, 96, f.s / 600) : left < 900 ? lerp(62, 96, left / 900) : 96;
+      f.v = lerp(f.v, cruise, Math.min(1, dt * .8));
+      f.s = Math.min(f.len, f.s + f.v * dt);
+      const pt = f.curve.getPointAt(f.s / f.len, fp), tan = f.curve.getTangentAt(f.s / f.len, tg);
+      x = pt.x; y = Math.max(0, pt.y); z = pt.z;
+      yaw = Math.atan2(tan.x, tan.z);
+      pitch = Math.asin(clamp(tan.y, -1, 1)) * .9;
+      if (left < 90) pitch = Math.max(pitch, .02) + .09 * (1 - left / 90);          /* the flare just before touchdown */
+      const yr = angDiff(yaw, f.yawPrev) / Math.max(dt, 1e-3); f.yawPrev = yaw;
+      f.bank = lerp(f.bank, clamp(-yr * f.v / 9.8 * .55, -.55, .55), Math.min(1, dt * 1.6));
+      roll = f.bank * clamp(y / 20, 0, 1);
+      if (f.s >= f.len - .01) { f.phase = 'rollout'; f.ro = 0; f.rv = f.v; f.rx = x; f.smoke = 1; }
+    } else if (f.phase === 'rollout') {
+      f.ro += dt; const dec = 7, v = Math.max(0, f.rv - dec * f.ro), d = (f.rv * f.rv - v * v) / (2 * dec);
+      x = f.rx + d; y = 0; z = RY; pitch = .11 * Math.max(0, 1 - f.ro / 1.2); f.v = v;
+      if (v <= 0) { f.phase = 'stop'; f.st = 0; f.stopX = x; }
+    } else {
+      f.st += dt; x = f.stopX; y = 0; z = RY;
+      if (f.st > 1.6) return landFlight(f);
     }
+    if (f.smoke > 0) { f.smoke -= dt; if (typeof puff === 'function' && Math.random() < .8) for (const s of [-3, 3]) puff('smoke', x + Math.sin(yaw) * -1 + Math.cos(yaw) * s, .4, z + Math.cos(yaw) * -1 - Math.sin(yaw) * s, 2, 1.2, .5, .9); }
+    g.position.set(x, y, z); g.rotation.set(0, yaw, 0); g.rotateX(-pitch); g.rotateZ(roll);
+    const gearDown = y < 45; for (const k of g.userData.gear || []) k.visible = gearDown;
+    if (g.userData.strobe) g.userData.strobe.visible = Math.sin(f.t * 9) > .85;
+    P.x = x; P.z = z; P.y = 0; P.vy = 0;
+    const thr = f.phase === 'spool' ? f.t / SPOOL : f.phase === 'roll' || f.phase === 'air' ? 1 : .45;
+    if (Math.random() < dt * 10) Audio_.noise(.22, .08 + .12 * thr, 300 + thr * 260);
+  }
+  function landFlight(f) {
+    root.remove(f.plane); const i = planes.indexOf(f.plane); if (i >= 0) planes.splice(i, 1);
+    P.x = f.to.x; P.z = f.to.z; P.y = 0; P.yaw = camYaw = f.to.yaw; P.mesh.visible = true; collide(P, 1);
+    if (mate && !mate.ride) { mate.x = P.x + 1.5; mate.z = P.z + 1; }
+    banner('Landed', f.scenic ? 'Back at Saltline International' : f.name, '#8ff0a4', 2.6); Audio_.tone(523, .2, .2);
+    flight = null;
   }
   activity(610, TZ1 + 7, 'Buy a flight ticket', 0, () => { ticketDesk(); }, 2.6);
   { const desk = box(6, 1.1, 1, M.white, 610, .55, TZ1 + 5, root); desk.castShadow = true; addCollider(607, 613, TZ1 + 4.5, TZ1 + 5.5, 1.1);
     const clerk = person(0x234a8f, 0x2a2d33, 0x20140c); clerk.position.set(610, 0, TZ1 + 4.2); root.add(clerk); }
 
-  /* the plane you are on: the camera rides behind it, and you can't move until it lands */
+  /* the plane you are on: you can't move until it lands, and you can look all around it */
   const _updatePlayerAP = updatePlayer;
   updatePlayer = dt => { if (flight) return; _updatePlayerAP(dt); };
+  const drag = new Map(); let pinch0 = 0;
+  const viewEl = document.getElementById('view') || document;
+  viewEl.addEventListener('pointerdown', e => { if (!flight) return; drag.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (drag.size === 2) { const [a, b] = [...drag.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); } });
+  addEventListener('pointermove', e => {
+    if (!flight || !drag.has(e.pointerId)) return;
+    const q = drag.get(e.pointerId), c = flight.cam;
+    if (drag.size === 2) { q.x = e.clientX; q.y = e.clientY; const [a, b] = [...drag.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0) c.dist = clamp(c.dist * pinch0 / d, 16, 110); pinch0 = d; return; }
+    c.yaw -= (e.clientX - q.x) * .006; c.pitch = clamp(c.pitch + (e.clientY - q.y) * .004, -.35, 1.2); q.x = e.clientX; q.y = e.clientY;
+  });
+  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { drag.delete(e.pointerId); if (drag.size < 2) pinch0 = 0; });
+  addEventListener('wheel', e => { if (flight) flight.cam.dist = clamp(flight.cam.dist * (e.deltaY > 0 ? 1.1 : .9), 16, 110); }, { passive: true });
   const _updateCameraAP = updateCamera;
   updateCamera = dt => {
     _updateCameraAP(dt);
     if (!flight || state !== 'play') return;
-    const p = flight.plane.position, yaw = flight.plane.rotation.y;
-    fl.set(p.x - Math.sin(yaw) * 46, p.y + 14, p.z - Math.cos(yaw) * 46);
-    camera.position.lerp(fl, Math.min(1, dt * 3)); camera.lookAt(p.x + Math.sin(yaw) * 20, p.y + 3, p.z + Math.cos(yaw) * 20);
+    const c = flight.cam, p = flight.plane.position, yaw = flight.plane.rotation.y;
+    if (typeof stick !== 'undefined' && (Math.abs(stick.x) > .08 || Math.abs(stick.y) > .08)) { c.yaw -= stick.x * dt * 1.8; c.pitch = clamp(c.pitch + stick.y * dt * 1.1, -.35, 1.2); }
+    const a = yaw + c.yaw, hz = Math.cos(c.pitch) * c.dist;
+    fl.set(Math.sin(a) * hz, Math.sin(c.pitch) * c.dist + 3, Math.cos(a) * hz);
+    /* the offset from the plane is smoothed, not the position, so the view is steady at any speed */
+    if (!c.init) { c.init = true; c.off.copy(fl); } else c.off.lerp(fl, Math.min(1, dt * 3.5));
+    camera.position.set(p.x + c.off.x, Math.max(1.2, p.y + c.off.y), p.z + c.off.z);
+    camera.lookAt(p.x, p.y + 3, p.z);
   };
+
+  /* ---------- the terminal in detail: doors, boards, check-in queue, food, gate lounges, arrivals ---------- */
+  const det = new T.Group(); det.name = 'airport-details'; root.add(det);
+  const dk = M.dark, gl = M.glass;
+  const bx = (w, h, d, m, x, y, z) => { const k = box(w, h, d, m, x, y, z, det); k.castShadow = false; return k; };
+  const own = m => { if (m.parent) m.parent.remove(m); det.add(m); return m; };
+  /* two entrances with sliding glass doors: departures on the left, arrivals on the right */
+  const doors = [];
+  for (const [dx, col] of [[585, 0xffd58a], [665, 0x8ff0a4]]) {
+    bx(8.4, 3.4, .3, dk, dx, 1.7, TZ1 + .16);
+    for (const s of [-1, 1]) doors.push({ m: bx(1.9, 3, .12, gl, dx + s * 1, 1.55, TZ1 + .36), x0: dx + s * 1, s, cx: dx });
+    bx(8.6, .5, .5, mat(col, { emissive: col, emissiveIntensity: .35 }), dx, 3.6, TZ1 + .3);
+  }
+  /* departures and arrivals boards on the front of the terminal */
+  const boards = [];
+  function board(x, title, arr) {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
+    const tex = new T.CanvasTexture(cv), m = new T.Mesh(new T.PlaneGeometry(13, 6.5), new T.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    m.position.set(x, 8.2, TZ1 + .3); det.add(m); bx(13.6, 7.1, .2, dk, x, 8.2, TZ1 + .15);
+    boards.push({ g: cv.getContext('2d'), tex, title, arr, sig: '' });
+  }
+  board(575, 'DEPARTURES', false); board(655, 'ARRIVALS', true);
+  const DEST = ['Scenic · Port Calder', 'Calder Hills', 'Saltline Stadium', 'Calder Galleria', 'The Calder Grand', 'Breakwater Beach', 'Harbour Isle', 'North Cape', 'Vancouver', 'Seaview'];
+  function drawBoards() {
+    const mins = Math.floor(clock);
+    for (const b of boards) {
+      const sig = b.title + Math.floor(mins / 10); if (sig === b.sig) continue; b.sig = sig;
+      const g = b.g; g.fillStyle = '#060a12'; g.fillRect(0, 0, 512, 256);
+      g.fillStyle = b.arr ? '#8ff0a4' : '#ffd58a'; g.font = '800 30px Barlow Condensed, Arial, sans-serif'; g.fillText(b.title, 16, 36);
+      g.fillStyle = '#7d8799'; g.font = '700 15px Barlow Condensed, Arial, sans-serif'; g.fillText('TIME', 16, 62); g.fillText(b.arr ? 'FROM' : 'TO', 86, 62); g.fillText('GATE', 330, 62); g.fillText('STATUS', 396, 62);
+      for (let r = 0; r < 6; r++) {
+        const tm = (Math.floor(mins / 30) * 30 + (r - 1) * 30 + 1440) % 1440, hh = String(Math.floor(tm / 60)).padStart(2, '0'), mm = String(tm % 60).padStart(2, '0');
+        const dest = DEST[(Math.floor(tm / 30) * 3 + (b.arr ? 5 : 0)) % DEST.length], gate = 'A' + (1 + (Math.floor(tm / 30) + r) % 3);
+        const diff = tm - mins, st = b.arr ? (diff < -10 ? 'LANDED' : diff < 10 ? 'ARRIVING' : 'ON TIME') : (diff < -5 ? 'DEPARTED' : diff < 25 ? 'BOARDING' : 'ON TIME');
+        const y = 92 + r * 28;
+        g.fillStyle = r % 2 ? '#0c1320' : '#09101b'; g.fillRect(8, y - 20, 496, 26);
+        g.font = '700 19px Barlow Condensed, Arial, sans-serif'; g.fillStyle = '#f1ece2'; g.fillText(`${hh}:${mm}`, 16, y); g.fillText(dest, 86, y); g.fillText(gate, 330, y);
+        g.fillStyle = st === 'BOARDING' || st === 'ARRIVING' ? '#ffb347' : st === 'ON TIME' ? '#8ff0a4' : '#7d8799'; g.fillText(st, 396, y);
+      }
+      b.tex.needsUpdate = true;
+    }
+  }
+  /* the check-in line: posts and belts, and people with suitcases waiting their turn at the desk */
+  const postM = mat(0xc9ced6, { metalness: .7, roughness: .3 }), beltM = mat(0x2b4a9a), bagMs = [mat(0x23262e), mat(0xc8262e), mat(0x234a8f), mat(0x6b4a30)];
+  for (let x = 591; x <= 605; x += 2.8) for (const z of [TZ1 + 6.1, TZ1 + 7.9]) bx(.08, 1, .08, postM, x, .5, z);
+  for (const z of [TZ1 + 6.1, TZ1 + 7.9]) bx(14, .07, .03, beltM, 598, .92, z);
+  const queue = [];
+  const shirts = [0x2e7dd1, 0xd6453d, 0x2fa37b, 0xf2c14e, 0x8e5bd0, 0xeeeae0, 0xf2792e];
+  for (let i = 0; i < 6; i++) {
+    const m = own(person(shirts[i % shirts.length], 0x2a2d33, 0x1b1d22));
+    box(.42, .62, .26, bagMs[i % 4], .45, .31, .1, m);
+    queue.push({ m, slot: i, x: 0, z: 0 });
+  }
+  const slotAt = n => ({ x: 606 - n * 2.2, z: TZ1 + 7 });
+  let qT = 0;
+  function stepQueue(dt) {
+    qT += dt;
+    if (qT > 7) {                              /* the one at the front is done and walks in through the departures doors */
+      qT = 0;
+      const front = queue.find(q => q.slot === 0);
+      if (front) front.slot = -1;
+      for (const q of queue) if (q.slot > 0) q.slot--;
+    }
+    for (const q of queue) {
+      let tx, tz;
+      if (q.slot < 0) { tx = 585; tz = TZ1 - .5; if (Math.hypot(q.x - tx, q.z - tz) < .4) { q.slot = 5; q.x = slotAt(6).x - 3; q.z = TZ1 + 9.6; } }
+      else ({ x: tx, z: tz } = slotAt(q.slot));
+      if (!q.x) { q.x = tx; q.z = tz; }
+      const dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz), sp = Math.min(d, dt * 1.3);
+      if (d > .02) { q.x += dx / d * sp; q.z += dz / d * sp; }
+      const moving = d > .05;
+      q.m.position.set(q.x, 0, q.z); q.m.rotation.y = moving ? Math.atan2(dx, dz) : Math.PI * .5 + .2;
+      q.ph = (q.ph || 0) + dt * (moving ? 7 : 1.4);
+      const sw = moving ? Math.sin(q.ph) * .5 : Math.sin(q.ph) * .04;
+      q.m.legs[0].rotation.x = sw; q.m.legs[1].rotation.x = -sw; q.m.arms[0].rotation.x = -sw * .6; q.m.arms[1].rotation.x = -.15;
+    }
+  }
+  /* food on the forecourt: coffee, noodles and burgers, each with someone serving */
+  const FOOD = [['COFFEE', '#ffd58a', 0x6b4a30, 530, 6, 20, 'Coffee and a pastry'], ['NOODLES', '#ff8a5a', 0xc8262e, 545, 9, 35, 'Hot noodles'], ['BURGERS', '#8ff0a4', 0x2f8f6a, 560, 11, 45, 'Burger and fries']];
+  for (const [name, col, c, x, price, fill, what] of FOOD) {
+    const z = TZ1 + 3.4;
+    bx(5, 1.1, 1.4, mat(0xe9e6df), x, .55, z); bx(5.4, .1, 2.4, mat(c), x, 3, z - .3);
+    for (const sx of [-2.4, 2.4]) bx(.12, 3, .12, dk, x + sx, 1.5, z + .6);
+    addCollider(x - 2.5, x + 2.5, z - .7, z + .7, 1.1);
+    sign(name, col, x, 3.45, z + .95, 0, 4.2);
+    const v = own(person(0xf4f1e8, 0x2a2d33, 0xf4f1e8)); v.position.set(x, 0, z - 1.1);
+    activity(x, z + 2.2, `${what} · $${price}`, price, () => { if (typeof feed13 === 'function') feed13(fill, name.charAt(0) + name.slice(1).toLowerCase()); }, 1.6);
+  }
+  /* upstairs gate lounges behind the glass: a floor, rows of seats, gate desks and signs, people waiting */
+  bx(TX1 - TX0 - 2, .3, TZ1 - TZ0 - 2, mat(0xcfd4da), (TX0 + TX1) / 2, 4.05, (TZ0 + TZ1) / 2);
+  const seatM = mat(0x234a8f, { roughness: .6 });
+  gates.forEach(([gx], n) => {
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) { bx(.55, .45, .55, seatM, gx - 6 + k * .62, 4.43, TZ0 + 6 + r * 1.6); bx(.55, .55, .1, seatM, gx - 6 + k * .62, 4.75, TZ0 + 6.3 + r * 1.6); }
+    bx(2.4, 1.1, .8, mat(0xe9e6df), gx + 4, 4.75, TZ0 + 3.2);
+    sign('GATE A' + (n + 1), '#ffffff', gx + 4, 7.6, TZ0 + .8, Math.PI, 5);
+    sign('A' + (n + 1), '#ffd58a', gx, 7.9, TZ0 - 21.9, Math.PI, 2.6);
+    for (let k = 0; k < 4; k++) {
+      const m = own(person(shirts[(n * 4 + k) % shirts.length], 0x2a2d33, 0x1b1d22));
+      m.position.set(gx - 5.7 + k * 1.24, 4.2, TZ0 + 6.2 + (k % 3) * 1.6); m.rotation.y = Math.PI;
+      if (k % 2 === 0) { m.legs[0].rotation.x = m.legs[1].rotation.x = -1.4; m.position.y = 3.95; }
+    }
+  });
+  /* arrivals: people waiting with name boards, and taxis at the kerb */
+  for (let k = 0; k < 4; k++) {
+    const m = own(person(shirts[(k + 3) % shirts.length], 0x2a2d33, 0x1b1d22)); m.position.set(660 + k * 2, 0, TZ1 + 3); m.rotation.y = Math.PI;
+    if (k % 2) { box(.7, .45, .04, mat(0xf4f1e8), 0, 1.45, .45, m); m.arms[0].rotation.x = m.arms[1].rotation.x = -1.2; }
+  }
+  for (const x of [672, 681, 690]) { try { const c = makeCar('taxi', x, -372, -Math.PI / 2); c.keep = true; c.driver = null; c.ai = null; } catch (e) {} }
+  sign('TAXIS', '#f2c232', 681, 3.2, -375.4, 0, 4);
+  let dT = 0;
+  function stepDetails(dt) {
+    if (Math.abs(P.x - 620) > 260 || P.z > -250 || P.z < -640) { det.visible = false; return; }
+    det.visible = true;
+    stepQueue(dt);
+    for (const d of doors) {                   /* the doors slide open when anyone is near */
+      const near = Math.hypot(P.x - d.cx, P.z - TZ1) < 5 || queue.some(q => q.slot < 0 && Math.hypot(q.x - d.cx, q.z - TZ1) < 4);
+      d.k = lerp(d.k || 0, near ? 1 : 0, Math.min(1, dt * 5)); d.m.position.x = d.x0 + d.s * 1.6 * d.k;
+    }
+    if ((dT -= dt) <= 0) { dT = 1; drawBoards(); }
+  }
 
   /* ---------- travel, map and night lights ---------- */
   if (typeof TRAVEL !== 'undefined') TRAVEL.push({ id: 'airport', name: 'Saltline International', sub: 'Airport · flights from $60', art: 'b_shop', x: 610, z: -372, yaw: Math.PI });
@@ -215,10 +414,11 @@ try {
     root.visible = near || !!flight;
     if (near) stepLoop(dt);
     stepFlight(dt);
+    stepDetails(dt);
     const b = Math.sin(performance.now() * .006) > .6;
     for (const c of root.children) if (c.userData && c.userData.beacon) c.userData.beacon.visible = b;
   });
   const _tickAP = tick;
   tick = dt => { _tickAP(dt); stepAll(dt); };
-  window.__airport = { get flight() { return flight ? { t: flight.t, dur: flight.dur, to: flight.name } : null; }, flights: FLIGHTS.map(f => [f[0], f[1], f[2]]), ticketDesk, bounds: { x0: X0, x1: X1, z0: Z0, z1: Z1 }, desk: { x: 610, z: TZ1 + 7 } };
+  window.__airport = { planes, get flight() { return flight ? { t: flight.t, phase: flight.phase, s: flight.s, len: flight.len, y: flight.plane.position.y, to: flight.name } : null; }, flights: FLIGHTS.map(f => [f[0], f[1], f[2]]), ticketDesk, bounds: { x0: X0, x1: X1, z0: Z0, z1: Z1 }, desk: { x: 610, z: TZ1 + 7 } };
 } catch (e) { console.error('airport: this feature failed to start and is off', e); }
