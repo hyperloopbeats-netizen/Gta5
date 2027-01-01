@@ -6009,7 +6009,7 @@ const PAVE_FRAG = (slabs, puddle) => `{
 const WET_AFTER = 'roughnessFactor = mix(roughnessFactor, .04, wet_); metalnessFactor = mix(metalnessFactor, .78, wet_);';
 const roadify = m => worldShader(m, 'road', PAVE_FRAG(false, true), WET_AFTER);
 const walkify = m => worldShader(m, 'walk', PAVE_FRAG(true, true), WET_AFTER);
-await loadStep(0, 52, 'Building the city');
+await loadStep(0, 54, 'Building the city');
 const T = window.THREE;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -6159,6 +6159,9 @@ function sign(text, color, x, y, z, ry, w = 9) {
 
 const extrasGlow = [], extrasSignals = [];
 const PARKS = ['2,3', '5,5', '6,1'], LOTS = ['1,6', '4,2', '3,4', '6,6'];
+/* land beyond the old edges (the airport island and its causeway, modules/airport.js): the edge rules let people and cars onto it */
+const AIRPORT_BOX = [];
+const inAirport = (x, z, m = 0) => AIRPORT_BOX.some(b => x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m);
 const walkMat = walkify(mat(0x9b9a95)), grassMat = mat(0x4f8a4a), lotMat = roadify(mat(0x52555d));
 const palms = [], lamps = [];
 for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
@@ -6434,7 +6437,7 @@ function driveCar(c, dt, throttle, steer, handbrake) {
     const into = c.vx * hit.x + c.vz * hit.z;
     if (into < 0) { c.vx -= hit.x * into * 1.35; c.vz -= hit.z * into * 1.35; if (-into > 6) { hurtCar(c, (-into - 6) * 2.2); crash(c, -into); impact(c, -into, p.x - hit.x * d.w / 2, p.z - hit.z * d.w / 2); } else if (Math.hypot(c.vx, c.vz) > 7 && Math.random() < dt * 40) sparks(p.x - hit.x * d.w / 2, .65, p.z - hit.z * d.w / 2, 5, -c.vx * .35, -c.vz * .35, 3); c.yaw += (k > 0 ? 1 : -1) * (nz * hit.x - nx * hit.z) * Math.min(-into, 12) * .006; }
   }
-  const zMin = -EDGE + 1.5, zMax = EDGE + 44;   /* north shore and the far edge of the beach sand */
+  const zMin = inAirport(c.x, c.z, 3) ? -640 : -EDGE + 1.5, zMax = EDGE + 44;   /* north shore and the far edge of the beach sand */
   if (Math.abs(c.x) > XW + 245) { c.x = clamp(c.x, -XW - 245, XW + 245); c.vx *= -.3; }
   if (c.z < zMin || c.z > zMax) { c.z = clamp(c.z, zMin, zMax); c.vz *= -.3; }
   c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.set(0, c.yaw, clamp(s * .006, -.07, .07));
@@ -6639,7 +6642,7 @@ function updatePeds(dt) {
     p.hd += angDiff(want, p.hd) * Math.min(1, dt * (speed > 4 ? 9 : 6));
     p.v = p.v === undefined ? speed : p.v + (speed - p.v) * Math.min(1, dt * 5);
     p.x += Math.sin(p.hd) * p.v * dt; p.z += Math.cos(p.hd) * p.v * dt;
-    collide(p, .4); if (!p.inside) { p.x = clamp(p.x, -XW - 244, XW + 244); p.z = clamp(p.z, -EDGE + 1, EDGE + 40); }   /* the world's real edges, not the old city line */
+    collide(p, .4); if (!p.inside) { p.x = clamp(p.x, -XW - 244, XW + 244); p.z = clamp(p.z, inAirport(p.x, p.z, 2) ? -640 : -EDGE + 1, EDGE + 40); }   /* the world's real edges, not the old city line */
     /* hit by a car */
     for (const c of cars) {
       const sp = Math.hypot(c.vx, c.vz); if (sp < 3 || (c.y || 0) > 1.5 || Math.abs(c.x - p.x) > 4 || Math.abs(c.z - p.z) > 4) continue;
@@ -6864,12 +6867,12 @@ function updatePlayer(dt) {
   P.vy -= 19 * dt; P.y = Math.max(0, P.y + P.vy * dt); if (P.y === 0) P.vy = 0;
   collide(P, .45);
   for (const c of cars) { const o = c.def.l / 2 - c.def.w / 2; for (const k of [o, -o]) { const dx = P.x - c.x - Math.sin(c.yaw) * k, dz = P.z - c.z - Math.cos(c.yaw) * k, d = Math.hypot(dx, dz), r = c.def.w / 2 + .4; if (d < r && d > .001 && Math.abs(P.y - (c.y || 0)) < 1.2) { const v = Math.hypot(c.vx, c.vz); P.x += dx / d * (r - d); P.z += dz / d * (r - d); if (v > 9 && c.ai) { hurt(v * 1.2); c.vx *= .3; c.vz *= .3; } } } }
-  if (!INNER.on) P.x = clamp(P.x, -XW - 245, XW + 245); if (!INNER.on) P.z = clamp(P.z, -EDGE - 108, EDGE + 165);
+  if (!INNER.on) P.x = clamp(P.x, -XW - 245, XW + 245); if (!INNER.on) P.z = clamp(P.z, inAirport(P.x, P.z, 3) ? -640 : -EDGE - 108, EDGE + 165);
   if (!INNER.on && P.z < -EDGE) {
     const onPier = Math.abs(P.x - roadAt(4)) <= 18;
     const onHarbourSt = P.z >= -EDGE - 48 && Math.abs(P.x - (-36)) <= 28;
     const onStadiumSt = P.z >= -EDGE - 48 && Math.abs(P.x - (-(EDGE + 100))) <= 28;
-    if (!onPier && !onHarbourSt && !onStadiumSt) P.z = -EDGE;
+    if (!onPier && !onHarbourSt && !onStadiumSt && !inAirport(P.x, P.z, 1)) P.z = -EDGE;
   }
   P.mesh.position.set(P.x, P.y, P.z); P.mesh.rotation.y = P.yaw; animate(P, dt, speed, P.aim > 0);
 }
@@ -7683,7 +7686,7 @@ tick = rawDt => {
   updateRain(rawDt);
 };
 
-await loadStep(1, 52, 'Reflections and vehicles');
+await loadStep(1, 54, 'Reflections and vehicles');
 /* ================================================================================
    ENGINE 2: reflections, sparks, vehicle damage, motorcycle + helicopter
    ================================================================================ */
@@ -8056,7 +8059,7 @@ function fly(c, dt, throttle, steer) {
     const nx = dx / q, nz = dz / q, into = c.vx * nx + c.vz * nz; c.x += nx * (2.2 - q); c.z += nz * (2.2 - q);
     if (into < 0) { c.vx -= nx * into * 1.3; c.vz -= nz * into * 1.3; if (-into > 7) { hurtCar(c, (-into - 6.5) * 2.5); impact(c, -into + 3, cx, cz); } }
   }
-  c.x = clamp(c.x, -XW - 245, XW + 245); c.z = clamp(c.z, -EDGE - 40, EDGE + 130);
+  c.x = clamp(c.x, -XW - 245, XW + 245); c.z = clamp(c.z, inAirport(c.x, c.z, 3) ? -640 : -EDGE - 40, EDGE + 130);
   c.steer = lerp(c.steer, steer, Math.min(1, dt * 6));
   c.mesh.position.set(c.x, c.y, c.z);
   c.mesh.rotation.set(air ? clamp(f / d.max, -.35, 1) * .22 : 0, c.yaw, air ? -c.steer * .24 : 0);
@@ -8196,7 +8199,7 @@ tick = raw => {
 };
 for (const c of cars) prepare(c);
 stock();
-await loadStep(2, 52, 'Sky, facades and weapons');
+await loadStep(2, 54, 'Sky, facades and weapons');
 /* ================================================================================
    ENGINE 3: sky, facades, car detail, weather audio, movement, guns, stores, partner
    ================================================================================ */
@@ -8852,7 +8855,7 @@ tick = raw => {
 const _frameAmb = updateRain;
 updateRain = dt => { _frameAmb(dt); Amb.update(dt); };
 updateSkyDome(0);
-await loadStep(3, 52, 'Controls');
+await loadStep(3, 54, 'Controls');
 /* ================================================================================
    ENGINE 4: black glass HUD and touch controls
    ================================================================================ */
@@ -9035,7 +9038,7 @@ if (TOUCH) {
   const _show = show;
   show = id => { if (id) { release.forEach(f => f()); firing = false; keys.Space = keys.KeyC = false; more.classList.remove('open'); moreBtn.classList.remove('on'); } _show(id); };
 }
-await loadStep(4, 52, 'Crews and venues');
+await loadStep(4, 54, 'Crews and venues');
 /* ================================================================================
    ENGINE 5: ballistics and glass, armed citizens, gangs and crews, big venues
    ================================================================================ */
@@ -9669,10 +9672,10 @@ tick = raw => {
   hitDirT -= raw * 1.6;
   muzzleStar.visible = muzzleT > 0;
   if (burstLeft > 0 && P.cool <= 0 && state === 'play') { burstLeft--; if (P.weapon && WEAPONS[P.weapon].auto) fireGun(); }
-  if (!INNER.on && Math.abs(P.x) > EDGE) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 44); }
+  if (!INNER.on && Math.abs(P.x) > EDGE && !inAirport(P.x, P.z, 2)) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 44); }
   for (const p of peds) { p.mesh.visible = Math.abs(p.x - P.x) < 120 && Math.abs(p.z - P.z) < 120; if (p.swing > 0) { p.swing -= raw; p.mesh.arms[1].rotation.x = -1.6; } }
 };
-await loadStep(5, 52, 'The map');
+await loadStep(5, 54, 'The map');
 
 /* =================================================================
    ENGINE 6: map kernel (1 pixel = 1 metre) and working venue crews
@@ -9936,10 +9939,10 @@ panic = (x, z, r) => {
 };
 const _tick6 = tick;
 tick = dt => { _tick6(dt); if (state === 'play') updateCrews(dt); };
-await loadStep(6, 52, 'Pictures');
+await loadStep(6, 54, 'Pictures');
 /* the pictures are in assets/art.js, loaded by the page before this script */
 const ART = window.SALTLINE_ART || {};
-await loadStep(7, 52, 'Streets');
+await loadStep(7, 54, 'Streets');
 
 /* =================================================================
    ENGINE 7: one unified world from the supplied art, denser streets,
@@ -10256,7 +10259,7 @@ tick = dt => {
   for (let i = 0; i < shopSigns.length; i++) shopSigns[i].position.y = 8.4 + Math.sin(performance.now() / 600 + i) * .25;
 };
 daemon('load', 0, watchLoad);
-await loadStep(8, 52, 'Light and the beach');
+await loadStep(8, 54, 'Light and the beach');
 
 /* =================================================================
    ENGINE 8: richer light, walk-in places, daily life, the beach,
@@ -10643,7 +10646,7 @@ function clearLens() {
 const nightFill = new T.PointLight(0xc8d4ff, 0, 11, 1.4); scene.add(nightFill);
 const _tick8 = tick;
 tick = dt => { _tick8(dt); if (state !== 'play' && state !== 'down' && state !== 'title') return; nightFill.intensity = darkness() * 7; nightFill.position.set((P.x + camera.position.x) / 2, P.y + 3.4, (P.z + camera.position.z) / 2); clearLens(); updateContact(); updateUnits(); updateLife(dt); updateBeach(dt); };
-await loadStep(9, 52, 'Towers, crowds and music');
+await loadStep(9, 54, 'Towers, crowds and music');
 /* =================================================================
    ENGINE 9: towers, casino, outlets, posters, night spots, crowd,
    your own music, easing camera, finishing pass, frame budget
@@ -11323,7 +11326,7 @@ tick = raw => {
 };
 chip.hidden = true;
 for (const u of units) if (u.lid) fold(u.lid, 0);
-await loadStep(10, 52, 'Your home and the hills');
+await loadStep(10, 54, 'Your home and the hills');
 /* =================================================================
    ENGINE 10: your home, the hills, the west side, the long beach
    and waterpark, the Skyline train, flowing traffic, more of everyone
@@ -12113,7 +12116,7 @@ tick = raw => {
   winM.emissiveIntensity = darkness() * .9;
   if ((waveT -= raw) <= 0) { waveT = .1; }
 };
-await loadStep(11, 52, 'Indoors and radio');
+await loadStep(11, 54, 'Indoors and radio');
 /* =================================================================
    ENGINE 11: dry indoors, radio, solid people, street fights,
    a working casino, busy shops, shoppers, a bigger fleet, cyclists,
@@ -12852,7 +12855,7 @@ const dialog = (() => {
 const confirmBox = (title, text, yes, no = 'Cancel', style = 'main') => dialog.ask(title, text, [[no, false], [yes, true, style]]).then(v => v === true);
 /* a button on the Settings tab of the pause screen: label() is shown, fn() runs on click, then the game saves */
 const settingBtn = (label, fn) => { const b = menuBtn(label, fn); parked.appendChild(b); return b; };
-await loadStep(12, 52, 'Traffic');
+await loadStep(12, 54, 'Traffic');
 /* =================================================================
    ENGINE 12: solid traffic, carjacking, tills, five guns with blood
    and recoil, recorded-feel sound, two-floor buildings, a private
@@ -13577,7 +13580,7 @@ function feminine(m) {
 if (save.partner && !PARTNERS[save.partner]) save.partner = 'lucia';
 if (mate) feminine(mate.mesh);
 const hooks12 = ({ SFX, doors, flights, tills, goInside, goOut, rob, scare, inner12: () => inner, floor12: () => floor12, ctxNow: () => ctxNow, overlap, BLD, WEAPONS, save: () => save, enterCar: c => enterCar(c), jacked, lockDoor, P, peds, weaponSet: i => { P.weapon = i; }, shoot: () => fireGun() });
-await loadStep(13, 52, 'Residents and gardens');
+await loadStep(13, 54, 'Residents and gardens');
 
 /* ================= ENGINE 13: falls, residents, gardens, casino tables, fixtures, hunger ================= */
 
@@ -14052,7 +14055,7 @@ tick = dt => {
   updateRags(dt); updateParked(); updateCitizens(dt); updateOccupants(); updateCasino13(dt); updateStalls(); updateHunger(dt); updateLod(dt);
 };
 const hooks13 = ({ rags, citizens, parkedCars, stalls, casino13, occupants, feed: feed13, fixtureAt, hurtMe: n => hurt(n), killPed: (p, b) => killPed(p, b), stateNow: () => state, match13: () => match });
-await loadStep(14, 52, 'Homes, lots and garages');
+await loadStep(14, 54, 'Homes, lots and garages');
 
 /* =================================================================
    ENGINE 14: the residence grounds, movable belongings, the dog,
@@ -15101,7 +15104,7 @@ tick = dt => {
 };
 syncHome();
 const hooks14 = ({ lots, lotSlots, bays, job14: () => job14, nodes14, edges14, todo14, buildEdges, preload14, NAV, onLot, ST14, L14, POOL, dog14, editAct, placedG: () => placedG, ripples, puddleAt, cyclists14: () => cyclists, takeBike, freshCar, enterCar: c => enterCar(c), exitCar: () => exitCar(true), setWanted, setSave: () => save, inCrowd: () => crowd });
-await loadStep(15, 52, 'Birds and street life');
+await loadStep(15, 54, 'Birds and street life');
 /* =================================================================
    ENGINE 15: one car model everywhere, puddles that dry out, people
    who run from a drawn gun, birds, street planting, pay phones, and
@@ -18404,7 +18407,7 @@ const ACT_ONE_JOBS = MISSIONS.length;
     } else speedSig = '';
   };
 }
-await loadStep(16, 52, 'Upgrading Saltline');
+await loadStep(16, 54, 'Upgrading Saltline');
 /* ================================================================================
    WORLD UPGRADE:
    - Expanded parking lots around malls & painted empty parking lines in open areas
@@ -20063,7 +20066,7 @@ await loadStep(16, 52, 'Upgrading Saltline');
     playerPos: [P.x, P.y, P.z],
   });
 }
-await loadStep(17, 52, 'Ghost afterlife and hospital wake-up');
+await loadStep(17, 54, 'Ghost afterlife and hospital wake-up');
 /* =================================================================
    GHOST AFTERLIFE & CALDER GENERAL HOSPITAL RECOVERY
    After dying: player separates into a light-blue see-through ghost
@@ -21075,7 +21078,7 @@ await loadStep(17, 52, 'Ghost afterlife and hospital wake-up');
     skipWakeUp: () => { if (ghostPhase === 'wakeup') finishHospitalWakeUp(); },
   };
 }
-await loadStep(18, 52, 'Holiday lights and decor');
+await loadStep(18, 54, 'Holiday lights and decor');
 /* =================================================================
    HOLIDAY MODULE: indoor decorated Christmas tree (NO electric lights
    inside — lights exist strictly outside!), outdoor house/street/
@@ -22770,7 +22773,7 @@ await loadStep(18, 52, 'Holiday lights and decor');
     setMode: m => { if (H_MODES.includes(m)) { hCfg.mode = m; persist(); syncPanelUI(); } },
   };
 })();
-await loadStep(19, 52, 'Pool and ocean swimming');
+await loadStep(19, 54, 'Pool and ocean swimming');
 /* Improved swimming animations for Player, Lucia, Biscuit (dog14), and adopted pet
    in the home pool (POOL), waterpark pools (WP.pools), and the South Beach sea. */
 (() => {
@@ -23100,7 +23103,7 @@ await loadStep(19, 52, 'Pool and ocean swimming');
     petState,
   };
 })();
-await loadStep(20, 52, 'Gas stations and traffic');
+await loadStep(20, 54, 'Gas stations and traffic');
 /* Five full-service gas stations placed in verified open areas around Saltline City,
    complete with flush connecting asphalt roads, illuminated canopies, convenience marts,
    price pylons, interactive refuel/repair, and AI traffic visiting in and out. */
@@ -23731,7 +23734,7 @@ await loadStep(20, 52, 'Gas stations and traffic');
     roads: stationRoads,
   };
 })();
-await loadStep(21, 52, 'Beach holiday decor and fireworks');
+await loadStep(21, 54, 'Beach holiday decor and fireworks');
 /* Beach Christmas decorations (glowing trees, presents, pier festoon arches, candy-cane ramp posts,
    sandman, reindeer) plus huge 15-second aerial fireworks every night at 10pm (clock >= 1320). */
 (() => {
@@ -24476,7 +24479,7 @@ await loadStep(21, 52, 'Beach holiday decor and fireworks');
     mailboxesHit: mailboxes.filter(m => m.hit).length,
   });
 })();
-await loadStep(22, 52, 'Upgrading optics and weapons');
+await loadStep(22, 54, 'Upgrading optics and weapons');
 /* ================================================================================
    SCOPES, OPTICS, AIMING & FIRING UPGRADE:
    - Upgraded precision optics for scoped rifles (adjustable zoom via Q / mouse
@@ -24828,7 +24831,7 @@ await loadStep(22, 52, 'Upgrading optics and weapons');
     vapors: vaporTrails.length,
   });
 }
-await loadStep(23, 52, 'Adding biker ragdoll physics');
+await loadStep(23, 54, 'Adding biker ragdoll physics');
 /* ================================================================================
    BIKER & BIKE RAGDOLL PHYSICS:
    When a cyclist or motorcycle/bicycle rider is struck by a car, bullet, blast,
@@ -25283,7 +25286,7 @@ await loadStep(23, 52, 'Adding biker ragdoll physics');
     respawning: respawnQueue.length,
   });
 }
-await loadStep(24, 52, 'Adding bird hunting effects');
+await loadStep(24, 54, 'Adding bird hunting effects');
 /* ================================================================================
    SHOOTABLE BIRDS WITH 3 KILL ANIMATIONS, FEATHERS & FLYING PARTS:
    Lets players shoot pigeons, gulls, cardinals (birds15), and high sky gulls
@@ -25630,7 +25633,7 @@ await loadStep(24, 52, 'Adding bird hunting effects');
     spirals: spirals.length,
   });
 }
-await loadStep(25, 52, 'Adding map teleport and drop animations');
+await loadStep(25, 54, 'Adding map teleport and drop animations');
 /* =================================================================
    MAP TELEPORT, 3-FT DROP & 5 STUMBLE ANIMATIONS
    Tapping any location on the map (#bigmap) or location list moves
@@ -26008,7 +26011,7 @@ await loadStep(25, 52, 'Adding map teleport and drop animations');
     names: STUMBLE_NAMES,
   };
 })();
-await loadStep(26, 52, 'Upgrading home TV, bath, and lighting');
+await loadStep(26, 54, 'Upgrading home TV, bath, and lighting');
 /* =================================================================
    HOME EXPERIENCE UPGRADE
    - Live animated TV screen CanvasTexture (5 channels!) attached to
@@ -26495,7 +26498,7 @@ await loadStep(26, 52, 'Upgrading home TV, bath, and lighting');
     get bedBlend() { return bedBlend; },
   };
 })();
-await loadStep(27, 52, 'Adding Lucia touch and ragdoll physics');
+await loadStep(27, 54, 'Adding Lucia touch and ragdoll physics');
 /* =================================================================
    LUCIA SOLID TOUCH / BUMP & 3D RAGDOLL PHYSICS
    - Solid player-to-Lucia collision so you can walk into, touch, and
@@ -26898,7 +26901,7 @@ await loadStep(27, 52, 'Adding Lucia touch and ragdoll physics');
     get lastPos() { return { x: lastMateX, z: lastMateZ }; },
   };
 })();
-await loadStep(28, 52, 'Upgrading vehicle entry, traffic flow, and crowds');
+await loadStep(28, 54, 'Upgrading vehicle entry, traffic flow, and crowds');
 /* ============================================================================
    ENTRY CINEMATICS, COLLISION-AVOIDANCE TRAFFIC, 30s TOWING & PED REACTIONS
    1. Lucia always sits inside the cabin passenger seat next to the driver,
@@ -27766,7 +27769,7 @@ await loadStep(28, 52, 'Upgrading vehicle entry, traffic flow, and crowds');
     triggerTowNow: c => { if (c) { c.abandonedT = TOW_DELAY_SEC; startTowJob(c); } },
   };
 })();
-await loadStep(29, 52, 'Optimizing render pipeline');
+await loadStep(29, 54, 'Optimizing render pipeline');
 /* ================================================================================
    PIPELINE: Streaming, light-pooling, reflection-gating, spatial chunk culling,
    and frame-budget controller so Saltline runs smoothly while flying AND at home
@@ -28281,7 +28284,7 @@ await loadStep(29, 52, 'Optimizing render pipeline');
     totalChunks: streamList.length,
   });
 })();
-await loadStep(30, 52, 'Upgrading police pursuit & heavy arsenal');
+await loadStep(30, 54, 'Upgrading police pursuit & heavy arsenal');
 /* =====================================================================
    LAW ENFORCEMENT OVERHAUL, TRAFFIC YIELDING, TRACK-AND-FIND RADAR,
    IMPROVED POLICE CARS, HEAVY ARSENAL (MG / MINIGUN / BAZOOKA / GRENADE),
@@ -30200,7 +30203,7 @@ await loadStep(30, 52, 'Upgrading police pursuit & heavy arsenal');
     get maxHp() { return TARGET_HP; },
   };
 }
-await loadStep(31, 52, 'Adding blast ragdoll & vehicle impact physics');
+await loadStep(31, 54, 'Adding blast ragdoll & vehicle impact physics');
 /* =====================================================================
    SUPER UNIQUE RAGDOLL EXPLOSION & VEHICLE BLAST PHYSICS SYSTEM
    - Every explosion computes a blast profile scaled by size, power, and
@@ -30914,7 +30917,7 @@ await loadStep(31, 52, 'Adding blast ragdoll & vehicle impact physics');
     trigger: (x, y, z, r = 10, p = 320) => triggerBlastPhysics(x, y, z, r, p, null),
   };
 }
-await loadStep(32, 52, 'Syncing weapon ammo & gunplay FX');
+await loadStep(32, 54, 'Syncing weapon ammo & gunplay FX');
 /* =====================================================================
    WEAPON AMMO INTEGRITY + GUNPLAY VFX & ANIMATION UPGRADE
    - Canonical mag/reserve ammo table for ALL weapons (0..16), fixing
@@ -31427,7 +31430,7 @@ await loadStep(32, 52, 'Syncing weapon ammo & gunplay FX');
     onShot: f => shotHooks.push(f),
   };
 }
-await loadStep(33, 52, 'Adding Lucia commands & parkour moves');
+await loadStep(33, 54, 'Adding Lucia commands & parkour moves');
 /* =====================================================================
    LUCIA ACTION BAR (Stay / Follow / Attack) + JUMP & ROLL ANIMATIONS
    - Separate 3-button strip positioned just above the bottom bar.
@@ -31838,7 +31841,7 @@ await loadStep(33, 52, 'Adding Lucia commands & parkour moves');
   /* Initial sync */
   syncLuciaBar();
 })();
-await loadStep(34, 52, 'Setting up drone chase camera');
+await loadStep(34, 54, 'Setting up drone chase camera');
 /* =====================================================================
    CINEMATIC DRONE CHASING CAMERA FOR DRIVING
    - Smooth aerial drone follow that breathes organically closer and
@@ -32070,7 +32073,7 @@ await loadStep(34, 52, 'Setting up drone chase camera');
 
   window.__droneCam = dc;
 })();
-await loadStep(35, 52, 'Connecting Saltline Online');
+await loadStep(35, 54, 'Connecting Saltline Online');
 /* ================================================================================
    SALTLINE ONLINE — FIREBASE AUTH, PERSISTENT ACCOUNTS (AI STUDIO + NETLIFY),
    LIVE MULTIPLAYER MAP & 3D AVATARS, PHONE COMMUNICATION & LARGE SPEECH BUBBLES
@@ -33676,7 +33679,7 @@ await loadStep(35, 52, 'Connecting Saltline Online');
     sendBubble: (text, toUid = 'all') => sendChatMessage(text, toUid, toUid === 'all' ? 'All Players' : 'Player'),
   };
 })();
-await loadStep(36, 52, 'Tracers and muzzle blasts');
+await loadStep(36, 54, 'Tracers and muzzle blasts');
 /* =====================================================================
    GUN VISUALS AND HANDLING
    - Every gun class leaves its own tracer colour, thickness, speed and
@@ -34057,7 +34060,7 @@ try {
 
   window.__wallDamage = { get spots() { return spots.size; }, wallHit, blastWalls, chunk, puffDust };
 } catch (e) { console.error('wall-damage: this feature failed to start and is off', e); }
-await loadStep(37, 52, 'HD sound');
+await loadStep(37, 54, 'HD sound');
 /* =====================================================================
    HD AUDIO
    Every sound in the game is made in code, so "HD" here means better
@@ -34440,7 +34443,7 @@ try {
   setup();
   HD.playBuf = playBuf;
 } catch (e) { console.error('hd-audio: this feature failed to start and is off', e); }
-await loadStep(38, 52, 'Police waves and barricades');
+await loadStep(38, 54, 'Police waves and barricades');
 /* =====================================================================
    POLICE UPGRADE
    Builds on law-arsenal.js (its waves, tracking and property siege):
@@ -34909,7 +34912,7 @@ try {
     tick = dt => { _tickLD(dt); if ((t -= dt) <= 0) { t = .4; place(); } };
   }
 } catch (e) { console.error('lucia-dock: this feature failed to start and is off', e); }
-await loadStep(39, 52, 'Top HUD tidy-up');
+await loadStep(39, 54, 'Top HUD tidy-up');
 /* ---------- Top HUD tidy-up on touch screens ----------
    - The four quick gun buttons (MG, MINI, RPG, NADE) are gone; those guns are
      still picked with the GUN button and the weapon wheel.
@@ -35224,7 +35227,7 @@ try {
   tick = dt => { _tickHL(dt); if (state === 'play' || state === 'down') updateHL(Math.min(.05, Math.max(.001, dt || .016))); };
   window.__headlights = { get highBeam() { return highBeam; }, slots };
 } catch (e) { console.error('headlights: this feature failed to start and is off', e); }
-await loadStep(40, 52, 'Home damage and repair');
+await loadStep(40, 54, 'Home damage and repair');
 /* =====================================================================
    HOME DAMAGE AND REPAIR
    Your house (engine10's Residence) now takes damage piece by piece:
@@ -35576,7 +35579,7 @@ try {
   const _tickEX = tick, exStep = FXM.guard('extras', dt => { stepRoom(dt); stepGearHud(dt); stepFires(dt); });
   tick = raw => { _tickEX(raw); exStep(Math.min(.05, Math.max(.001, raw || .016))); };
 } catch (e) { console.error('extras: this feature failed to start and is off', e); }
-await loadStep(41, 52, 'Parks and buildings for empty lots');
+await loadStep(41, 54, 'Parks and buildings for empty lots');
 /* =====================================================================
    CITY FILL: parks and buildings for the empty lots
    At start-up this scans the land on a 20 m grid for ground that has
@@ -35691,7 +35694,7 @@ try {
   if (litMats.length) daemon('cityfill-lights', 2, () => { const k = clamp((darkness() - .25) * 2, 0, 1) * .9; for (const m of litMats) m.emissiveIntensity = k; });
   window.__cityFill = made;
 } catch (e) { console.error('city-fill: this feature failed to start and is off', e); }
-await loadStep(42, 52, 'Glass and blood');
+await loadStep(42, 54, 'Glass and blood');
 /* =====================================================================
    BREAKING GLASS AND BLOOD SPLATTERS
    Glass: every break now throws shards of three shapes along the hit,
@@ -35897,7 +35900,7 @@ try {
   tick = dt => { _tickGB(dt); if (state === 'play' || state === 'down') stepGB(Math.min(dt, .05)); };
   window.__glassBlood = { burst, splat, get shards() { return shards.reduce((n, a) => n + a.filter(s => s.t > 0).length, 0); }, get carpet() { return carpet.length; } };
 } catch (e) { console.error('glass-blood: this feature failed to start and is off', e); }
-await loadStep(43, 52, 'Pro aim');
+await loadStep(43, 54, 'Pro aim');
 /* =====================================================================
    PRO AIM
    Holding AIM now zooms in on what you point at, like a real shooter:
@@ -35994,7 +35997,7 @@ try {
   };
   window.__proAim = { get target() { return target; }, get locked() { return locked; }, get zoom() { return zoomFov; } };
 } catch (e) { console.error('pro-aim: this feature failed to start and is off', e); }
-await loadStep(44, 52, 'Comic police chases');
+await loadStep(44, 54, 'Comic police chases');
 /* =====================================================================
    COMIC POLICE CHASES, LOUDSPEAKER AND THE NEGOTIATOR
    - Chases look and sound like a cartoon: POW / BAM / WHAM / SCREECH /
@@ -36249,7 +36252,7 @@ try {
   tick = dt => { _tickCP(dt); if (state === 'play' || state === 'down') stepAll(Math.min(dt, .05)); };
   window.__comicPolice = { pop, TOON, get negotiator() { return neg.on; }, speak: (t) => speak(t, 1), endNegotiator };
 } catch (e) { console.error('comic-police: this feature failed to start and is off', e); }
-await loadStep(45, 52, 'Saltline State Prison');
+await loadStep(45, 54, 'Saltline State Prison');
 /* =====================================================================
    SALTLINE STATE PRISON (80 parts: 50 below, and 30 more in the second list)
    A new district past the far west edge, reached by a causeway from the
@@ -36644,7 +36647,7 @@ try {
     parts: 80,
   };
 } catch (e) { console.error('prison: this feature failed to start and is off', e); }
-await loadStep(46, 52, 'Arrests and booking');
+await loadStep(46, 54, 'Arrests and booking');
 /* =====================================================================
    ARRESTS: CUFFS, THE RIDE, PROCESSING, RELEASE
    Police can now arrest you:
@@ -36833,7 +36836,7 @@ try {
   tick = dt => { _tickAR(dt); stepG(Math.min(dt, .05)); };
   window.__arrest = { surrender, get busy() { return !!S.stage; }, get stage() { return S.stage; }, state: S, skip: () => { if (S.stage === 'process') { stepI = steps.length; showStep(); } } };
 } catch (e) { console.error('arrest: this feature failed to start and is off', e); }
-await loadStep(47, 52, 'SWAT and the command post');
+await loadStep(47, 54, 'SWAT and the command post');
 /* =====================================================================
    HEAVY POLICE: ENFORCER TRUCKS, SWAT TRANSPORTERS, THE COMMAND POST,
    NEGOTIATION BREAKS AND A WAY OUT
@@ -37132,7 +37135,7 @@ try {
   clearCops = () => { _clearCopsSW(); teams.length = 0; if (cmd.on) teardown(false); cmd.gone = false; };
   window.__swatCommand = { teams, cmd, nb, deploy, makeHeavy, startBreak, markExit };
 } catch (e) { console.error('swat-command: this feature failed to start and is off', e); }
-await loadStep(48, 52, 'Police tactics and breaching');
+await loadStep(48, 54, 'Police tactics and breaching');
 /* =====================================================================
    POLICE GO IN AFTER YOU, AND THEIR TACTICS CHANGE WITH THEIR NUMBERS
    - Buildings: hide inside a shop, office or flat while wanted and the
@@ -37306,7 +37309,7 @@ try {
   tick = dt => { _tickPB(dt); if (state === 'play') stepAll(Math.min(dt, .05)); };
   window.__policeBreach = { bld, home, tac };
 } catch (e) { console.error('police-breach: this feature failed to start and is off', e); }
-await loadStep(49, 52, 'Hospital staff');
+await loadStep(49, 54, 'Hospital staff');
 /* =====================================================================
    CALDER GENERAL: A LIVING WARD AND A BEDSIDE TEAM WHEN YOU WAKE UP
    - Staff move through the ward: a nurse pushing a patient in a
@@ -37370,7 +37373,7 @@ try {
   tick = dt => { _tickHL(dt); stepG(Math.min(dt, .05)); };
   window.__hospitalLife = { walkers, bedside };
 } catch (e) { console.error('hospital-life: this feature failed to start and is off', e); }
-await loadStep(50, 52, 'Lucia commando');
+await loadStep(50, 54, 'Lucia commando');
 /* =====================================================================
    LUCIA THE COMMANDO (the ATTACK order)
    On ATTACK Lucia no longer runs straight at the nearest enemy. She:
@@ -37508,7 +37511,7 @@ try {
   };
   window.__luciaCommando = cm;
 } catch (e) { console.error('lucia-commando: this feature failed to start and is off', e); }
-await loadStep(51, 52, 'Prison or a job');
+await loadStep(51, 54, 'Prison or a job');
 /* ---------- The job card: prison, or a job ----------
    The game no longer opens on a job offer. The first time the player
    commits a crime, and every time after that when the police would arrest
@@ -37625,6 +37628,437 @@ try {
   };
   window.__jobCard = { offer, get open() { return open; }, get busy() { return open || retryT > 0 || retryAfterDown || firstT > 0; } };
 } catch (e) { console.error('job-card: this feature failed to start and is off', e); }
+await loadStep(52, 54, 'Courts, cafes and lights by the parks');
+/* ---------- Park life: courts, a cafe, more green, paths, benches and lights ----------
+   Beside every park (the city's park blocks and the parks in the open lots)
+   this adds, where there is free ground next to it:
+     - a fenced tennis court with lines and a net,
+     - a basketball court with two hoops,
+     - a park cafe with an awning, a counter, tables, chairs and umbrellas
+       (stand at the counter to buy a coffee),
+     - an extra lawn with a path loop, flower beds and benches.
+   Inside every park: a path loop, benches along the paths and lamp posts.
+   All the new lamps turn on at dusk and off in the morning, with a soft
+   pool of light on the ground under each one.
+   Everything is drawn with one instanced mesh per material, so it costs
+   only a few draw calls however many parks there are. */
+try {
+  const root = new T.Group(); root.name = 'park-life'; scene.add(root);
+  const M = {
+    tennis: mat(0x2f7d5b, { roughness: .9 }), tennisOut: mat(0x3a5f8f, { roughness: .9 }), hoop: mat(0xc0552c, { roughness: .85 }),
+    line: mat(0xf4f4f0, { roughness: .8 }), post: mat(0x2a2d33, { metalness: .6, roughness: .4 }),
+    fence: new T.MeshStandardMaterial({ color: 0x3a4048, metalness: .5, roughness: .5, transparent: true, opacity: .35, depthWrite: false }),
+    net: new T.MeshStandardMaterial({ color: 0xf2f2f2, transparent: true, opacity: .6, depthWrite: false }),
+    board: mat(0xf4f4f0), rim: mat(0xff6a1a, { metalness: .4, roughness: .4 }),
+    wood: mat(0x8a5a34, { roughness: .7 }), steel: mat(0x2a2c33, { metalness: .6, roughness: .4 }),
+    grass: mat(0x4e8f47, { roughness: .95 }), path: mat(0xcfc6b2, { roughness: .9 }),
+    cafe: mat(0xf1e6d2, { roughness: .8 }), cafeDark: mat(0x3b2f2a, { roughness: .7 }), glass: mat(0x2b4a5e, { metalness: .4, roughness: .2 }),
+    awnA: mat(0x2f8f6a), awnB: mat(0xf4f1e8), table: mat(0xe9e6df, { roughness: .6 }), chair: mat(0x3a6f8f, { roughness: .6 }),
+    umbA: mat(0xd6453d), umbB: mat(0xf2c14e), bed: mat(0xe85d75, { roughness: .8 }), bed2: mat(0xf2c14e, { roughness: .8 }), leaf: mat(0x3f8a42, { roughness: .9 }),
+    lamp: new T.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffe2a0, emissiveIntensity: 0, roughness: .4 }),
+  };
+  const BOX = {}, CYL = {};
+  const B = (x, y, z, w, h, d, m, ry = 0) => (BOX[m] || (BOX[m] = [])).push([x, y, z, w, h, d, ry]);
+  const C = (x, y, z, r, h, m) => (CYL[m] || (CYL[m] = [])).push([x, y, z, r, h]);
+  const solid = (x0, x1, z0, z1, h) => addCollider(Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1), h);
+
+  /* ---------- where the parks are ---------- */
+  const parks = [];
+  if (typeof PARKS !== 'undefined') for (const k of PARKS) { const [i, j] = k.split(',').map(Number); const s = CELL - ROAD - WALK * 2; parks.push({ x: blockC(i), z: blockC(j), w: s, d: s, core: true }); }
+  for (const m of window.__cityFill || []) if (m.kind === 'park') parks.push({ x: m.x, z: m.z, w: m.w, d: m.d });
+  const used = parks.map(p => ({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, z0: p.z - p.d / 2, z1: p.z + p.d / 2 }));
+  for (const m of window.__cityFill || []) if (m.kind !== 'park') used.push({ x0: m.x - m.w / 2 - 2, x1: m.x + m.w / 2 + 2, z0: m.z - m.d / 2 - 2, z1: m.z + m.d / 2 + 2 });
+  if (typeof HM !== 'undefined' && HM.lot) used.push({ x0: HM.lot.x0 - 6, x1: HM.lot.x1 + 6, z0: HM.lot.z0 - 6, z1: HM.lot.z1 + 6 });
+  const placed = [];
+  const overlaps = r => used.some(u => r.x0 < u.x1 && r.x1 > u.x0 && r.z0 < u.z1 && r.z1 > u.z0);
+  const groundOK = (x, z) => z > -EDGE + 6 && z < EDGE + 30 && Math.abs(x) < XW + 230 && !onRoad(x, z) && freeSpot(x, z, .7);
+  function fits(r) {
+    if (overlaps(r)) return false;
+    for (let x = r.x0; x <= r.x1 + .01; x += 2) for (let z = r.z0; z <= r.z1 + .01; z += 2) if (!groundOK(x, z)) return false;
+    return true;
+  }
+  /* a free rectangle of size w x d next to a park, on any of its four sides */
+  function besidePark(p, w, d) {
+    const gap = 3;
+    const opts = [
+      [p.x, p.z - p.d / 2 - gap - d / 2], [p.x, p.z + p.d / 2 + gap + d / 2], [p.x - p.w / 2 - gap - w / 2, p.z], [p.x + p.w / 2 + gap + w / 2, p.z],
+      [p.x - p.w / 4, p.z - p.d / 2 - gap - d / 2], [p.x + p.w / 4, p.z - p.d / 2 - gap - d / 2], [p.x - p.w / 4, p.z + p.d / 2 + gap + d / 2], [p.x + p.w / 4, p.z + p.d / 2 + gap + d / 2],
+      [p.x - p.w / 2 - gap - w / 2, p.z - p.d / 4], [p.x - p.w / 2 - gap - w / 2, p.z + p.d / 4], [p.x + p.w / 2 + gap + w / 2, p.z - p.d / 4], [p.x + p.w / 2 + gap + w / 2, p.z + p.d / 4],
+    ];
+    for (const [cx, cz] of opts) for (const rot of [false, true]) {
+      const ww = rot ? d : w, dd = rot ? w : d, r = { x0: cx - ww / 2, x1: cx + ww / 2, z0: cz - dd / 2, z1: cz + dd / 2 };
+      if (fits(r)) { used.push({ x0: r.x0 - 1, x1: r.x1 + 1, z0: r.z0 - 1, z1: r.z1 + 1 }); placed.push(r); return { x: cx, z: cz, rot }; }
+    }
+    return null;
+  }
+
+  /* ---------- lamps that light up at night ---------- */
+  const lampsAt = [];
+  const lampPost = (x, z) => { C(x, 2, z, .07, 4, 'steel'); B(x, 4.05, z, .5, .12, .5, 'steel'); B(x, 3.9, z, .34, .22, .34, 'lamp'); solid(x - .15, x + .15, z - .15, z + .15, 3); lampsAt.push([x, z]); };
+  const bench = (x, z, ry) => {
+    const c = Math.cos(ry), s = Math.sin(ry);
+    B(x, .45, z, 1.9, .1, .5, 'wood', ry); B(x - s * .22, .75, z - c * .22, 1.9, .4, .08, 'wood', ry);
+    for (const e of [-.8, .8]) B(x + c * e, .22, z - s * e, .08, .44, .45, 'steel', ry);
+    solid(x - .6, x + .6, z - .6, z + .6, .6);
+  };
+
+  /* ---------- inside every park: a path loop, benches and lamps ---------- */
+  for (const p of parks) {
+    const r = Math.min(p.w, p.d) / 2 - 4;
+    for (const [w, d, dx, dz] of [[r * 2, 1.8, 0, -r], [r * 2, 1.8, 0, r], [1.8, r * 2, -r, 0], [1.8, r * 2, r, 0]]) flat(w, d, M.path, p.x + dx, .043, p.z + dz);
+    for (const [dx, dz, ry] of [[-r * .5, -r + 1.6, 0], [r * .5, r - 1.6, Math.PI], [-r + 1.6, r * .5, Math.PI / 2], [r - 1.6, -r * .5, -Math.PI / 2]]) if (freeSpot(p.x + dx, p.z + dz, .6)) bench(p.x + dx, p.z + dz, ry);
+    for (const [dx, dz] of [[-r, -r], [r, -r], [-r, r], [r, r], [0, -r - 1.6], [0, r + 1.6]]) if (freeSpot(p.x + dx + 1.2, p.z + dz + 1.2, .4)) lampPost(p.x + dx + 1.2, p.z + dz + 1.2);
+  }
+
+  /* ---------- tennis ---------- */
+  function tennis(x, z, rot) {
+    const L = 22, W = 11, lx = rot ? L : W, lz = rot ? W : L;
+    flat(lx + 2, lz + 2, M.tennisOut, x, .045, z); flat(rot ? 20 : 8.5, rot ? 8.5 : 20, M.tennis, x, .05, z);
+    const ln = (w, d, dx, dz) => flat(w, d, M.line, x + dx, .056, z + dz);
+    if (!rot) { ln(8.5, .08, 0, -10); ln(8.5, .08, 0, 10); ln(.08, 20, -4.25, 0); ln(.08, 20, 4.25, 0); ln(.08, 20, -3.3, 0); ln(.08, 20, 3.3, 0); ln(6.6, .08, 0, -5.5); ln(6.6, .08, 0, 5.5); ln(.08, 11, 0, 0); }
+    else { ln(.08, 8.5, -10, 0); ln(.08, 8.5, 10, 0); ln(20, .08, 0, -4.25); ln(20, .08, 0, 4.25); ln(20, .08, 0, -3.3); ln(20, .08, 0, 3.3); ln(.08, 6.6, -5.5, 0); ln(.08, 6.6, 5.5, 0); ln(11, .08, 0, 0); }
+    /* the net and its posts */
+    if (!rot) { B(x, .5, z, 9.6, .9, .04, 'net'); B(x, .96, z, 9.6, .07, .06, 'line'); for (const e of [-4.85, 4.85]) C(x + e, .55, z, .05, 1.1, 'steel'); }
+    else { B(x, .5, z, .04, .9, 9.6, 'net'); B(x, .96, z, .06, .07, 9.6, 'line'); for (const e of [-4.85, 4.85]) C(x, .55, z + e, .05, 1.1, 'steel'); }
+    /* a fence all round, with a gate gap on one long side */
+    const hx = lx / 2 + 1, hz = lz / 2 + 1, H = 3.2;
+    const fenceRun = (x0, z0, x1, z1) => {
+      const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 3));
+      for (let k = 0; k <= n; k++) C(lerp(x0, x1, k / n), H / 2, lerp(z0, z1, k / n), .05, H, 'post');
+      B((x0 + x1) / 2, H / 2, (z0 + z1) / 2, Math.max(.04, Math.abs(x1 - x0)), H, Math.max(.04, Math.abs(z1 - z0)), 'fence');
+      B((x0 + x1) / 2, H, (z0 + z1) / 2, Math.max(.06, Math.abs(x1 - x0)), .06, Math.max(.06, Math.abs(z1 - z0)), 'post');
+      solid(Math.min(x0, x1) - .08, Math.max(x0, x1) + .08, Math.min(z0, z1) - .08, Math.max(z0, z1) + .08, H);
+    };
+    fenceRun(x - hx, z - hz, x + hx, z - hz); fenceRun(x - hx, z + hz, x + hx, z + hz);
+    if (!rot) { fenceRun(x - hx, z - hz, x - hx, z + hz); fenceRun(x + hx, z - hz, x + hx, z - 1.5); fenceRun(x + hx, z + 1.5, x + hx, z + hz); }
+    else { fenceRun(x - hx, z - hz, x - hx, z + hz); fenceRun(x + hx, z - hz, x + hx, z + hz); }
+    lampPost(x - hx - .8, z - hz - .8); lampPost(x + hx + .8, z + hz + .8);
+    sign('TENNIS', '#ffffff', x, 3.6, rot ? z - hz - .1 : z - hz - .1, Math.PI, 3);
+  }
+
+  /* ---------- basketball ---------- */
+  function basketball(x, z, rot) {
+    const L = 17, W = 9.5, lx = rot ? L : W, lz = rot ? W : L;
+    flat(lx + 1.5, lz + 1.5, M.tennisOut, x, .045, z); flat(lx, lz, M.hoop, x, .05, z);
+    const ln = (w, d, dx, dz) => flat(w, d, M.line, x + dx, .056, z + dz);
+    ln(lx, .08, 0, -lz / 2 + .05); ln(lx, .08, 0, lz / 2 - .05); ln(.08, lz, -lx / 2 + .05, 0); ln(.08, lz, lx / 2 - .05, 0);
+    if (!rot) { ln(lx, .08, 0, 0); for (const s of [-1, 1]) { ln(3.6, .08, 0, s * (lz / 2 - 4.6)); ln(.08, 4.6, -1.8, s * (lz / 2 - 2.3)); ln(.08, 4.6, 1.8, s * (lz / 2 - 2.3)); } }
+    else { ln(.08, lz, 0, 0); for (const s of [-1, 1]) { ln(.08, 3.6, s * (lx / 2 - 4.6), 0); ln(4.6, .08, s * (lx / 2 - 2.3), -1.8); ln(4.6, .08, s * (lx / 2 - 2.3), 1.8); } }
+    for (const s of [-1, 1]) {
+      const px = rot ? x + s * (lx / 2 + .4) : x, pz = rot ? z : z + s * (lz / 2 + .4), ix = rot ? -s : 0, iz = rot ? 0 : -s;
+      C(px, 1.6, pz, .09, 3.2, 'steel'); solid(px - .2, px + .2, pz - .2, pz + .2, 3);
+      B(px + ix * .9, 3.05, pz + iz * .9, rot ? .08 : 1.8, 1.05, rot ? 1.8 : .08, 'board');
+      B(px + ix * .45, 3, pz + iz * .45, rot ? .9 : .08, .08, rot ? .08 : .9, 'steel');
+      const rx = px + ix * 1.25, rz = pz + iz * 1.25;
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; B(rx + Math.cos(a) * .23, 3.05, rz + Math.sin(a) * .23, .07, .03, .07, 'rim'); }
+    }
+    for (const s of [-1, 1]) bench(rot ? x + s * 3 : x + lx / 2 + 1.4, rot ? z + lz / 2 + 1.4 : z + s * 3, rot ? Math.PI : -Math.PI / 2);
+    lampPost(x - lx / 2 - 1.2, z - lz / 2 - 1.2); lampPost(x + lx / 2 + 1.2, z + lz / 2 + 1.2);
+  }
+
+  /* ---------- the park cafe ---------- */
+  const cafes = [];
+  function cafe(x, z) {
+    const w = 6, d = 3.6, h = 3.2, bz = z - 2.6;
+    B(x, h / 2, bz, w, h, d, 'cafe'); B(x, h + .12, bz, w + .4, .24, d + .4, 'cafeDark'); solid(x - w / 2, x + w / 2, bz - d / 2, bz + d / 2, h);
+    B(x, 1.55, bz + d / 2 + .02, w - 1.2, 1.2, .05, 'glass'); B(x, .55, bz + d / 2 + .35, w - .6, 1.1, .6, 'cafeDark');
+    B(x, 1.12, bz + d / 2 + .35, w - .4, .06, .72, 'wood');
+    for (let k = 0; k < 8; k++) B(x - w / 2 + .375 + k * .75, 2.78, bz + d / 2 + .85, .75, .07, 1.5, k % 2 ? 'awnB' : 'awnA');
+    sign('PARK CAFE', '#ffd58a', x, 3.75, bz + d / 2 + .25, 0, 3.6);
+    const barista = person(0x2f8f6a, 0x2a2d33, 0xf4f1e8); barista.position.set(x, 0, bz + d / 2 - .4); root.add(barista);
+    for (const [dx, dz] of [[-2.2, 1.6], [0, 2.2], [2.2, 1.6], [-1.2, 3.8], [1.4, 3.9]]) {
+      const tx = x + dx, tz = z + dz;
+      C(tx, .37, tz, .04, .74, 'steel'); C(tx, .76, tz, .42, .04, 'table'); C(tx, 1.2, tz, .02, 2.4, 'steel'); C(tx, 2.3, tz, 1.1, .08, dx > 0 ? 'umbA' : 'umbB');
+      for (const a of [0, Math.PI]) { const cx = tx + Math.cos(a) * .7, cz = tz + Math.sin(a) * .7; B(cx, .45, cz, .42, .05, .42, 'chair'); B(cx + Math.cos(a) * .2, .72, cz, .05, .5, .42, 'chair'); }
+      solid(tx - .45, tx + .45, tz - .45, tz + .45, .8);
+    }
+    lampPost(x - w / 2 - 1, z + 4.6); lampPost(x + w / 2 + 1, z + 4.6);
+    activity(x, bz + d / 2 + 1.4, 'Buy a coffee at the park cafe', 6, () => { if (typeof feed13 === 'function') feed13(20, 'Coffee'); banner('', 'Coffee to go', '#ffd58a', 1.4); }, 1.6);
+    cafes.push({ x, z, barista });
+  }
+
+  /* ---------- an extra lawn with a path loop, flowers and benches ---------- */
+  function lawn(x, z, w, d) {
+    flat(w, d, M.grass, x, .035, z);
+    flat(w - 4, 1.6, M.path, x, .043, z - d / 2 + 2); flat(w - 4, 1.6, M.path, x, .043, z + d / 2 - 2); flat(1.6, d - 4, M.path, x - w / 2 + 2, .044, z); flat(1.6, d - 4, M.path, x + w / 2 - 2, .044, z);
+    for (const [dx, dz, m] of [[-3, -3, 'bed'], [3, 3, 'bed2'], [3, -3, 'bed'], [-3, 3, 'bed2']]) { B(x + dx, .16, z + dz, 2.4, .26, 2.4, 'wood'); B(x + dx, .34, z + dz, 2.2, .14, 2.2, m); for (let k = 0; k < 3; k++) B(x + dx + (k - 1) * .6, .5, z + dz + (k % 2 ? .4 : -.4), .3, .3, .3, 'leaf'); }
+    bench(x, z - d / 2 + 3.2, 0); bench(x, z + d / 2 - 3.2, Math.PI); bench(x - w / 2 + 3.2, z, Math.PI / 2); bench(x + w / 2 - 3.2, z, -Math.PI / 2);
+    lampPost(x - w / 2 + 1, z - d / 2 + 1); lampPost(x + w / 2 - 1, z + d / 2 - 1);
+  }
+
+  let courts = 0, cafesN = 0, lawns = 0;
+  for (const p of parks) {
+    let s = besidePark(p, 14, 25); if (s) { tennis(s.x, s.z, s.rot); courts++; }
+    s = besidePark(p, 12, 19); if (s) { basketball(s.x, s.z, s.rot); courts++; }
+    s = besidePark(p, 10, 12); if (s) { cafe(s.x, s.z); cafesN++; }
+    s = besidePark(p, 16, 16); if (s) { lawn(s.x, s.z, 16, 16); lawns++; }
+  }
+
+  /* ---------- build the instanced meshes ---------- */
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
+  const boxG = new T.BoxGeometry(1, 1, 1), cylG = new T.CylinderGeometry(1, 1, 1, 10);
+  const build = (geo, lists, cyl) => { for (const [k, list] of Object.entries(lists)) {
+    const im = new T.InstancedMesh(geo, M[k], list.length);
+    list.forEach((e, n) => { if (cyl) { const [x, y, z, r, h] = e; m4.compose(v.set(x, y, z), q.identity(), sc.set(r, h, r)); } else { const [x, y, z, w, h, d, ry] = e; m4.compose(v.set(x, y, z), q.setFromAxisAngle(up, ry || 0), sc.set(w, h, d)); } im.setMatrixAt(n, m4); });
+    im.castShadow = !(k === 'fence' || k === 'net' || k === 'line'); im.receiveShadow = true; root.add(im);
+  } };
+  build(boxG, BOX, false); build(cylG, CYL, true);
+
+  /* the glow under and around each lamp at night */
+  const glowM = new T.PointsMaterial({ color: 0xffe2a0, size: 2.6, map: Sprites.tex('flare', 3), transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0, sizeAttenuation: true });
+  const glowG = new T.BufferGeometry(); glowG.setAttribute('position', new T.Float32BufferAttribute(lampsAt.flatMap(([x, z]) => [x, 3.85, z]), 3));
+  const glow = new T.Points(glowG, glowM); glow.frustumCulled = false; root.add(glow);
+  const poolM = new T.MeshBasicMaterial({ color: 0xffd58a, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending });
+  const pools = new T.InstancedMesh(new T.CircleGeometry(3.2, 20).rotateX(-Math.PI / 2), poolM, Math.max(1, lampsAt.length));
+  lampsAt.forEach(([x, z], n) => pools.setMatrixAt(n, m4.compose(v.set(x, .07, z), q.identity(), sc.set(1, 1, 1))));
+  pools.count = lampsAt.length; root.add(pools);
+
+  let litK = -1;
+  const stepLights = FXM.guard('park lights', () => {
+    const k = clamp((darkness() - .3) * 2.6, 0, 1);   /* on at dusk, off in the morning */
+    if (Math.abs(k - litK) < .02) return;
+    litK = k; M.lamp.emissiveIntensity = k * 2.4; glowM.opacity = k * .85; poolM.opacity = k * .22; glow.visible = pools.visible = k > .01;
+  });
+  let t = 0, bt = 0;
+  const _tickPL = tick;
+  tick = dt => {
+    _tickPL(dt);
+    if ((t -= dt) <= 0) { t = .5; stepLights(); }
+    bt += dt; for (const c of cafes) if (Math.abs(c.x - P.x) < 60 && Math.abs(c.z - P.z) < 60 && c.barista.arms) c.barista.arms[1].rotation.x = -.6 + Math.sin(bt * 2 + c.x) * .3;
+  };
+
+  /* on the map */
+  const _drawCityPL = drawCity;
+  const spotsMap = placed;
+  drawCity = (g, s) => { _drawCityPL(g, s); g.fillStyle = '#6fa866'; for (const u of spotsMap) g.fillRect(u.x0, u.z0, u.x1 - u.x0, u.z1 - u.z0); };
+
+  window.__parkLife = { parks: parks.length, courts, cafes: cafesN, lawns, lamps: lampsAt.length };
+} catch (e) { console.error('park-life: this feature failed to start and is off', e); }
+await loadStep(53, 54, 'Saltline International Airport');
+/* ---------- Saltline International Airport ----------
+   A new island off the north shore, reached by a causeway road from the
+   east district (and listed under Travel on the phone). It has:
+     - a 400 m runway with markings, edge and approach lights that come on
+       at night, a taxiway and a concrete apron,
+     - a glass terminal with three jet bridges and the airport sign,
+     - a control tower, two hangars, a fuel truck, baggage carts, a windsock
+       and a car park,
+     - three airliners parked at the gates, and one that takes off and
+       lands on a loop,
+     - a ticket desk at the terminal doors: pick a flight and pay for it,
+       then ride the plane as it takes off and flies you over the city to
+       where you are going.
+   Flights and prices:
+     Scenic flight over Port Calder (back here)  $150
+     Home                                        $80
+     Saltline Stadium                            $90
+     Calder Galleria (mall)                      $70
+     The Calder Grand (hotel)                    $75
+     Beach                                       $60 */
+try {
+  const X0 = 380, X1 = 860, Z0 = -610, Z1 = -350;
+  AIRPORT_BOX.push({ x0: X0, x1: X1, z0: Z0, z1: Z1 }, { x0: 590, x1: 608, z0: -354, z1: -296 });
+  const root = new T.Group(); root.name = 'airport'; scene.add(root);
+  const M = {
+    concrete: mat(0xb9b4aa, { roughness: .95 }), tarmac: mat(0x3a3d44, { roughness: .95 }), line: mat(0xf4f4f0), yellow: mat(0xf2c232),
+    glass: new T.MeshStandardMaterial({ color: 0x5f8fb0, metalness: .6, roughness: .12, transparent: true, opacity: .75 }), frame: mat(0xd8dde3, { metalness: .5, roughness: .4 }),
+    white: mat(0xf4f6f8, { roughness: .45 }), dark: mat(0x2a2d33, { metalness: .4, roughness: .5 }), roof: mat(0x8d939b, { metalness: .4, roughness: .5 }),
+    red: mat(0xc8262e), blue: mat(0x234a8f), orange: mat(0xff7a1a), grass: mat(0x5d7a4a, { roughness: 1 }),
+    lampG: new T.MeshStandardMaterial({ color: 0x40ff80, emissive: 0x40ff80, emissiveIntensity: 0 }), lampW: new T.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffe9b0, emissiveIntensity: 0 }),
+    lampR: new T.MeshStandardMaterial({ color: 0xff3030, emissive: 0xff3030, emissiveIntensity: 0 }),
+  };
+  const BOX = {};
+  const B = (x0, x1, z0, z1, y0, y1, m, solid) => {
+    (BOX[m] || (BOX[m] = [])).push([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)]);
+    if (solid) addCollider(Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1), y1);
+  };
+
+  /* ---------- ground, causeway and roads ---------- */
+  const land = box(X1 - X0, 1.4, Z1 - Z0, mat(0x667a58, { roughness: 1 }), (X0 + X1) / 2, -.72, (Z0 + Z1) / 2, root); land.receiveShadow = true;
+  if (typeof road10 === 'function') { road10(592, -352, 606, -300); road10(430, -378, 780, -366); road10(592, -366, 606, -352); }
+  else flat(14, 52, M.tarmac, 599, .02, -326);
+  flat(300, 66, M.concrete, 620, .02, -457);                                 /* apron */
+  flat(400, 30, M.tarmac, 620, .025, -545);                                  /* runway */
+  flat(380, 10, M.tarmac, 620, .024, -500);                                  /* taxiway */
+  for (const x of [440, 800]) flat(10, 36, M.tarmac, x, .023, -518);
+  flat(60, 40, M.tarmac, 460, .022, -390);                                   /* car park */
+  for (let k = 0; k < 12; k++) flat(.15, 5, M.line, 433 + k * 5, .03, -382), flat(.15, 5, M.line, 433 + k * 5, .03, -398);
+  /* runway markings */
+  for (let x = 430; x < 810; x += 18) flat(9, .5, M.line, x + 4.5, .032, -545);
+  for (const e of [-1, 1]) { flat(400, .4, M.line, 620, .031, -545 + e * 14.3); for (let k = 0; k < 8; k++) flat(12, 1, M.line, 620 + e * 188, .033, -545 + (k - 3.5) * 3.2); }
+  flat(380, .3, M.yellow, 620, .031, -500);
+  for (const x of [540, 610, 680]) flat(.3, 38, M.yellow, x, .032, -458);
+
+  /* ---------- terminal and jet bridges ---------- */
+  const TX0 = 500, TX1 = 720, TZ0 = -420, TZ1 = -385, TH = 14;
+  B(TX0, TX1, TZ0, TZ1, 0, 4, 'white', true); B(TX0 + 1, TX1 - 1, TZ0 + 1, TZ1 - 1, 4, TH - 1, 'glass'); addCollider(TX0, TX1, TZ0, TZ1, TH);
+  for (let x = TX0; x <= TX1; x += 10) B(x - .3, x + .3, TZ0, TZ1, 4, TH - 1, 'frame');
+  for (const y of [7.5, 10.5]) B(TX0, TX1, TZ0 - .2, TZ1 + .2, y - .15, y + .15, 'frame');
+  B(TX0 - 3, TX1 + 3, TZ0 - 3, TZ1 + 3, TH - 1, TH, 'roof'); B(TX0 + 10, TX1 - 10, TZ1, TZ1 + 9, 4.6, 5, 'roof');
+  for (let x = TX0 + 12; x < TX1 - 10; x += 20) B(x - .2, x + .2, TZ1 + 8.4, TZ1 + 8.8, 0, 4.6, 'frame');
+  sign('SALTLINE INTERNATIONAL', '#ffffff', 610, 11.2, TZ1 + 1.4, 0, 48);
+  sign('DEPARTURES', '#ffd58a', 610, 5.6, TZ1 + 9.2, 0, 14);
+  for (const x of [540, 610, 680]) {
+    B(x - 1.6, x + 1.6, TZ0 - 22, TZ0, 4, 7, 'frame'); B(x - 1.8, x + 1.8, TZ0 - 22, TZ0, 7, 7.3, 'roof');
+    for (const z of [TZ0 - 20, TZ0 - 10]) B(x - .3, x + .3, z - .3, z + .3, 0, 4, 'dark', true);
+  }
+  /* ---------- tower, hangars and the rest ---------- */
+  { const s = new T.Mesh(new T.CylinderGeometry(2.6, 3.2, 30, 16), M.white); s.position.set(760, 15, -400); root.add(s); addCollider(756.8, 763.2, -403.2, -396.8, 30);
+    const cab = new T.Mesh(new T.CylinderGeometry(5.5, 4.4, 5, 10), M.glass); cab.position.set(760, 32.5, -400); root.add(cab);
+    const top = new T.Mesh(new T.CylinderGeometry(6, 6, .8, 10), M.roof); top.position.set(760, 35.4, -400); root.add(top);
+    B(759.8, 760.2, -400.2, -399.8, 35.8, 40, 'dark'); B(759.6, 760.4, -400.4, -399.6, 40, 40.6, 'lampR'); }
+  for (const x of [790, 828]) { B(x - 16, x + 16, -485, -445, 0, 12, 'roof', true); B(x - 14, x + 14, -485.2, -484.9, .5, 10, 'dark'); sign('HANGAR ' + (x > 800 ? 2 : 1), '#ffffff', x, 10.8, -485.5, Math.PI, 8); }
+  B(720, 732, -440, -436, 0, 2.6, 'white', true); B(732, 735, -440, -436, 0, 2.2, 'orange');           /* fuel truck */
+  for (let k = 0; k < 4; k++) { B(560 + k * 4, 563 + k * 4, -432, -430.4, .4, 1.5, 'blue'); B(560 + k * 4, 563 + k * 4, -432, -430.4, 0, .4, 'dark'); }
+  B(835, 835.2, -520, -519.8, 0, 6, 'dark'); const sock = new T.Mesh(new T.ConeGeometry(.55, 3, 10, 1, true).rotateZ(Math.PI / 2), M.orange); sock.position.set(836.5, 5.6, -520); root.add(sock);
+  /* the airside fence */
+  for (let x = X0 + 6; x < X1 - 6; x += 4) B(x - .04, x + .04, -570.04, -569.96, 0, 2.4, 'dark');
+  B(X0 + 6, X1 - 6, -570.05, -569.95, 2.35, 2.45, 'dark');
+  /* runway, taxiway and approach lights */
+  const lights = [];
+  for (let x = 425; x <= 815; x += 20) for (const e of [-1, 1]) { B(x - .25, x + .25, -545 + e * 15.2 - .25, -545 + e * 15.2 + .25, 0, .35, 'lampW'); lights.push([x, .4, -545 + e * 15.2, 0xfff1c8]); }
+  for (let x = 435; x <= 805; x += 24) for (const e of [-1, 1]) { B(x - .2, x + .2, -500 + e * 5.6 - .2, -500 + e * 5.6 + .2, 0, .3, 'lampG'); lights.push([x, .35, -500 + e * 5.6, 0x40ff80]); }
+  for (let k = 1; k <= 6; k++) for (const e of [-1, 0, 1]) { B(420 - k * 8 - .25, 420 - k * 8 + .25, -545 + e * 4 - .25, -545 + e * 4 + .25, 0, .4, 'lampR'); lights.push([420 - k * 8, .45, -545 + e * 4, 0xff3030]); }
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3(), geoB = new T.BoxGeometry(1, 1, 1);
+  for (const [k, list] of Object.entries(BOX)) {
+    const im = new T.InstancedMesh(geoB, M[k], list.length);
+    list.forEach(([x, y, z, w, h, d], n) => im.setMatrixAt(n, m4.compose(v.set(x, y, z), q.identity(), sc.set(w, h, d))));
+    im.castShadow = k !== 'glass'; im.receiveShadow = true; root.add(im);
+  }
+  const glowG = new T.BufferGeometry(), pos = [], col = [], cc = new T.Color();
+  for (const [x, y, z, c] of lights) { pos.push(x, y + .2, z); cc.setHex(c); col.push(cc.r, cc.g, cc.b); }
+  glowG.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); glowG.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+  const glowM = new T.PointsMaterial({ size: 2.2, map: Sprites.tex('flare', 3), vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending });
+  const glow = new T.Points(glowG, glowM); glow.frustumCulled = false; root.add(glow);
+
+  /* ---------- airliners ---------- */
+  const livery = [[0xf4f6f8, 0x234a8f], [0xf4f6f8, 0xc8262e], [0xf4f6f8, 0x2f8f6a], [0xf4f6f8, 0xf2a02a]];
+  function makePlane(n) {
+    const g = new T.Group(), [body, stripe] = livery[n % livery.length], bm = mat(body, { roughness: .35, metalness: .2 }), sm = mat(stripe, { roughness: .4 });
+    const fus = new T.Mesh(new T.CylinderGeometry(2, 2, 30, 18).rotateX(Math.PI / 2), bm); fus.position.y = 3.6; g.add(fus);
+    const nose = new T.Mesh(new T.SphereGeometry(2, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), bm); nose.position.set(0, 3.6, 15); g.add(nose);
+    const tail = new T.Mesh(new T.ConeGeometry(2, 6, 18).rotateX(-Math.PI / 2), bm); tail.position.set(0, 3.9, -18); g.add(tail);
+    const add = (w, h, d, x, y, z, m, ry = 0, rz = 0) => { const k = new T.Mesh(geoB, m); k.scale.set(w, h, d); k.position.set(x, y, z); k.rotation.set(0, ry, rz); g.add(k); return k; };
+    add(.1, .5, 26, 2.02, 4.1, 0, sm); add(.1, .5, 26, -2.02, 4.1, 0, sm);                                 /* cheat line */
+    for (let k = 0; k < 18; k++) for (const s of [-1, 1]) add(.06, .34, .4, s * 2.01, 4.6, -11 + k * 1.3, M.dark);
+    add(.08, .5, 1.4, 1.3, 4.6, 14.4, M.dark, .5); add(.08, .5, 1.4, -1.3, 4.6, 14.4, M.dark, -.5);
+    for (const s of [-1, 1]) { add(15, .4, 4.6, s * 9.2, 2.9, 1, bm, s * .32); add(5.5, .3, 2.2, s * 3.4, 4.2, -17.2, bm, s * .25); add(.3, .5, 1.6, s * 16.4, 3.5, -.2, sm, s * .32); }
+    add(.4, 6.2, 4, 0, 7.6, -17.6, sm, 0, 0).rotation.x = -.35;
+    for (const s of [-1, 1]) { const e = new T.Mesh(new T.CylinderGeometry(.95, .85, 3.6, 14).rotateX(Math.PI / 2), M.roof); e.position.set(s * 6.6, 1.9, 3.2); g.add(e); const ring = new T.Mesh(new T.CylinderGeometry(.75, .75, .1, 14).rotateX(Math.PI / 2), M.dark); ring.position.set(s * 6.6, 1.9, 5.05); g.add(ring); }
+    for (const [x, z] of [[0, 11], [-3, -1], [3, -1]]) { add(.18, 2, .18, x, 1, z, M.dark); add(.35, .7, .7, x, .35, z, M.dark); }
+    const beacon = add(.3, .3, .3, 0, 5.7, 0, M.lampR);
+    g.userData.beacon = beacon;
+    root.add(g); return g;
+  }
+  const gates = [[540, -462], [610, -462], [680, -462]];
+  gates.forEach(([x, z], n) => { const p = makePlane(n); p.position.set(x, 0, z); p.rotation.y = 0; addCollider(x - 2.2, x + 2.2, z - 20, z + 16, 6); addCollider(x - 16, x + 16, z - 1.5, z + 3.5, 3.6); });
+  /* one plane takes off and lands on a loop */
+  const flyer = makePlane(3); flyer.visible = false;
+  const loop = { t: 0 };
+  const RY = -545, RX0 = 425;
+  function stepLoop(dt) {
+    loop.t = (loop.t + dt) % 110;
+    const t = loop.t, p = flyer;
+    if (t < 28) {                                  /* take off towards the east */
+      const u = t / 28, s = u * u, x = RX0 + 20 + s * 900, climb = Math.max(0, x - 700) * .22;
+      p.visible = true; p.position.set(x, climb, RY); p.rotation.set(-Math.min(.22, climb * .004), Math.PI / 2, 0);
+    } else if (t < 55) p.visible = false;
+    else if (t < 85) {                             /* land from the west */
+      const u = (t - 55) / 30, e = 1 - (1 - u) * (1 - u), x = RX0 - 600 + e * 1000, y = Math.max(0, (560 - Math.min(560, e * 1000)) * .14);
+      p.visible = true; p.position.set(x, y, RY); p.rotation.set(y > 0 ? .06 : 0, Math.PI / 2, 0);
+    } else p.visible = false;
+    if (p.visible) { const d = Math.hypot(p.position.x - P.x, p.position.z - P.z); if (d < 260 && Math.random() < dt * 6) Audio_.noise(.25, clamp(.4 - d / 700, .02, .35), 380); }
+  }
+
+  /* ---------- tickets and flights ---------- */
+  const home = () => ({ x: HM.cx, z: HM.lot.z0 - 3, yaw: Math.PI });
+  const trav = id => { const t = (typeof TRAVEL !== 'undefined' ? TRAVEL : []).find(q => q.id === id); return t ? { x: t.x, z: t.z, yaw: t.yaw } : null; };
+  const FLIGHTS = [
+    ['scenic', 'Scenic flight over Port Calder', 150, () => ({ x: 610, z: -374, yaw: 0 })],
+    ['home', 'Home', 80, home],
+    ['stadium', 'Saltline Stadium', 90, () => trav('stadium')],
+    ['mall', 'Calder Galleria (mall)', 70, () => trav('mall')],
+    ['hotel', 'The Calder Grand (hotel)', 75, () => trav('hotel')],
+    ['beach', 'Beach', 60, () => ({ x: 0, z: EDGE + 24, yaw: 0 })],
+  ];
+  let flight = null;
+  async function ticketDesk() {
+    if (wanted) return banner('', 'Lose the police before you fly', '#ffb347', 2);
+    if (M && M.steps) return banner('', 'Finish your job first', '#ffb347', 2);
+    state = 'paused'; firing = false;
+    const v = await dialog.ask('Saltline International · Flights', `Pick a flight. You have $${save.money.toLocaleString()}.`,
+      [['Not now', null], ...FLIGHTS.map(([id, name, price]) => [`${name} · $${price}`, id, id === 'scenic' ? 'main' : ''])]);
+    if (state === 'paused') state = 'play';
+    const f = FLIGHTS.find(q => q[0] === v); if (!f) return;
+    if (save.money < f[2]) return banner('', `You need $${f[2]} for that flight`, '#ffb347', 2);
+    const to = f[3](); if (!to) return;
+    cash(-f[2]); persist();
+    banner(f[1], `Boarding now · $${f[2]}`, '#3fe0c5', 2.4); Audio_.tone(660, .12, .2); Audio_.tone(880, .2, .2);
+    const plane = makePlane((f[2] / 10) | 0); plane.position.set(RX0 + 10, 0, RY); plane.rotation.y = Math.PI / 2;
+    flight = { t: 0, plane, to, name: f[1], scenic: f[0] === 'scenic', dur: f[0] === 'scenic' ? 30 : 18, was: { x: P.x, z: P.z } };
+    P.mesh.visible = false; if (mate) mate.order = 'follow';
+  }
+  /* the flight path: run down the runway, climb, cross the city towards the destination */
+  const fp = new T.Vector3(), fl = new T.Vector3();
+  function flightPos(t, f) {
+    const run = 7;
+    if (t < run) { const u = t / run; return fp.set(RX0 + 10 + u * u * 330, 0, RY); }
+    const k = (t - run) / (f.dur - run), sx = RX0 + 340, tx = f.scenic ? 0 : f.to.x, tz = f.scenic ? 0 : f.to.z;
+    if (f.scenic) { const a = k * Math.PI * 2; return fp.set(lerp(sx, 0, Math.min(1, k * 3)) + Math.sin(a) * 260 * Math.min(1, k * 3), 70 + Math.min(1, k * 4) * 60, lerp(RY, 0, Math.min(1, k * 3)) + Math.cos(a) * 200 * Math.min(1, k * 3) - 100 * (1 - Math.min(1, k * 3))); }
+    return fp.set(lerp(sx, tx, k), Math.min(110, (t - run) * 14) * (1 - Math.max(0, k - .8) * 3), lerp(RY, tz, k));
+  }
+  function stepFlight(dt) {
+    const f = flight; if (!f) return;
+    f.t += dt;
+    const p = flightPos(f.t, f).clone(), n = flightPos(f.t + .3, f);
+    f.plane.position.copy(p); f.plane.rotation.set(0, Math.atan2(n.x - p.x, n.z - p.z), 0); f.plane.rotateX(-Math.atan2(n.y - p.y, Math.hypot(n.x - p.x, n.z - p.z)) * .8);
+    P.x = p.x; P.z = p.z; P.y = 0; P.vy = 0;
+    if (Math.random() < dt * 8) Audio_.noise(.2, .16, 420);
+    if (f.t >= f.dur) {
+      root.remove(f.plane);
+      P.x = f.to.x; P.z = f.to.z; P.y = 0; P.yaw = camYaw = f.to.yaw; P.mesh.visible = true; collide(P, 1);
+      if (mate && !mate.ride) { mate.x = P.x + 1.5; mate.z = P.z + 1; }
+      banner('Landed', f.name, '#8ff0a4', 2.6); Audio_.tone(523, .2, .2);
+      flight = null;
+    }
+  }
+  activity(610, TZ1 + 7, 'Buy a flight ticket', 0, () => { ticketDesk(); }, 2.6);
+  { const desk = box(6, 1.1, 1, M.white, 610, .55, TZ1 + 5, root); desk.castShadow = true; addCollider(607, 613, TZ1 + 4.5, TZ1 + 5.5, 1.1);
+    const clerk = person(0x234a8f, 0x2a2d33, 0x20140c); clerk.position.set(610, 0, TZ1 + 4.2); root.add(clerk); }
+
+  /* the plane you are on: the camera rides behind it, and you can't move until it lands */
+  const _updatePlayerAP = updatePlayer;
+  updatePlayer = dt => { if (flight) return; _updatePlayerAP(dt); };
+  const _updateCameraAP = updateCamera;
+  updateCamera = dt => {
+    _updateCameraAP(dt);
+    if (!flight || state !== 'play') return;
+    const p = flight.plane.position, yaw = flight.plane.rotation.y;
+    fl.set(p.x - Math.sin(yaw) * 46, p.y + 14, p.z - Math.cos(yaw) * 46);
+    camera.position.lerp(fl, Math.min(1, dt * 3)); camera.lookAt(p.x + Math.sin(yaw) * 20, p.y + 3, p.z + Math.cos(yaw) * 20);
+  };
+
+  /* ---------- travel, map and night lights ---------- */
+  if (typeof TRAVEL !== 'undefined') TRAVEL.push({ id: 'airport', name: 'Saltline International', sub: 'Airport · flights from $60', art: 'b_shop', x: 610, z: -372, yaw: Math.PI });
+  if (typeof PLACES !== 'undefined') PLACES.airport = { x: 610, z: -372, name: 'Saltline International', c: '#6ab8ff', icon: '★' };
+  if (typeof PAINTS !== 'undefined') PAINTS.push([X0, Z0, X1, Z1, rgb(0x667a58)], [420, -560, 820, -530, rgb(0x3a3d44)], [470, -490, 770, -424, rgb(0xb9b4aa)], [TX0, TZ0, TX1, TZ1, rgb(0xd8dde3)], [592, -354, 606, -296, rgb(0x2c303b)]);
+  let litK = -1, t = 0;
+  const stepAll = FXM.guard('airport', dt => {
+    if ((t -= dt) <= 0) {
+      t = .5; const k = clamp((darkness() - .25) * 2.5, 0, 1);
+      if (Math.abs(k - litK) > .02) { litK = k; M.lampG.emissiveIntensity = M.lampW.emissiveIntensity = k * 2.2; M.lampR.emissiveIntensity = .4 + k * 2; glowM.opacity = k; glow.visible = k > .01; }
+    }
+    const near = Math.abs(P.x - 620) < 700 && P.z < -100;
+    root.visible = near || !!flight;
+    if (near) stepLoop(dt);
+    stepFlight(dt);
+    const b = Math.sin(performance.now() * .006) > .6;
+    for (const c of root.children) if (c.userData && c.userData.beacon) c.userData.beacon.visible = b;
+  });
+  const _tickAP = tick;
+  tick = dt => { _tickAP(dt); stepAll(dt); };
+  window.__airport = { get flight() { return flight ? { t: flight.t, dur: flight.dur, to: flight.name } : null; }, flights: FLIGHTS.map(f => [f[0], f[1], f[2]]), ticketDesk, bounds: { x0: X0, x1: X1, z0: Z0, z1: Z1 }, desk: { x: 610, z: TZ1 + 7 } };
+} catch (e) { console.error('airport: this feature failed to start and is off', e); }
 if (save.mission > 0 || save.money !== 40) $('go').textContent = 'Continue';
 for (let i = 0; i < 14; i++) spawnTraffic(true);
 for (let i = 0; i < 34; i++) spawnPed(true);

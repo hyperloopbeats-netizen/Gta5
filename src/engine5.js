@@ -631,7 +631,7 @@ tick = raw => {
   hitDirT -= raw * 1.6;
   muzzleStar.visible = muzzleT > 0;
   if (burstLeft > 0 && P.cool <= 0 && state === 'play') { burstLeft--; if (P.weapon && WEAPONS[P.weapon].auto) fireGun(); }
-  if (!INNER.on && Math.abs(P.x) > EDGE) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 44); }
+  if (!INNER.on && Math.abs(P.x) > EDGE && !inAirport(P.x, P.z, 2)) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 44); }
   for (const p of peds) { p.mesh.visible = Math.abs(p.x - P.x) < 120 && Math.abs(p.z - P.z) < 120; if (p.swing > 0) { p.swing -= raw; p.mesh.arms[1].rotation.x = -1.6; } }
 };
 
