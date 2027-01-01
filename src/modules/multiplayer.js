@@ -189,7 +189,7 @@
     function play() {
       const ac = ctx(); if (!ac) return; stop();
       try { if (ac.state === 'suspended') ac.resume(); } catch (e) {}
-      bus = ac.createGain(); bus.gain.value = .9; bus.connect(Audio_.out || ac.destination);
+      bus = ac.createGain(); bus.gain.value = .9; bus.connect(ac.destination);   /* straight to the speakers: everything else is silent during the opening */
       const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(bus);
       const t0 = ac.currentTime + .08, st = 60 / 108 / 4;           /* one sixteenth */
       const E2 = 40, bassLine = [[0, E2, .18], [3, E2 + 12, .08], [6, E2 + 3, .14], [8, E2 + 5, .16], [10, E2 + 7, .1], [11, E2 + 10, .1], [14, E2 + 12, .08]];

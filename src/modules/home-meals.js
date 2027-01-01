@@ -67,21 +67,12 @@
       ] },
   ];
 
-  /* ---------- small speech bubbles ---------- */
-  const bubbleTex = {};
-  function bubble(word) {
-    if (!bubbleTex[word]) {
-      const c = document.createElement('canvas'); c.width = 256; c.height = 128;
-      const x = c.getContext('2d');
-      x.fillStyle = '#fff'; x.strokeStyle = '#111'; x.lineWidth = 6;
-      x.beginPath(); if (x.roundRect) x.roundRect(8, 8, 240, 84, 30); else x.rect(8, 8, 240, 84); x.fill(); x.stroke();
-      x.beginPath(); x.moveTo(90, 90); x.lineTo(70, 122); x.lineTo(124, 90); x.fill(); x.stroke();
-      x.fillStyle = '#111'; x.font = '800 44px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(word, 128, 52);
-      bubbleTex[word] = new T.CanvasTexture(c);
-    }
-    const s = new T.Sprite(new T.SpriteMaterial({ map: bubbleTex[word], transparent: true, depthTest: false }));
-    s.scale.set(.5, .25, 1); s.renderOrder = 20; return s;
-  }
+  /* speech bubbles are drawn on top of the picture, big and kept inside the screen */
+  let bubWrap = null;
+  const bubHost = () => {
+    if (!bubWrap) { bubWrap = document.createElement('div'); bubWrap.id = 'dinBubbles'; document.body.appendChild(bubWrap); }
+    return bubWrap;
+  };
   const WORDS = [['So good!', 'Mmm', 'Haha!', 'Love it', 'Tell me more', 'Really?'], ['Cheers!', 'To us!']];
 
   /* ---------- state ---------- */
@@ -101,7 +92,7 @@
     if (D.dress) scene.remove(D.dress);
     if (D.tempChair) scene.remove(D.tempChair);
     if (D.herChair && D.chairHome) D.herChair.position.copy(D.chairHome);
-    for (const b of D.bubbles) if (b.s.parent) b.s.parent.remove(b.s);
+    for (const b of D.bubbles) b.el.remove();
     endCine();
     Object.assign(D, { on: false, spec: null, dress: null, tempChair: null, herChair: null, chairHome: null, settings: [], bubbles: [] });
   }
@@ -239,7 +230,24 @@
     const o = D.settings.find(x => x !== s); if (!o) return new V3();
     return new V3(o.who.seat.x - s.who.seat.x, 0, o.who.seat.z - s.who.seat.z).normalize();
   }
-  function say3d(mesh, word) { const s = bubble(word); mouthOf(mesh, s.position); s.position.y += .55; scene.add(s); D.bubbles.push({ s, t: 0, y: s.position.y }); }
+  function say3d(mesh, word) {
+    const el = document.createElement('div'); el.className = 'dinBub'; el.textContent = word; bubHost().appendChild(el);
+    D.bubbles.push({ el, mesh, t: 0 });
+  }
+  const bp = new V3();
+  function placeBubbles() {
+    if (!D.bubbles.length) return;
+    const W = innerWidth, H = innerHeight;
+    D.bubbles.forEach((b, i) => {
+      mouthOf(b.mesh, bp); bp.y += .42 + b.t * .06; bp.project(camera);
+      let x = (bp.x * .5 + .5) * W, y = (-bp.y * .5 + .5) * H;
+      if (bp.z > 1) { x = W - x; y = H * .25; }
+      const w = b.el.offsetWidth || 120, h = b.el.offsetHeight || 44;
+      x = clamp(x, w / 2 + 14, W - w / 2 - 14); y = clamp(y, h + 14 + i * 4, H - 24);
+      b.el.style.transform = `translate(${Math.round(x - w / 2)}px, ${Math.round(y - h)}px)`;
+      b.el.style.opacity = (clamp(2.6 - b.t, 0, 1) * clamp(b.t * 6, 0, 1)).toFixed(2);
+    });
+  }
   const tone = (f, d, v, when) => { try { Audio_.tone(f, d, v, 'sine', when); } catch (e) {} };
   function actions(t, dt) {
     const mid = new V3(0, .36, 0); D.dress.localToWorld(mid);
@@ -276,8 +284,8 @@
     }
     D.dress.traverse(o => { if (o.userData.flame) o.scale.set(1, 2 + Math.sin(t * 17 + o.position.z * 40) * .35, 1); });
     for (let i = D.bubbles.length - 1; i >= 0; i--) {
-      const b = D.bubbles[i]; b.t += dt; b.s.position.y = b.y + b.t * .12; b.s.material.opacity = clamp(2.2 - b.t, 0, 1) * clamp(b.t * 5, 0, 1);
-      if (b.t > 2.2) { scene.remove(b.s); D.bubbles.splice(i, 1); }
+      const b = D.bubbles[i]; b.t += dt;
+      if (b.t > 2.6) { b.el.remove(); D.bubbles.splice(i, 1); }
     }
   }
 
@@ -288,7 +296,8 @@
     const dx = her.x - me.x, dz = her.z - me.z, dl = Math.hypot(dx, dz) || 1, ux = dx / dl, uz = dz / dl;
     let nx = -uz, nz = ux;
     /* the side of the table with more room in the house */
-    const room = (sx, sz) => { let d = 0; for (let k = .5; k <= 4; k += .5) { const x = tbl.x + sx * k, z = tbl.z + sz * k; if (typeof HM !== 'undefined' && (x < HM.x0 + .4 || x > HM.x1 - .4 || z < HM.z0 + .4 || z > HM.z1 - .4)) break; d = k; } return d; };
+    const indoors = typeof inHouseAt === 'function' && inHouseAt(tbl);
+    const room = (sx, sz) => { if (!indoors) return 4; let d = 0; for (let k = .5; k <= 4; k += .5) { const x = tbl.x + sx * k, z = tbl.z + sz * k; if (typeof HM !== 'undefined' && (x < HM.x0 + .4 || x > HM.x1 - .4 || z < HM.z0 + .4 || z > HM.z1 - .4)) break; d = k; } return d; };
     if (room(-nx, -nz) > room(nx, nz)) { nx = -nx; nz = -nz; }
     const side = Math.max(1.6, Math.min(3.4, room(nx, nz) + .2));
     if (t < 4.5) {
@@ -300,21 +309,21 @@
     if (t < 9.6) {
       const a = (t - 4.5) / 5.1, ak = ease(a);
       if (v.cam === 'dolly') {
-        /* slowly along the table, low over the plates */
-        const along = lerp(-1.25, 1.25, ak);
-        camPos.set(tbl.x + ux * along + nx * .62, top + .52 - Math.sin(a * Math.PI) * .12, tbl.z + uz * along + nz * .62);
-        camLook.set(tbl.x + ux * (along + .55), top + .02, tbl.z + uz * (along + .55)); return 44;
+        /* a slow slide past the side of the table, over the plates */
+        const along = lerp(-.7, .7, ak), d = Math.min(side, 1.5);
+        camPos.set(tbl.x + ux * along + nx * d, top + .95 - ak * .25, tbl.z + uz * along + nz * d);
+        camLook.set(tbl.x + ux * along * .3, top + .2, tbl.z + uz * along * .3); return 46;
       }
       if (v.cam === 'orbit') {
-        /* round the table */
-        const ang = Math.atan2(nz, nx) - .9 + ak * 2.1, rr = 1.25 - Math.sin(a * Math.PI) * .2;
-        camPos.set(tbl.x + Math.cos(ang) * rr, top + .62, tbl.z + Math.sin(ang) * rr);
-        camLook.set(tbl.x + Math.cos(ang + 2.2) * .25, top + .04, tbl.z + Math.sin(ang + 2.2) * .25); return 46;
+        /* part way round the table, never behind either of you */
+        const ang = Math.atan2(nz, nx) - .6 + ak * 1.2, rr = Math.min(side, 1.7);
+        camPos.set(tbl.x + Math.cos(ang) * rr, top + .9, tbl.z + Math.sin(ang) * rr);
+        camLook.set(tbl.x, top + .22, tbl.z); return 48;
       }
-      /* crane: down from above the middle, then across the desserts */
-      const drop = ease(clamp(a / .55, 0, 1)), glide = ease(clamp((a - .45) / .55, 0, 1));
-      camPos.set(tbl.x + nx * lerp(.15, .7, drop) + ux * lerp(0, .9, glide), top + lerp(2.1, .5, drop), tbl.z + nz * lerp(.15, .7, drop) + uz * lerp(0, .9, glide));
-      camLook.set(tbl.x + ux * lerp(0, .5, glide), top, tbl.z + uz * lerp(0, .5, glide)); return 48;
+      /* crane: down from high above the table to the side */
+      const drop = ease(a);
+      camPos.set(tbl.x + nx * lerp(.5, Math.min(side, 1.6), drop), top + lerp(2.8, .85, drop), tbl.z + nz * lerp(.5, Math.min(side, 1.6), drop));
+      camLook.set(tbl.x, top + lerp(0, .25, drop), tbl.z); return 50;
     }
     if (t >= 13.2 && t < 14.8) {
       /* the toast, up close */
@@ -349,9 +358,15 @@
   updateCamera = dt => {
     _camHM(dt);
     if (!D.on || !D.cine || D.t >= DUR) return;
-    const fov = camStep();
+    let fov = camStep();
     if (!fov) return;
+    if (window.__homeCamFit) {
+      const tbl = D.spec.pairTable, ign = [tbl, D.spec.p, D.spec.oppChair].filter(Boolean);
+      const r = window.__homeCamFit(camLook.x, camLook.y, camLook.z, camPos.x, camPos.y, camPos.z, { key: 'dinner', fov, ignore: ign, bodies: [P.mesh, D.her && D.her.mesh].filter(Boolean) });
+      if (r) { camPos.set(r.x, r.y, r.z); fov = r.fov; }
+    }
     camera.position.copy(camPos); camera.lookAt(camLook);
+    camera.updateMatrixWorld(); placeBubbles();
     if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   };
   /* Esc or a tap on the picture skips to the end */
@@ -360,7 +375,7 @@
   if (view) view.addEventListener('pointerup', () => { if (D.cine && D.t > .6) finish(); });
   window.__homeMeal = {
     get on() { return D.on; }, get plates() { return D.settings.length; }, get t() { return D.t; }, get cine() { return D.cine; },
-    get dinner() { return DINNERS[D.v].name; }, get her() { return !!D.her; }, get tempChair() { return !!D.tempChair; },
+    get dinner() { return DINNERS[D.v].name; }, get her() { return !!D.her; }, get tempChair() { return !!D.tempChair; }, get bubbles() { return D.bubbles.map(b => [b.el.textContent, b.el.style.transform, b.el.style.opacity]); },
     get parts() { let n = 0; if (D.dress) D.dress.traverse(o => { if (o.isMesh) n++; }); return n; },
     get cam() { return [camera.position.x, camera.position.y, camera.position.z].map(v => +v.toFixed(2)); }, skip: finish, DUR,
   };

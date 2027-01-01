@@ -642,9 +642,9 @@ function stationPoses15(spec, her) {
     seatY = targetP.y + .08 + USE15.stool[2] - .86;
   } else if (mode === 'cuddle') {
     kind = 'lie';
-    seat = local15(p, her ? .44 : -.44, -.72);
+    seat = local15(p, her ? .48 : -.48, -.86);
     approach = local15(p, her ? 1.55 : -1.55, -.15);
-    yaw = p.r + Math.PI;
+    yaw = p.r + Math.PI;                         /* head to the pillows at the headboard end */
     seatY = base + USE15.bed[2] + .12;
   } else if (mode === 'sunbathe' && her && spec.adjPiece) {
     targetP = spec.adjPiece; kind = 'lie';
@@ -2025,6 +2025,17 @@ updateCamera = dt => {
     cy = Math.max(0.55, cy);
   }
 
+  /* out of walls and furniture, and far enough back that both of you are in the picture */
+  let fitFov15 = 0;
+  if (!freeLook15 && window.__homeCamFit) {
+    const fit = window.__homeCamFit(lx, ly, lz, cx, cy, cz, { key: 'home15', fov: cfg.fov,
+      ignore: [p, spec.pairTable, spec.oppChair, spec.focusP, spec.adjPiece].filter(Boolean),
+      bodies: [P.mesh, withHer && mate && mate.mesh].filter(Boolean) });
+    if (fit) {
+      cx = fit.x; cy = fit.y; cz = fit.z; fitFov15 = fit.fov;
+      if (inHouseAt(p)) { const fy = (p.y || 0) > 2 ? 4 : 0; cx = clamp(cx, HM.x0 + .5, HM.x1 - .5); cz = clamp(cz, HM.z0 + .5, HM.z1 - .5); cy = clamp(cy, fy + .85, fy + 3.5); }
+    }
+  }
   camTargetPos15.set(cx, cy, cz);
   camTargetLook15.set(lx, ly, lz);
 
@@ -2047,7 +2058,7 @@ updateCamera = dt => {
   }
 
   /* subtle cinematic FOV tightening during preset cutscene; neutral crisp zoom in Free Look */
-  const wantFov = freeLook15 ? 64 : lerp(camOutFov15, cfg.fov, ease);
+  const wantFov = freeLook15 ? 64 : lerp(camOutFov15, Math.max(cfg.fov, fitFov15), ease);
   if (Math.abs(camera.fov - wantFov) > .08) {
     camera.fov = lerp(camera.fov, wantFov, Math.min(1, dt * 4));
     camera.updateProjectionMatrix();

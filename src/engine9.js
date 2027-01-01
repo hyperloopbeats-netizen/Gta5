@@ -670,7 +670,8 @@ tick = raw => {
   const dark = darkness(), t = performance.now() / 1000;
   if ((tileT -= raw) <= 0) { tileT = .49; for (const d of danceTiles) { d.k++; d.t.material.color.setHex(dark > .45 ? [0xff4f9a, 0x3fe0ff, 0xffd23f, 0x8e5bd0][d.k % 4] : 0x4a4d58).multiplyScalar(dark > .45 ? .75 : 1); } }
   for (const b of sweeps) { b.m.visible = dark > .45; b.m.rotation.set(-.75 + Math.sin(t * 1.3 + b.e) * .3, 0, b.e * (.4 + Math.sin(t * .9) * .3)); }
-  camera.fov = rig.fov; camera.updateProjectionMatrix();
+  /* home activity cameras and the dinner scene set their own lens */
+  if (!window.__dinnerCine && !(typeof camK15 !== 'undefined' && camK15 > .001)) { camera.fov = rig.fov; camera.updateProjectionMatrix(); }
   const label = music.on && soundOn ? (music.title || SYNTH[music.mood].name) : 'Music off';
   if (chip.dataset.t !== label) { chip.dataset.t = label; chip.textContent = '♪ ' + label; }
   chip.hidden = false;

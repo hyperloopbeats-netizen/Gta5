@@ -189,22 +189,27 @@
   const pose = FXM.guard('parkour pose', () => {
     const m = P.mesh; if (!m || !m.arms || P.car) return;
     if (PK.climb) {
+      PK.tilted = true;
       const k = Math.min(1, PK.climb.t / PK.climb.dur), reach = Math.sin(PK.climb.t * 9);
       m.arms[0].rotation.set(-2.7 + reach * .35, 0, .15); m.arms[1].rotation.set(-2.7 - reach * .35, 0, -.15);
       m.legs[0].rotation.x = -.9 * Math.max(0, reach); m.legs[1].rotation.x = -.9 * Math.max(0, -reach);
       m.rotation.x = k > .45 && k < .75 ? .5 : .1;
     } else if (PK.vault) {
+      PK.tilted = true;
       const k = Math.min(1, PK.vault.t / PK.vault.dur);
       m.arms[0].rotation.set(-1.2, 0, .1); m.arms[1].rotation.set(-1.2, 0, -.1);
       m.legs[0].rotation.x = -1.2 * Math.sin(k * Math.PI); m.legs[1].rotation.x = -1.5 * Math.sin(k * Math.PI);
       m.rotation.order = 'YXZ'; m.rotation.x = .35 * Math.sin(k * Math.PI); m.rotation.z = .5 * Math.sin(k * Math.PI);
     } else if (PK.flip) {
       const k = Math.min(1, PK.flip.t / PK.flip.dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      m.rotation.order = 'YXZ'; m.rotation.x = -e * Math.PI * 2; m.rotation.z = 0;
+      PK.tilted = true; m.rotation.order = 'YXZ'; m.rotation.x = -e * Math.PI * 2; m.rotation.z = 0;
       const tuck = Math.sin(k * Math.PI);
       m.legs[0].rotation.x = m.legs[1].rotation.x = -1.6 * tuck; m.arms[0].rotation.set(-2.4 * tuck, 0, .2); m.arms[1].rotation.set(-2.4 * tuck, 0, -.2);
       m.position.y = P.y + tuck * .35;
-    } else if (m.rotation.z && !PK.climb) m.rotation.z = 0;
+    } else if (PK.tilted) {
+      /* straighten up once, right after a move; never touch a pose that something else set (lying in bed, the hospital) */
+      PK.tilted = false; m.rotation.x = 0; m.rotation.z = 0;
+    }
   });
   const _tickPK = tick;
   tick = dt => { _tickPK(dt); pose(); };

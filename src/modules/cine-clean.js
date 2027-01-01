@@ -29,10 +29,30 @@
     if (!want && ac && g) { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 1.2); }
     if (music.decks) for (const d of music.decks) if (d.raw && d.el) { if (want) { d.heldVol = d.el.volume; d.el.volume = 0; } else if (d.heldVol !== undefined) { d.el.volume = d.heldVol; d.heldVol = undefined; } }
   });
+  /* while the funky opening music plays, nothing else makes a sound: the radio stations, the game's sound effects and
+     beds, and any song or video element. The opening music has its own line straight to the speakers. */
+  let quiet = false; const heldG = new Map(), heldEl = new Map();
+  const holdAll = FXM.guard('intro quiet', () => {
+    const want = !!window.__introCineActive;
+    const gains = [];
+    try { if (Audio_.out) gains.push(Audio_.out.gain); if (Audio_.musicOut) gains.push(Audio_.musicOut.gain); } catch (e) {}
+    const ac = Audio_ && Audio_.ctx;
+    if (want) {
+      for (const g of gains) { if (!heldG.has(g)) heldG.set(g, g.value); if (g.value > .0005) { try { const t = ac ? ac.currentTime : 0; g.cancelScheduledValues(t); g.setValueAtTime(0, t); } catch (e) { g.value = 0; } } }
+      for (const el of document.querySelectorAll('audio, video')) { if (el.dataset && el.dataset.intro) continue; if (!heldEl.has(el)) heldEl.set(el, el.muted); el.muted = true; }
+      if (music.decks) for (const d of music.decks) if (d.el) { if (!heldEl.has(d.el)) heldEl.set(d.el, d.el.muted); d.el.muted = true; }
+      quiet = true;
+    } else if (quiet) {
+      quiet = false;
+      for (const [g, v] of heldG) { try { const t = ac ? ac.currentTime : 0; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.linearRampToValueAtTime(v, t + 1.2); } catch (e) { g.value = v; } }
+      for (const [el, m] of heldEl) el.muted = m;
+      heldG.clear(); heldEl.clear();
+    }
+  });
   /* the title screen is the menu on its own: the 3D picture behind it waits for the opening */
   const titleStep = () => document.body.classList.toggle('title-on', state === 'title');
   const _ucCC = updateCamera;
-  updateCamera = dt => { _ucCC(dt); holdMusic(); titleStep(); };
+  updateCamera = dt => { _ucCC(dt); holdMusic(); holdAll(); titleStep(); };
   const _tickCC = tick;
   tick = dt => { _tickCC(dt); step(); };
   /* a tap on the picture skips the opening */

@@ -433,7 +433,7 @@ body.boxing #app.istouch #pad button.gb-gun{grid-column:16 / 21!important}
 #boxKeys b{display:inline-block;min-width:16px;padding:1px 4px;border-radius:4px;background:#eef2f8;color:#111;text-align:center}
 #boxKeys i{opacity:.7;font-style:normal;margin-left:6px}
 /* cinematic moments: only the picture is on screen (modules/cine-clean.js) */
-body.cine-on #app > :not(#view),body.cine-on > :not(#app):not(#mp-cine):not(script):not(style):not(#mediaHold){opacity:0!important;pointer-events:none!important;transition:opacity .25s}
+body.cine-on #app > :not(#view),body.cine-on > :not(#app):not(#mp-cine):not(#dinBubbles):not(script):not(style):not(#mediaHold){opacity:0!important;pointer-events:none!important;transition:opacity .25s}
 body.cine-on #app *:not(#view){pointer-events:none!important}
 body.cine-on #mp-cine-skip{display:none!important}
 
@@ -448,3 +448,7 @@ body.cine-on #app #gpulost *{pointer-events:auto!important}
 body.title-on #view{opacity:0!important}
 
 body.ctx-slot #app.istouch #drive{bottom:auto!important;transform:scale(.82)!important;transform-origin:left top!important;right:auto!important}
+
+#dinBubbles{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+#dinBubbles .dinBub{position:absolute;left:0;top:0;padding:9px 16px 10px;border-radius:20px;background:#fff;color:#111;border:3px solid #111;font:800 clamp(17px,4.2vw,24px)/1.1 system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:0}
+#dinBubbles .dinBub::after{content:'';position:absolute;left:26px;bottom:-12px;border:9px solid transparent;border-top:12px solid #111;border-bottom:0}
