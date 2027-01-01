@@ -111,7 +111,7 @@
   (document.getElementById('app') || document.body).appendChild(hudPill);
 
   /* Centered Floating Login & Account Popup (mounted on body so #title CSS never hides/clips it) */
-  let loginOpen = true;
+  let loginOpen = false;   /* the sign-in opens only from its button on the start screen */
   let launchBusy = false;
   const loginWrap = document.createElement('div');
   loginWrap.id = 'mp-login-wrap';
@@ -129,9 +129,9 @@
   const titleAccBtn = document.createElement('button');
   titleAccBtn.id = 'mp-title-acc';
   titleAccBtn.type = 'button';
-  titleAccBtn.textContent = 'Account';
+  titleAccBtn.textContent = 'Saltline Online';
   titleAccBtn.onclick = () => { loginOpen = true; syncTitleOverlay(); };
-  document.body.appendChild(titleAccBtn);
+  { const row = document.querySelector('#title .row'); if (row) row.appendChild(titleAccBtn); else document.body.appendChild(titleAccBtn); }
 
   /* Starting Cinematic Overlay (letterbox bars, corner-cut flash, title card, skip) */
   const cineEl = document.createElement('div');
@@ -195,7 +195,7 @@
       const E2 = 40, bassLine = [[0, E2, .18], [3, E2 + 12, .08], [6, E2 + 3, .14], [8, E2 + 5, .16], [10, E2 + 7, .1], [11, E2 + 10, .1], [14, E2 + 12, .08]];
       const lpf = ac.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 900; lpf.Q.value = 6; lpf.connect(comp);
       const hook = [[0, 76], [3, 79], [4, 81], [7, 76], [10, 79], [12, 83], [14, 81]];
-      for (let bar = 0; bar < 7; bar++) {
+      for (let bar = 0; bar < 8; bar++) {
         const b0 = t0 + bar * 16 * st, chordRoot = bar === 3 || bar === 5 ? 45 : 40;
         for (let s = 0; s < 16; s++) {
           const t = b0 + s * st;
@@ -207,10 +207,10 @@
         for (const [s, n, d] of bassLine) { const nn = n + (bar === 3 || bar === 5 ? 5 : 0); osc(ac, 'sawtooth', hzN(nn), b0 + s * st, d, .32, lpf); osc(ac, 'square', hzN(nn + 12), b0 + s * st, .03, .08, comp); }
         /* the stab: E7#9 (A7 on the fourth bar) on the off-beats */
         for (const s of [2, 10]) for (const iv of [0, 4, 10, 15]) osc(ac, 'sawtooth', hzN(chordRoot + 12 + iv), b0 + s * st, .12, .07, comp);
-        if (bar >= 2 && bar <= 5) for (const [s, n] of hook) osc(ac, 'triangle', hzN(n + (bar === 3 ? 2 : 0)), b0 + s * st, .16, .16, comp);
+        if (bar >= 2 && bar <= 6) for (const [s, n] of hook) osc(ac, 'triangle', hzN(n + (bar === 3 ? 2 : 0)), b0 + s * st, .16, .16, comp);
       }
       /* the riser into the jump back, and the hit */
-      const tj = t0 + 12.9 - .08;
+      const tj = t0 + 14.9 - .08;
       const r = ac.createOscillator(), rg = ac.createGain(); r.type = 'sawtooth'; r.frequency.setValueAtTime(200, tj - 1.2); r.frequency.exponentialRampToValueAtTime(1600, tj);
       rg.gain.setValueAtTime(0.0001, tj - 1.2); rg.gain.exponentialRampToValueAtTime(.08, tj - .05); rg.gain.exponentialRampToValueAtTime(0.0001, tj + .05); r.connect(rg); rg.connect(comp); r.start(tj - 1.2); r.stop(tj + .1); nodes.push(r);
       osc(ac, 'sine', 120, tj, .6, 1, comp, 38); noise(ac, tj, .5, .5, comp, 300);
@@ -225,7 +225,7 @@
     return { play, stop, whoosh };
   })();
 
-  const INTRO_DUR = 13.5, ROOF = 3;   /* the opening starts with 3 seconds on your roof under the GTAIM6 logo */
+  const INTRO_DUR = 17, ROOF = 3.5;   /* the opening starts with 3.5 seconds on your roof under the GTAIM6 logo */
   const playCam = new T.Vector3(), playLook = new T.Vector3(), playFwd = new T.Vector3();
   let introCine = null; // { t, dur, shotIdx }
   function triggerCutFlash() {
@@ -266,7 +266,7 @@
     } else {
       loginWrap.classList.remove('on', 'pop-out');
       titleAccBtn.classList.add('on');
-      titleAccBtn.textContent = user && profile ? profile.displayName : 'Account';
+      titleAccBtn.textContent = user && profile ? profile.displayName : 'Saltline Online';
     }
   }
 
@@ -1610,43 +1610,52 @@
     const hx = typeof HM !== 'undefined' ? HM.cx : px, hz = typeof HM !== 'undefined' ? HM.cz : pz;
     const fz0 = typeof HM !== 'undefined' && HM.lot ? HM.lot.z0 : pz + 3, hz0 = typeof HM !== 'undefined' ? HM.z0 : hz - 9, hx0 = typeof HM !== 'undefined' ? HM.x0 : hx - 9;
     const sm_ = k => k * k * (3 - 2 * k), seg = (a, b) => clamp((t - a) / (b - a), 0, 1);
-    const SH = [0, 2.6, 4.4, 6.0, 7.6, 9.9, INTRO_DUR - ROOF];
-    let shot = SH.findIndex((s, i) => t >= s && t < SH[i + 1]); if (shot < 0) shot = 5;
+    /* the shots, in seconds after the roof:
+         0. a crane shot dropping out of the sky over Calder Hills down to your street
+         1. low and fast along the street, past the parked cars
+         2. along the flower beds to the front door   3. round the boat   4. the snowman and the reindeer
+         5. pushing in to your face: "Ok, now what?"   6. back to where the camera sits in play */
+    const SH = [0, 2.8, 4.8, 6.4, 8.0, 9.6, 11.4, INTRO_DUR - ROOF];
+    let shot = SH.findIndex((s, i) => t >= s && t < SH[i + 1]); if (shot < 0) shot = 6;
     let cx, cy, cz, lx, ly, lz;
     const faceX = px + Math.sin(fy) * 1, faceZ = pz + Math.cos(fy) * 1;
-    if (shot === 0) {                           /* across the street, a slow truck to the side */
-      const k = sm_(seg(0, 2.6));
-      cx = hx + lerp(-14, -4, k); cy = 1.7 + k * .6; cz = fz0 - 17;
-      lx = hx; ly = 4.2; lz = hz;
-    } else if (shot === 1) {                    /* low along the flower beds toward the front door */
-      const k = sm_(seg(2.6, 4.4)), bz = (fz0 + hz0) / 2;
+    if (shot === 0) {                           /* out of the sky, down to the street */
+      const k = sm_(seg(0, 2.8)), a = lerp(-.9, -.35, k);
+      cx = hx + Math.sin(a) * lerp(46, 18, k); cy = lerp(34, 4.5, k); cz = fz0 - Math.cos(a) * lerp(46, 18, k);
+      lx = hx; ly = lerp(0, 3.6, k); lz = hz;
+    } else if (shot === 1) {                    /* low and fast along the street */
+      const k = sm_(seg(2.8, 4.8));
+      cx = hx + lerp(-30, 4, k); cy = .9 + Math.sin(k * Math.PI) * .3; cz = fz0 - 9.5;
+      lx = cx + 8; ly = 1.3; lz = fz0 - 3;
+    } else if (shot === 2) {                    /* low along the flower beds toward the front door */
+      const k = sm_(seg(4.8, 6.4)), bz = (fz0 + hz0) / 2;
       cx = hx + 3.6; cy = .75; cz = lerp(fz0 + 1.5, hz0 - 3.5, k);
       lx = hx + 2.6; ly = .3; lz = lerp(bz, hz0 - .5, k);
-    } else if (shot === 2) {                    /* round the boat on its trailer */
-      const k = sm_(seg(4.4, 6.0)), bx = hx0 - 7.5, bz = hz + 1, a = lerp(-2.2, -.9, k);
+    } else if (shot === 3) {                    /* round the boat on its trailer */
+      const k = sm_(seg(6.4, 8.0)), bx = hx0 - 7.5, bz = hz + 1, a = lerp(-2.2, -.9, k);
       cx = bx + Math.sin(a) * 7; cy = 2.6; cz = bz + Math.cos(a) * 7;
       lx = bx; ly = 1.7; lz = bz;
-    } else if (shot === 3) {                    /* the snowman and the reindeer */
-      const k = sm_(seg(6.0, 7.6));
+    } else if (shot === 4) {                    /* the snowman and the reindeer */
+      const k = sm_(seg(8.0, 9.6));
       cx = hx + lerp(-9, -2, k); cy = 1.5; cz = fz0 + 2.2;
       lx = hx + lerp(-4, 3, k); ly = 1.1; lz = fz0 + 7.4;
-    } else if (shot === 4) {                    /* in front of you, pushing in to your face */
-      const k = sm_(seg(7.6, 9.2)), d = lerp(7, 1.35, k);
+    } else if (shot === 5) {                    /* in front of you, pushing in to your face */
+      const k = sm_(seg(9.6, 11.2)), d = lerp(7, 1.35, k);
       cx = px + Math.sin(fy) * d; cy = py + lerp(1.9, 1.78, k); cz = pz + Math.cos(fy) * d;
       lx = px; ly = py + 1.78; lz = pz;
-      if (t > 8.5) showBubble(px, py + 2.1, pz); else hideBubble();
+      if (t > 10.5) showBubble(px, py + 2.1, pz); else hideBubble();
     } else {                                    /* the camera jumps back to where it sits in play */
       hideBubble();
-      const k = seg(9.9, INTRO_DUR - ROOF), e = 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * .08;
+      const k = seg(11.4, INTRO_DUR - ROOF), e = 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * .08;
       const fx = px + Math.sin(fy) * 1.35, fzz = pz + Math.cos(fy) * 1.35;
       cx = lerp(fx, playCam.x, e); cy = lerp(py + 1.78, playCam.y, e); cz = lerp(fzz, playCam.z, e);
       lx = lerp(px, playLook.x, e); ly = lerp(py + 1.78, playLook.y, e); lz = lerp(pz, playLook.z, e);
     }
     void faceX; void faceZ;
-    if (introCine.shotIdx !== shot) { const was = introCine.shotIdx; introCine.shotIdx = shot; if (shot > 0 || was === -2) { triggerCutFlash(); introMusic.whoosh(shot === 5 ? 1.4 : .7); } }
+    if (introCine.shotIdx !== shot) { const was = introCine.shotIdx; introCine.shotIdx = shot; if (shot > 0 || was === -2) { triggerCutFlash(); introMusic.whoosh(shot === 6 ? 1.4 : .7); } }
     cineLogo.classList.remove('on');   /* the logo shows once, over the roof */
-    cineCap.classList.toggle('on', t > .9 && t < 2.5);
-    cineCard.classList.toggle('on', t > 6.1 && t < 7.5);
+    cineCap.classList.toggle('on', t > 1.2 && t < 4.4);
+    cineCard.classList.toggle('on', t > 8.1 && t < 9.5);
 
     const [sx, sy, sz] = clampCineShot(cx, cy, cz, lx, ly, lz);
     camera.position.set(sx, sy, sz);

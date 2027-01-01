@@ -36,6 +36,8 @@
 #mp-title-acc.on {
   display: inline-flex;
 }
+/* on the start screen it sits with the other buttons */
+#title .row #mp-title-acc { position: static; top: auto; right: auto; z-index: auto; min-height: 0; padding: inherit; border-radius: inherit; font: inherit; letter-spacing: inherit; box-shadow: none; justify-content: center; }
 
 /* Centered Floating Title Screen Login / Menu Popup */
 #mp-login-wrap {
@@ -710,3 +712,14 @@
 
 /* the opening's first 3 seconds: the logo, large, over the dark roof */
 #mp-cine-logo.roof{top:50%;width:min(88vw,640px)}
+/* the logo arrives: a flash of light, it settles out of a blur, a light sweeps across it, then a slow push in */
+#mp-cine-logo.roof.on{animation:mpLogoIn 3.5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes mpLogoIn{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(1.35);filter:blur(14px) brightness(3) drop-shadow(0 0 0 rgba(255,93,143,0))}
+  12%{opacity:1;filter:blur(0) brightness(2.2) drop-shadow(0 0 40px rgba(255,93,143,.9))}
+  30%{transform:translate(-50%,-50%) scale(1);filter:brightness(1) drop-shadow(0 0 18px rgba(63,224,197,.55))}
+  55%{filter:brightness(1.35) drop-shadow(0 0 30px rgba(255,213,138,.8))}
+  70%{filter:brightness(1) drop-shadow(0 8px 24px rgba(0,0,0,.6))}
+  92%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.12);filter:blur(6px) brightness(1.6)}
+}

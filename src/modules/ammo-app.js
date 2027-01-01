@@ -59,11 +59,11 @@ try {
   };
   /* the same shop from the desk at home */
   const overlay = document.createElement('div'); overlay.id = 'ammoDesk'; overlay.hidden = true;
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:58;display:flex;align-items:center;justify-content:center;background:rgba(4,6,12,.72)';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:58;display:none;align-items:center;justify-content:center;background:rgba(4,6,12,.72)';
   overlay.innerHTML = '<div style="width:min(380px,92vw);max-height:80vh;overflow:auto;border-radius:18px;background:#0f1422;padding:12px;border:1px solid rgba(255,255,255,.1)"><div class="list"></div><button type="button" class="close" style="width:100%;min-height:38px;margin-top:6px;border:0;border-radius:10px;background:#2a3350;color:#fff;font:800 13px/1 var(--fl,sans-serif)">Close</button></div>';
   document.body.appendChild(overlay);
-  const openDesk = () => { overlay.hidden = false; render(overlay.querySelector('.list')); if (state === 'play') state = 'paused'; };
-  overlay.querySelector('.close').onclick = () => { overlay.hidden = true; if (state === 'paused') state = 'play'; };
+  const openDesk = () => { overlay.hidden = false; overlay.style.display = 'flex'; render(overlay.querySelector('.list')); if (state === 'play') state = 'paused'; };
+  overlay.querySelector('.close').onclick = () => { overlay.hidden = true; overlay.style.display = 'none'; if (state === 'paused') state = 'play'; };
   overlay.addEventListener('pointerdown', e => e.stopPropagation());
   const _ucA = updateContext;
   updateContext = () => {
