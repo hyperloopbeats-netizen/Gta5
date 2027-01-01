@@ -196,7 +196,7 @@
     }, false);
     if (typeof addHeat === 'function' && fatal) addHeat(0.28);
     if (typeof SFX !== 'undefined' && SFX.scream && typeof loud === 'function') {
-      SFX.scream(0.32 * loud(x, z), typeof panOf === 'function' ? panOf(x, z) : 0);
+      if (SFX.screamAt) SFX.screamAt(x, z, 1.2); else SFX.scream(0.32 * loud(x, z), typeof panOf === 'function' ? panOf(x, z) : 0);
     }
     respawnQueue.push({ q, t: 16 });
     return true;
@@ -346,8 +346,8 @@
         if (q.ragOff) continue;
         const l = q.l;
         const off = l.fixed + (l.axis === 'x' ? l.dir : -l.dir) * 2.1;
-        const x = l.axis === 'x' ? q.s : off;
-        const z = l.axis === 'x' ? off : q.s;
+        const x = typeof q.x === 'number' ? q.x : l.axis === 'x' ? q.s : off;
+        const z = typeof q.z === 'number' ? q.z : l.axis === 'x' ? off : q.s;
         if (Math.abs(x - P.x) > cr || Math.abs(z - P.z) > cr) continue;
         for (const c of vehicles) {
           if (Math.abs(c.x - x) > 9 || Math.abs(c.z - z) > 9) continue;

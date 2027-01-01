@@ -233,7 +233,7 @@ function fireGun() {
   const tip = new T.Vector3(P.x + Math.sin(P.yaw) * len - Math.cos(P.yaw) * .36, P.y + 1.45, P.z + Math.cos(P.yaw) * len + Math.sin(P.yaw) * .36);
   eye.addScaledVector(dir, Math.max(0, start.clone().sub(eye).dot(dir)));
   assist(eye, dir);
-  const moving = Math.hypot(move.vx, move.vz), spread = w.spread * (w.scope && aimAmt < .5 ? 14 : 1 - aimAmt * .6) * (1 + bloom + (P.car ? 0 : moving * .09) + (P.y > 0 ? 1 : 0));
+  const moving = Math.hypot(move.vx, move.vz), spread = w.spread * (w.scope && aimAmt < .5 ? 14 : 1 - aimAmt * .6) * (1 + bloom + (P.car ? 0 : moving * .09) + (airH() > .04 ? 1 : 0));
   for (let n = 0; n < w.pellets; n++) {
     const d = dir.clone(); d.x += rand(-spread, spread); d.y += rand(-spread, spread); d.z += rand(-spread, spread); d.normalize();
     const h = bullet(eye, d, w.range, w.dmg, 'me', tip);
@@ -603,6 +603,7 @@ drawMap = (g, size, view, cx, cz, rot, clampR) => {
   for (const p of peds) if (p.foe === 'me' && !p.dead) { const [x, y] = to(p.x, p.z); circ2(g, x, y, 6, '#ff3b3b'); }
 };
 const spotNear = () => !P.car && spots.find(s => Math.hypot(s.x - P.x, s.z - P.z) < s.r);
+window.__spots = spots;
 const _action5 = action;
 action = code => {
   if (state === 'play') {
@@ -631,7 +632,7 @@ tick = raw => {
   hitDirT -= raw * 1.6;
   muzzleStar.visible = muzzleT > 0;
   if (burstLeft > 0 && P.cool <= 0 && state === 'play') { burstLeft--; if (P.weapon && WEAPONS[P.weapon].auto) fireGun(); }
-  if (!INNER.on && Math.abs(P.x) > EDGE) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 2); }
+  if (!INNER.on && !P.ride && Math.abs(P.x) > EDGE && !inAirport(P.x, P.z, 2)) { P.z = clamp(P.z, -EDGE - 108, inSouth(P.x, P.z, 3) ? EDGE + 515 : EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, inSouth(P.car.x, P.car.z, 3) ? EDGE + 515 : EDGE + 44); }
   for (const p of peds) { p.mesh.visible = Math.abs(p.x - P.x) < 120 && Math.abs(p.z - P.z) < 120; if (p.swing > 0) { p.swing -= raw; p.mesh.arms[1].rotation.x = -1.6; } }
 };
 

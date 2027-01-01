@@ -289,7 +289,7 @@ function updateLife(dt) {
 /* ---- the beach: sand that slopes into a sea you can swim in ---- */
 const WATER = -1.2;
 function dryPark(x, z) { return !!WP && x > WP.x0 && x < WP.x1 && z > WP.z0 && z < WP.z1 && !WP.pools.some(p => x > p[0] && x < p[1] && z > p[2] && z < p[3]); }
-const sandY = (x, z) => z <= EDGE || dryPark(x, z) ? 0 : Math.abs(x) > XW ? -3.2 : z < EDGE + 34 ? 0 : Math.max(-3.4, -(z - EDGE - 34) * .085);
+const sandY = (x, z) => z <= EDGE || dryPark(x, z) || inSouth(x, z) ? 0 : Math.abs(x) > XW ? -3.2 : z < EDGE + 34 ? 0 : Math.max(-3.4, -(z - EDGE - 34) * .085);
 beach.visible = false;
 { const g = new T.PlaneGeometry(XW * 2, 110, 1, 55).rotateX(-Math.PI / 2), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const z = p.getZ(i) + EDGE + 55; p.setZ(i, z); p.setY(i, sandY(0, z) - .02); }
@@ -306,7 +306,7 @@ updatePlayer = dt => {
   const ox = P.x, oz = P.z;
   if (swim.base) P.y = swim.air;
   _updatePlayer8(dt);
-  swim.air = P.y; swim.base = 0;
+  swim.air = P.y; swim.base = 0; P.gy = 0;
   if (P.car || P.z <= EDGE) { if (swim.on) { swim.on = false; P.mesh.rotation.x = 0; } return; }
   const ground = sandY(P.x, P.z), depth = WATER - ground;
   swim.on = depth > .95;
@@ -323,7 +323,7 @@ updatePlayer = dt => {
     if (moving > .5) { a[0].rotation.x = -swim.stroke % (Math.PI * 2); a[1].rotation.x = -(swim.stroke + Math.PI) % (Math.PI * 2); l[0].rotation.x = Math.sin(swim.stroke * 2) * .45; l[1].rotation.x = -l[0].rotation.x; if (Math.sin(swim.stroke) > .96) { puff('smoke', P.x + rand(-.5, .5), WATER + .1, P.z + rand(-.5, .5), 2, .5, .35, .5, .5); Audio_.noise(.18, .07, 900); } }
     else { a[0].rotation.x = -1.3 + Math.sin(swim.stroke) * .5; a[1].rotation.x = -1.3 - Math.sin(swim.stroke) * .5; l[0].rotation.x = Math.sin(swim.stroke * 1.4) * .3; l[1].rotation.x = -l[0].rotation.x; }
   } else {
-    P.mesh.rotation.x = 0; P.y += ground; swim.base = ground ? 1 : 0; P.mesh.position.y = P.y;
+    P.mesh.rotation.x = 0; P.y += ground; P.gy = ground; swim.base = ground ? 1 : 0; P.mesh.position.y = P.y;
   }
 };
 const _attack8 = attack;

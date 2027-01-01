@@ -28,7 +28,9 @@
       music.master.disconnect();
       music.master.connect(musicEnv);
       musicEnv.connect(musicLPF);
-      musicLPF.connect(ac.destination);
+      /* into the HD studio chain when it is there (modules/hd-audio.js) */
+      const hd = window.__hdAudio;
+      musicLPF.connect(hd && hd.musicIn ? hd.musicIn(ac) : ac.destination);
       musicWired = true;
     } catch {}
   };
@@ -214,20 +216,22 @@
   };
 
   /* Live WebAudio TV program audio (distinct soundscape per channel!) */
-  const stepTVAudio = dt => {
+  const stepTVAudio = dt => { if (window.__mediaTVOn) return;   /* your own video or song has the sound */
     tvSoundT -= dt;
     if (tvSoundT > 0) return;
     if (!soundOn || !music || !music.ac) { tvSoundT = 0.25; return; }
     const ac = music.ac;
     const ch = TV_CHANNELS[tvChan];
     const now = ac.currentTime;
+    /* through the TV speaker and the room when HD audio is on (modules/hd-audio.js) */
+    const hd = window.__hdAudio, out = hd && hd.tvDest ? hd.tvDest(ac) : ac.destination;
     const playTone = (freq, dur, vol, type = 'triangle') => {
       const o = ac.createOscillator(), g = ac.createGain();
       o.type = type; o.frequency.value = freq;
       g.gain.setValueAtTime(0.001, now);
       g.gain.linearRampToValueAtTime(vol, now + 0.02);
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      o.connect(g).connect(ac.destination);
+      o.connect(g).connect(out);
       o.start(now); o.stop(now + dur + 0.02);
     };
     const playNoise = (dur, vol, fc, type = 'bandpass') => {
@@ -240,12 +244,12 @@
       const g = ac.createGain();
       g.gain.setValueAtTime(vol, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      s.connect(f).connect(g).connect(ac.destination);
+      s.connect(f).connect(g).connect(out);
       s.start(now);
     };
     if (ch.kind === 'news') {
       const notes = [290, 330, 260, 390, 220];
-      playTone(notes[Math.floor(Math.random() * notes.length)], 0.14, 0.045, 'sine');
+      if (hd && hd.tvTalk) hd.tvTalk(ac, out, 0.5); else playTone(notes[Math.floor(Math.random() * notes.length)], 0.14, 0.045, 'sine');
       playNoise(0.08, 0.02, 1100);
       tvSoundT = 0.24 + Math.random() * 0.28;
     } else if (ch.kind === 'sports') {
@@ -361,6 +365,12 @@
     };
     bar.appendChild(tvChanBtn);
   }
+  /* the TV picture, channel and sound are shared with the bedroom TV and the media player (modules/media-tv.js) */
+  window.__homeTV = {
+    mat: tvMat, tex: tvTex,
+    next: step => { tvChan = (tvChan + (step || 1) + TV_CHANNELS.length) % TV_CHANNELS.length; tvAutoT = 0; return TV_CHANNELS[tvChan].name; },
+    get name() { return TV_CHANNELS[tvChan].name; },
+  };
 
   /* ---------- 5. Per-frame Home Experience update ---------- */
   let bedBlend = 0;
@@ -380,7 +390,7 @@
     const m = (typeof me15 !== 'undefined') ? me15 : null;
     const active = !!(m && m.phase !== 'exit');
     const mode = active && m.spec ? m.spec.mode : '';
-    const watchingTV = mode === 'watch_tv';
+    const watchingTV = mode === 'watch_tv' || !!window.__bedTVOn;
     const inBed = mode === 'cuddle';
     const soaking = mode === 'soak';
     const inside = (typeof inHouse === 'function') ? inHouse() : false;
@@ -432,6 +442,7 @@
 
     // 4. Improved bathtub bubbles, ripple rings & relaxing warm water trickle audio
     bathGroup.visible = soaking;
+    window.__soaking = soaking;   /* in the bath he keeps his gun in hand, as in the earlier build (modules/player-ragdoll.js) */
     if (soaking && m.p) {
       const bp = m.p;
       bathGroup.position.set(bp.x, bp.y + 0.78, bp.z);

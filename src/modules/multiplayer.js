@@ -6,7 +6,7 @@
   const FB_VER = '11.4.0';
   const AVATAR_COLORS = ['#3fe0c5', '#ff5d8f', '#ffb347', '#8ff0a4', '#b36bff', '#58b8ff'];
   const STALE_MS = 120000;         // hide presence older than 2 min
-  const PRESENCE_INTERVAL_MS = 2000;
+  const PRESENCE_INTERVAL_MS = 5000;  // at most one position write every 5 s (was 2 s), to stay inside the Firestore free daily writes
   const HEARTBEAT_MS = 25000;
   const SAVE_DEBOUNCE_MS = 15000;
 
@@ -111,7 +111,7 @@
   (document.getElementById('app') || document.body).appendChild(hudPill);
 
   /* Centered Floating Login & Account Popup (mounted on body so #title CSS never hides/clips it) */
-  let loginOpen = true;
+  let loginOpen = false;   /* the sign-in opens only from its button on the start screen */
   let launchBusy = false;
   const loginWrap = document.createElement('div');
   loginWrap.id = 'mp-login-wrap';
@@ -129,9 +129,9 @@
   const titleAccBtn = document.createElement('button');
   titleAccBtn.id = 'mp-title-acc';
   titleAccBtn.type = 'button';
-  titleAccBtn.textContent = 'Account';
+  titleAccBtn.textContent = 'Saltline Online';
   titleAccBtn.onclick = () => { loginOpen = true; syncTitleOverlay(); };
-  document.body.appendChild(titleAccBtn);
+  { const row = document.querySelector('#title .row'); if (row) row.appendChild(titleAccBtn); else document.body.appendChild(titleAccBtn); }
 
   /* Starting Cinematic Overlay (letterbox bars, corner-cut flash, title card, skip) */
   const cineEl = document.createElement('div');
@@ -149,16 +149,92 @@
   cineSkip.type = 'button';
   cineSkip.textContent = 'Skip Intro';
   cineSkip.onclick = () => endIntroCine();
-  cineEl.append(cineFlash, cineCard, cineSkip);
+  const cineLogo = document.createElement('img');
+  cineLogo.id = 'mp-cine-logo'; cineLogo.alt = 'GTAIM6'; cineLogo.src = 'assets/intro/gtaim6-logo.png';
+  const cineCap = document.createElement('div');
+  cineCap.id = 'mp-cine-cap'; cineCap.innerHTML = '<b>CALDER HILLS</b><span>Port Calder · Saltline Open City</span>';
+  const cineBubble = document.createElement('div');
+  cineBubble.id = 'mp-cine-bubble'; cineBubble.textContent = 'Ok, now what?';
+  cineEl.append(cineFlash, cineLogo, cineCap, cineCard, cineSkip, cineBubble);
   document.body.appendChild(cineEl);
+  const bubbleV = new T.Vector3();
+  function showBubble(x, y, z) {
+    bubbleV.set(x, y, z).project(camera);
+    const sx = (bubbleV.x * .5 + .5) * innerWidth, sy = (-bubbleV.y * .5 + .5) * innerHeight;
+    cineBubble.style.left = Math.round(Math.min(innerWidth - 120, Math.max(120, sx + innerWidth * .12))) + 'px';
+    cineBubble.style.top = Math.round(Math.max(innerHeight * .14, sy - innerHeight * .2)) + 'px';
+    if (!cineBubble.classList.contains('on')) { cineBubble.classList.add('on'); try { Audio_.tone(880, .06, .12, 'square'); Audio_.tone(1320, .08, .1, 'square', Audio_.ctx && Audio_.ctx.currentTime + .07); } catch (e) {} }
+  }
+  function hideBubble() { cineBubble.classList.remove('on'); }
 
+  /* ---------- the intro music: a short funky groove made in code ----------
+     108 bpm in E: a drum machine (kick, snare with a clap, hats, an open hat), a slap bass riff, the
+     "E7#9" stab on the off-beats, and a whistle hook that answers itself; a riser and a big hit land on
+     the moment the camera jumps back and the game begins. About eleven seconds. */
+  const introMusic = (() => {
+    let bus = null, nodes = [];
+    const hzN = n => 440 * Math.pow(2, (n - 69) / 12);
+    function ctx() { try { if (typeof Audio_ !== 'undefined') { Audio_.init(); return Audio_.ctx; } } catch (e) {} return null; }
+    function env(ac, g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+    function osc(ac, type, f, t, dur, vol, dest, f2) {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      env(ac, g, t, .005, vol, dur); o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05); nodes.push(o);
+    }
+    function noise(ac, t, dur, vol, dest, hp) {
+      const len = Math.max(1, Math.floor(ac.sampleRate * dur)), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'highpass'; f.frequency.value = hp;
+      env(ac, g, t, .002, vol, dur); s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + dur + .05); nodes.push(s);
+    }
+    function play() {
+      const ac = ctx(); if (!ac) return; stop();
+      try { if (ac.state === 'suspended') ac.resume(); } catch (e) {}
+      bus = ac.createGain(); bus.gain.value = .9; bus.connect(ac.destination);   /* straight to the speakers: everything else is silent during the opening */
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(bus);
+      const t0 = ac.currentTime + .08, st = 60 / 108 / 4;           /* one sixteenth */
+      const E2 = 40, bassLine = [[0, E2, .18], [3, E2 + 12, .08], [6, E2 + 3, .14], [8, E2 + 5, .16], [10, E2 + 7, .1], [11, E2 + 10, .1], [14, E2 + 12, .08]];
+      const lpf = ac.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 900; lpf.Q.value = 6; lpf.connect(comp);
+      const hook = [[0, 76], [3, 79], [4, 81], [7, 76], [10, 79], [12, 83], [14, 81]];
+      for (let bar = 0; bar < 8; bar++) {
+        const b0 = t0 + bar * 16 * st, chordRoot = bar === 3 || bar === 5 ? 45 : 40;
+        for (let s = 0; s < 16; s++) {
+          const t = b0 + s * st;
+          if ([0, 6, 8, 11].includes(s)) osc(ac, 'sine', 140, t, .22, .9, comp, 42);
+          if (s === 4 || s === 12) { noise(ac, t, .16, .45, comp, 1500); osc(ac, 'triangle', 200, t, .09, .25, comp, 140); }
+          if (s % 2 === 0) noise(ac, t, .035, .12, comp, 7000);
+          if (s === 14) noise(ac, t, .16, .14, comp, 6000);
+        }
+        for (const [s, n, d] of bassLine) { const nn = n + (bar === 3 || bar === 5 ? 5 : 0); osc(ac, 'sawtooth', hzN(nn), b0 + s * st, d, .32, lpf); osc(ac, 'square', hzN(nn + 12), b0 + s * st, .03, .08, comp); }
+        /* the stab: E7#9 (A7 on the fourth bar) on the off-beats */
+        for (const s of [2, 10]) for (const iv of [0, 4, 10, 15]) osc(ac, 'sawtooth', hzN(chordRoot + 12 + iv), b0 + s * st, .12, .07, comp);
+        if (bar >= 2 && bar <= 6) for (const [s, n] of hook) osc(ac, 'triangle', hzN(n + (bar === 3 ? 2 : 0)), b0 + s * st, .16, .16, comp);
+      }
+      /* the riser into the jump back, and the hit */
+      const tj = t0 + 14.9 - .08;
+      const r = ac.createOscillator(), rg = ac.createGain(); r.type = 'sawtooth'; r.frequency.setValueAtTime(200, tj - 1.2); r.frequency.exponentialRampToValueAtTime(1600, tj);
+      rg.gain.setValueAtTime(0.0001, tj - 1.2); rg.gain.exponentialRampToValueAtTime(.08, tj - .05); rg.gain.exponentialRampToValueAtTime(0.0001, tj + .05); r.connect(rg); rg.connect(comp); r.start(tj - 1.2); r.stop(tj + .1); nodes.push(r);
+      osc(ac, 'sine', 120, tj, .6, 1, comp, 38); noise(ac, tj, .5, .5, comp, 300);
+      for (const iv of [0, 7, 12, 16, 19]) osc(ac, 'sawtooth', hzN(52 + iv), tj, .7, .07, comp);
+    }
+    function whoosh(k) { const ac = Audio_ && Audio_.ctx; if (!ac || !bus) return; const t = ac.currentTime; noise(ac, t, .25 * k, .12 * k, bus, 900); }
+    function stop(fade) {
+      const ac = Audio_ && Audio_.ctx;
+      if (bus && ac) { const g = bus.gain, t = ac.currentTime; try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + (fade || .05)); } catch (e) {} const old = bus, olds = nodes; setTimeout(() => { for (const n of olds) try { n.stop(); } catch (e) {} try { old.disconnect(); } catch (e) {} }, ((fade || .05) + .1) * 1000); }
+      bus = null; nodes = [];
+    }
+    return { play, stop, whoosh };
+  })();
+
+  const INTRO_DUR = 17, ROOF = 3.5;   /* the opening starts with 3.5 seconds on your roof under the GTAIM6 logo */
+  const playCam = new T.Vector3(), playLook = new T.Vector3(), playFwd = new T.Vector3();
   let introCine = null; // { t, dur, shotIdx }
   function triggerCutFlash() {
     cineFlash.classList.add('hit');
     setTimeout(() => cineFlash.classList.remove('hit'), 80);
   }
   function startIntroCine() {
-    introCine = { t: 0, dur: 6.8, shotIdx: -1 };
+    introCine = { t: 0, dur: INTRO_DUR, shotIdx: -1 };
+    introMusic.play();
     const nm = (profile && profile.displayName) || (save.mission > 0 ? 'Rook Vance' : 'Welcome to Port Calder');
     cineCardSub.textContent = user ? `${nm} · Saltline Online` : nm;
     cineEl.classList.add('on');
@@ -169,8 +245,9 @@
   function endIntroCine() {
     if (!introCine) return;
     introCine = null;
+    introMusic.stop(.6);
     cineEl.classList.remove('on');
-    cineCard.classList.remove('on');
+    cineCard.classList.remove('on'); cineLogo.classList.remove('on', 'roof'); window.__introProg = 1; cineCap.classList.remove('on'); hideBubble();
     window.__introCineActive = false;
   }
 
@@ -189,7 +266,7 @@
     } else {
       loginWrap.classList.remove('on', 'pop-out');
       titleAccBtn.classList.add('on');
-      titleAccBtn.textContent = user && profile ? profile.displayName : 'Account';
+      titleAccBtn.textContent = user && profile ? profile.displayName : 'Saltline Online';
     }
   }
 
@@ -641,6 +718,17 @@
         }
       }
 
+      /* finish a sign-in that went through Google's own page */
+      if (authMod.getRedirectResult) {
+        let pending = false;
+        try { pending = sessionStorage.getItem('gtaim6-mp-redirect') === '1'; sessionStorage.removeItem('gtaim6-mp-redirect'); } catch {}
+        authMod.getRedirectResult(auth).catch(err => {
+          if (!pending || !err || err.code === 'auth/no-auth-event') return;
+          bootError = err.code === 'auth/unauthorized-domain' ? 'Add this domain to Firebase Auth Authorized Domains (needed for Netlify).' : 'Sign-in failed: ' + (err.message || 'Try again.');
+          renderLoginBox();
+        });
+      }
+
       authMod.onAuthStateChanged(auth, async u => {
         authReady = true;
         if (u) {
@@ -674,11 +762,26 @@
     if (cleaned) {
       try { localStorage.setItem('gtaim6-mp-name', cleaned); } catch {}
     }
+    /* phones and home-screen apps often block the sign-in popup, so those go
+       straight to Google's own sign-in page and come back here when done */
+    const standalone = (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    const redirectFirst = standalone || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
+    const viaRedirect = async () => {
+      try { sessionStorage.setItem('gtaim6-mp-redirect', '1'); } catch {}
+      await fb.authMod.signInWithRedirect(fb.auth, fb.googleProvider);
+    };
     try {
-      await fb.authMod.signInWithPopup(fb.auth, fb.googleProvider);
+      if (redirectFirst && fb.authMod.signInWithRedirect) await viaRedirect();
+      else await fb.authMod.signInWithPopup(fb.auth, fb.googleProvider);
     } catch (err) {
+      const popupTrouble = err && ['auth/popup-blocked', 'auth/cancelled-popup-request', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported', 'auth/internal-error'].includes(err.code);
+      if (popupTrouble && !redirectFirst && fb.authMod.signInWithRedirect) {
+        try { await viaRedirect(); return; } catch (e2) { err = e2; }
+      }
       if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/cancelled-popup-request')) {
         bootError = 'Popup blocked — allow popups for this site and tap Sign in again.';
+      } else if (err && err.code === 'auth/operation-not-supported-in-this-environment') {
+        bootError = 'Google sign-in cannot open inside this page. Open the game in Safari or Chrome to sign in.';
       } else if (err && err.code === 'auth/unauthorized-domain') {
         bootError = 'Add this domain to Firebase Auth Authorized Domains (needed for Netlify).';
       } else if (err && err.code !== 'auth/popup-closed-by-user') {
@@ -854,7 +957,7 @@
     const inCar = !!P.car;
     const inBed = !!(typeof me15 !== 'undefined' && me15 && me15.spec && me15.spec.mode === 'cuddle');
     const inH = typeof inHouse === 'function' ? !!inHouse() : false;
-    const spd = inCar && typeof speedOf === 'function' ? Math.round(clamp(Math.abs(speedOf(P.car)), 0, 140)) : 0;
+    const spd = inCar && typeof speedOf === 'function' ? Math.round(clamp(Math.abs(speedOf(P.car)), 0, 140)) : Math.round(clamp(Math.hypot(move.vx || 0, move.vz || 0), 0, 12));
     const carType = inCar && P.car.def && P.car.def.name ? String(P.car.def.name).slice(0, 24) : '';
     const hp = Math.round(clamp(P.hp || 100, 0, 200));
 
@@ -1010,6 +1113,7 @@
       const prevState = e.lastState;
       const nextState = data.inCar ? 'DRIVING' : data.inBed ? 'RESTING' : '';
       e.data = data;
+      e.gotAt = performance.now();
       e.seenLocalAt = Date.now();
       if (name !== e.lastName || colHex !== e.lastCol || nextState !== prevState) {
         disposeSprite(e.tag);
@@ -1424,6 +1528,14 @@
       launchBusy = false;
       if (origGoHandler) origGoHandler();
       else { Audio_.init(); state = 'play'; show(null); lock(); }
+      /* every start begins on the path in front of your home, facing the street */
+      try {
+        if (typeof HM !== 'undefined' && HM.lot && !M && !P.car && !INNER.on) {
+          P.x = HM.cx; P.z = HM.lot.z0 - 3; P.y = 0; P.yaw = Math.PI; P.vy = 0;
+          if (P.mesh) { P.mesh.position.set(P.x, 0, P.z); P.mesh.rotation.set(0, P.yaw, 0); }
+          camYaw = P.yaw;
+        }
+      } catch (e) { console.error('start at home', e); }
       startIntroCine();
       if (user && profile) {
         setTimeout(() => {
@@ -1436,29 +1548,14 @@
   if (goBtn) {
     goBtn.onclick = e => {
       if (e) e.preventDefault();
+      try { Audio_.init(); if (Audio_.ctx && Audio_.ctx.state === 'suspended') Audio_.ctx.resume(); } catch (e2) {}
       launchWithCinematic();
     };
   }
 
-  /* Starting Cinematic Camera: raycast-safe high establishing shots + clear corridor sweeps -> panoramic orbit */
+  /* Starting cinematic camera: one slow pan from over the city down to you at home */
   const _cineDirVec = new T.Vector3();
   const _cineFromVec = new T.Vector3();
-  function findClearCineAngles(px, py, pz, baseYaw) {
-    const probes = [0, 0.78, -0.78, 1.57, -1.57, 2.35, -2.35, Math.PI];
-    const scored = probes.map(off => {
-      const a = baseYaw + off;
-      const dx = Math.sin(a), dz = Math.cos(a);
-      _cineFromVec.set(px, py + 3.6, pz);
-      _cineDirVec.set(dx, 0.14, dz).normalize();
-      const clear = typeof rayWorld === 'function' ? rayWorld(_cineFromVec, _cineDirVec, 46) : 46;
-      return { ang: a, clear };
-    });
-    scored.sort((a, b) => b.clear - a.clear);
-    const first = scored[0].ang;
-    /* Pick a second distinct angle roughly 90°–160° away with strong clearance */
-    const second = (scored.find(s => Math.abs(Math.atan2(Math.sin(s.ang - first), Math.cos(s.ang - first))) > 1.25) || scored[1] || scored[0]).ang;
-    return [first, second];
-  }
   function clampCineShot(cx, cy, cz, lx, ly, lz) {
     if (typeof rayWorld !== 'function') return [cx, cy, cz];
     const vx = cx - lx, vy = cy - ly, vz = cz - lz;
@@ -1483,77 +1580,82 @@
   updateCamera = dt => {
     _updateCameraMP(dt);
     if (!introCine || state !== 'play') return;
+    /* where the gameplay camera sits this frame: the opening ends by jumping back to it */
+    playCam.copy(camera.position); camera.getWorldDirection(playFwd); playLook.copy(camera.position).addScaledVector(playFwd, 20);
     introCine.t += dt;
-    const t = introCine.t;
+    const t = introCine.t - ROOF;
     const px = P.x || 0, py = P.y || 0, pz = P.z || 0;
     const fy = P.yaw || 0;
 
-    if (!introCine.angles) {
-      introCine.angles = findClearCineAngles(px, py, pz, fy);
-      introCine.dur = 7.2;
-    }
-    const [angA, angB] = introCine.angles;
-
-    let shotIdx = 0;
-    let cx = px, cy = py + 12, cz = pz + 16;
-    let lx = px, ly = py + 1.5, lz = pz;
-
-    if (t < 1.8) {
-      // Shot 0: High unobstructed aerial establishing angle overlooking the district & character
-      shotIdx = 0;
-      const u = t / 1.8;
-      const ease = u * u * (3 - 2 * u);
-      const a = angA + lerp(-0.22, 0.2, ease);
-      const dist = lerp(34, 24, ease);
-      cx = px + Math.sin(a) * dist;
-      cz = pz + Math.cos(a) * dist;
-      cy = py + lerp(28, 19, ease);
-      ly = py + 1.6;
-    } else if (t < 3.45) {
-      // Shot 1: Wide clear corridor sweep aligned with the longest building-free sightline
-      shotIdx = 1;
-      const u = (t - 1.8) / 1.65;
-      const ease = u * u * (3 - 2 * u);
-      const a = angA + lerp(0.12, -0.18, ease);
-      const dist = lerp(19, 12.5, ease);
-      cx = px + Math.sin(a) * dist;
-      cz = pz + Math.cos(a) * dist;
-      cy = py + lerp(8.5, 5.2, ease);
-      ly = py + 1.55;
-    } else if (t < 4.9) {
-      // Shot 2: Opposite elevated cross-corridor shot framing skyline & player
-      shotIdx = 2;
-      const u = (t - 3.45) / 1.45;
-      const ease = u * u * (3 - 2 * u);
-      const a = angB + lerp(-0.18, 0.16, ease);
-      const dist = lerp(22, 14, ease);
-      cx = px + Math.sin(a) * dist;
-      cz = pz + Math.cos(a) * dist;
-      cy = py + lerp(13.5, 7.8, ease);
-      ly = py + 1.5;
-    } else if (t < introCine.dur) {
-      // Shot 3: Slow panoramic orbit tightening smoothly onto the character
-      shotIdx = 3;
-      const u = (t - 4.9) / (introCine.dur - 4.9);
-      const ease = u * u * (3 - 2 * u);
-      const ang = angA + ease * Math.PI * 1.25;
-      const dist = lerp(10.5, 4.6, ease);
-      const lift = lerp(3.9, 1.95, ease);
-      cx = px + Math.sin(ang) * dist;
-      cz = pz + Math.cos(ang) * dist;
-      cy = py + lift;
-      ly = py + lerp(1.35, 1.45, ease);
-      if (u > 0.1 && u < 0.88) cineCard.classList.add('on');
-      else cineCard.classList.remove('on');
-    } else {
-      endIntroCine();
+    /* the opening, about eleven seconds, in shots:
+         1. across the street at eye level, the GTAIM6 logo comes up over your house
+         2. low along the flower beds by the front path
+         3. round the boat on its trailer
+         4. the snowman and the reindeer in the front yard
+         5. in front of you, pushing in to your face: "Ok, now what?"
+         6. the camera jumps back to where it sits in play, and the game begins */
+    if (!introCine.angles) { introCine.angles = [fy]; introCine.dur = INTRO_DUR; }
+    if (introCine.t >= introCine.dur) { endIntroCine(); return; }
+    window.__introProg = introCine.t / introCine.dur;
+    /* 0. the dark roof of your house fills the screen and holds for 3 seconds under the GTAIM6 logo */
+    if (introCine.t < ROOF) {
+      const rx = typeof HM !== 'undefined' ? (HM.x0 + HM.x1) / 2 : px, rz = typeof HM !== 'undefined' ? (HM.z0 + HM.z1) / 2 : pz, top = typeof HM !== 'undefined' ? HM.H2 : 8;
+      const a = performance.now() / 9000, k = introCine.t / ROOF;
+      if (introCine.shotIdx !== -2) { introCine.shotIdx = -2; }
+      cineLogo.classList.add('on', 'roof'); cineCap.classList.remove('on'); cineCard.classList.remove('on'); hideBubble();
+      camera.position.set(rx + Math.cos(a) * .6, top + 6.5 - k * .8, rz + Math.sin(a) * .6); camera.lookAt(rx, top, rz);
       return;
     }
-
-    if (shotIdx !== introCine.shotIdx) {
-      introCine.shotIdx = shotIdx;
-      triggerCutFlash();
+    cineLogo.classList.remove('roof');
+    const hx = typeof HM !== 'undefined' ? HM.cx : px, hz = typeof HM !== 'undefined' ? HM.cz : pz;
+    const fz0 = typeof HM !== 'undefined' && HM.lot ? HM.lot.z0 : pz + 3, hz0 = typeof HM !== 'undefined' ? HM.z0 : hz - 9, hx0 = typeof HM !== 'undefined' ? HM.x0 : hx - 9;
+    const sm_ = k => k * k * (3 - 2 * k), seg = (a, b) => clamp((t - a) / (b - a), 0, 1);
+    /* the shots, in seconds after the roof:
+         0. a crane shot dropping out of the sky over Calder Hills down to your street
+         1. low and fast along the street, past the parked cars
+         2. along the flower beds to the front door   3. round the boat   4. the snowman and the reindeer
+         5. pushing in to your face: "Ok, now what?"   6. back to where the camera sits in play */
+    const SH = [0, 2.8, 4.8, 6.4, 8.0, 9.6, 11.4, INTRO_DUR - ROOF];
+    let shot = SH.findIndex((s, i) => t >= s && t < SH[i + 1]); if (shot < 0) shot = 6;
+    let cx, cy, cz, lx, ly, lz;
+    const faceX = px + Math.sin(fy) * 1, faceZ = pz + Math.cos(fy) * 1;
+    if (shot === 0) {                           /* out of the sky, down to the street */
+      const k = sm_(seg(0, 2.8)), a = lerp(-.9, -.35, k);
+      cx = hx + Math.sin(a) * lerp(46, 18, k); cy = lerp(34, 4.5, k); cz = fz0 - Math.cos(a) * lerp(46, 18, k);
+      lx = hx; ly = lerp(0, 3.6, k); lz = hz;
+    } else if (shot === 1) {                    /* low and fast along the street */
+      const k = sm_(seg(2.8, 4.8));
+      cx = hx + lerp(-30, 4, k); cy = .9 + Math.sin(k * Math.PI) * .3; cz = fz0 - 9.5;
+      lx = cx + 8; ly = 1.3; lz = fz0 - 3;
+    } else if (shot === 2) {                    /* low along the flower beds toward the front door */
+      const k = sm_(seg(4.8, 6.4)), bz = (fz0 + hz0) / 2;
+      cx = hx + 3.6; cy = .75; cz = lerp(fz0 + 1.5, hz0 - 3.5, k);
+      lx = hx + 2.6; ly = .3; lz = lerp(bz, hz0 - .5, k);
+    } else if (shot === 3) {                    /* round the boat on its trailer */
+      const k = sm_(seg(6.4, 8.0)), bx = hx0 - 7.5, bz = hz + 1, a = lerp(-2.2, -.9, k);
+      cx = bx + Math.sin(a) * 7; cy = 2.6; cz = bz + Math.cos(a) * 7;
+      lx = bx; ly = 1.7; lz = bz;
+    } else if (shot === 4) {                    /* the snowman and the reindeer */
+      const k = sm_(seg(8.0, 9.6));
+      cx = hx + lerp(-9, -2, k); cy = 1.5; cz = fz0 + 2.2;
+      lx = hx + lerp(-4, 3, k); ly = 1.1; lz = fz0 + 7.4;
+    } else if (shot === 5) {                    /* in front of you, pushing in to your face */
+      const k = sm_(seg(9.6, 11.2)), d = lerp(7, 1.35, k);
+      cx = px + Math.sin(fy) * d; cy = py + lerp(1.9, 1.78, k); cz = pz + Math.cos(fy) * d;
+      lx = px; ly = py + 1.78; lz = pz;
+      if (t > 10.5) showBubble(px, py + 2.1, pz); else hideBubble();
+    } else {                                    /* the camera jumps back to where it sits in play */
+      hideBubble();
+      const k = seg(11.4, INTRO_DUR - ROOF), e = 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * .08;
+      const fx = px + Math.sin(fy) * 1.35, fzz = pz + Math.cos(fy) * 1.35;
+      cx = lerp(fx, playCam.x, e); cy = lerp(py + 1.78, playCam.y, e); cz = lerp(fzz, playCam.z, e);
+      lx = lerp(px, playLook.x, e); ly = lerp(py + 1.78, playLook.y, e); lz = lerp(pz, playLook.z, e);
     }
+    void faceX; void faceZ;
+    if (introCine.shotIdx !== shot) { const was = introCine.shotIdx; introCine.shotIdx = shot; if (shot > 0 || was === -2) { triggerCutFlash(); introMusic.whoosh(shot === 6 ? 1.4 : .7); } }
+    cineLogo.classList.remove('on');   /* the logo shows once, over the roof */
+    cineCap.classList.toggle('on', t > 1.2 && t < 4.4);
+    cineCard.classList.toggle('on', t > 8.1 && t < 9.5);
 
     const [sx, sy, sz] = clampCineShot(cx, cy, cz, lx, ly, lz);
     camera.position.set(sx, sy, sz);
@@ -1590,9 +1692,11 @@
       if (!e.data) continue;
       const prevX = e.rx, prevZ = e.rz;
       const k = Math.min(1, dt * 6);
-      e.rx = lerp(e.rx, e.data.x || 0, k);
+      /* positions arrive at most every 5 s, so keep a moving player moving along their heading until the next one */
+      const ahead = Math.min(PRESENCE_INTERVAL_MS / 1000, (performance.now() - (e.gotAt || 0)) / 1000) * Math.min(40, e.data.speed || 0);
+      e.rx = lerp(e.rx, (e.data.x || 0) + Math.sin(e.data.yaw || 0) * ahead, k);
       e.ry = lerp(e.ry, e.data.y || 0, k);
-      e.rz = lerp(e.rz, e.data.z || 0, k);
+      e.rz = lerp(e.rz, (e.data.z || 0) + Math.cos(e.data.yaw || 0) * ahead, k);
       e.ryaw = e.ryaw + angDiff(e.data.yaw || 0, e.ryaw) * k;
 
       const moved = Math.hypot(e.rx - prevX, e.rz - prevZ) / dt;

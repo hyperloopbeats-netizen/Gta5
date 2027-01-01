@@ -227,7 +227,7 @@
       if (!o.isMesh) return;
       o.frustumCulled = false;
       if (o === root.gun) {
-        o.visible = !on && P.weapon > 0 && !P.car && ghostPhase !== 'wakeup';
+        o.visible = false;   /* the weapon model is the held gun; this old box stays hidden */
         return;
       }
       if (on) {
@@ -251,7 +251,8 @@
       }
     });
     root.visible = true;
-    if (root.gun && !on) root.gun.visible = P.weapon > 0 && !P.car && ghostPhase !== 'wakeup';
+    if (root.gun) root.gun.visible = false;
+    if (root.model) root.model.visible = !on && P.weapon > 0 && !P.car && ghostPhase !== 'wakeup';
   }
 
   /* build a still fallen copy of Rook's body + soft sky beacon at the death site */

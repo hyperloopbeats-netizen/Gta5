@@ -125,7 +125,9 @@
   const muzzleLight = new T.PointLight(0xffb85c, 0, 12, 1.8);
   scene.add(muzzleLight);
 
-  let flash3DT = 0;
+  /* other modules add to the muzzle blast here (modules/gun-visuals.js) */
+  const shotHooks = [];
+  let flash3DT = 0, flashPeak = 4;
   let flash3DDur = 0.06;
 
   /* Curling smoke wisps pool */
@@ -239,7 +241,9 @@
     const isSniper = wIdx === 6 || wIdx === 14 || wIdx === 15;
     const isHeavy = wIdx === 8 || wIdx === 9 || wIdx === 16;
 
-    const scale = isSniper ? 1.55 : isHeavy ? 1.45 : isShot ? 1.35 : (wIdx === 5 ? 1.25 : 0.92);
+    /* each class has its own blast colour, size and length (FXM.muzzleStyle in fx-math.js) */
+    const style = FXM.muzzleStyle(wIdx);
+    const scale = style ? style.size : isSniper ? 1.55 : isHeavy ? 1.45 : isShot ? 1.35 : (wIdx === 5 ? 1.25 : 0.92);
     const barrelLen = isSniper ? 1.72 : isHeavy ? 1.55 : isShot ? 1.35 : 1.08;
     const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
     const rx = -Math.cos(P.yaw), rz = Math.sin(P.yaw);
@@ -253,9 +257,16 @@
     flashGroup.rotation.z = rand(0, Math.PI * 2);
     flashGroup.visible = true;
     muzzleLight.position.copy(tip);
-    muzzleLight.intensity = isSniper || isHeavy || isShot ? 4.2 : 2.6;
-    flash3DDur = isSniper || isShot ? 0.085 : 0.055;
+    muzzleLight.intensity = style ? style.light : isSniper || isHeavy || isShot ? 4.2 : 2.6;
+    flash3DDur = style ? style.life : isSniper || isShot ? 0.085 : 0.055;
     flash3DT = flash3DDur;
+    if (style) {
+      flashCoreMat.color.setHex(style.core);
+      flashOuterMat.color.setHex(style.outer);
+      muzzleLight.color.setHex(style.outer);
+    }
+    flashPeak = muzzleLight.intensity;
+    for (const f of shotHooks) f(tip, dir, wIdx, scale);
 
     /* Curling barrel gunsmoke */
     const smokeAmt = isHeavy ? 1.5 : isShot ? 1.45 : isSniper ? 1.3 : (wIdx === 5 ? 1.1 : 0.65);
@@ -343,7 +354,7 @@
     if (flash3DT > 0) {
       flash3DT = Math.max(0, flash3DT - dt);
       const k = flash3DT / Math.max(0.01, flash3DDur);
-      muzzleLight.intensity = k * 4.0;
+      muzzleLight.intensity = k * flashPeak;
       flashCoreMat.opacity = k;
       flashOuterMat.opacity = k * 0.85;
       if (flash3DT <= 0) {
@@ -471,7 +482,11 @@
       s.m.position.z += s.vz * dt;
       if (s.m.position.y <= (P.y || 0) + 0.03) {
         s.m.position.y = (P.y || 0) + 0.03;
-        if (s.vy < -1.4) { s.vy = -s.vy * 0.42; s.vx *= 0.68; s.vz *= 0.68; }
+        if (s.vy < -1.4) {
+          /* the casing rings as it bounces: brass high, shotgun hulls a dull tap */
+          if (s.vy < -2.2 && typeof SFX !== 'undefined') { const hull = s.m.material === hullMat, f = hull ? rand(500, 700) : rand(3400, 5200); SFX.osc(hull ? .05 : .045, hull ? .05 : .12, hull ? 'sine' : 'triangle', f, f * .98); if (!hull) SFX.osc(.025, .09, 'sine', f * 1.51, f * 1.5, 0, .01); }
+          s.vy = -s.vy * 0.42; s.vx *= 0.68; s.vz *= 0.68;
+        }
         else { s.vy = 0; s.vx *= 0.8; s.vz *= 0.8; s.rx *= 0.78; s.ry *= 0.78; s.rz *= 0.78; }
       }
       s.m.rotation.x += s.rx * dt;
@@ -492,5 +507,6 @@
     get smokeCount() { return smokeWisps.length; },
     get shellCount() { return fxShells.length; },
     get kick() { return wepKick; },
+    onShot: f => shotHooks.push(f),
   };
 }

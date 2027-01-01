@@ -61,11 +61,22 @@ function addCollider(x0, x1, z0, z1, h) {
     }
 }
 /* push a circle out of nearby boxes; returns the push normal or null */
+/* a car, bus or truck is a solid box along its whole length: push a person out of it (returns true on contact) */
+function carBlock(p, c, r) {
+  if (!c || !c.def || c === p.car || (c.mesh && !c.mesh.parent)) return false;
+  const dy = (p.y || 0) - (c.y || 0); if (dy < -1.2 || dy > .1 + (c.def.h || 1.4)) return false;
+  const hw = c.def.w / 2 + r, hl = c.def.l / 2 + r, sn = Math.sin(c.yaw), cs = Math.cos(c.yaw);
+  const rx = p.x - c.x, rz = p.z - c.z, lx = rx * cs - rz * sn, lz = rx * sn + rz * cs;
+  if (Math.abs(lx) >= hw || Math.abs(lz) >= hl) return false;
+  let nx = lx, nz = lz; if (hw - Math.abs(lx) < hl - Math.abs(lz)) nx = Math.sign(lx || 1) * hw; else nz = Math.sign(lz || 1) * hl;
+  p.x = c.x + nx * cs + nz * sn; p.z = c.z - nx * sn + nz * cs; return true;
+}
 function collide(p, r) {
   let hit = null;
   const i0 = Math.floor((p.x - r) / 24), i1 = Math.floor((p.x + r) / 24), j0 = Math.floor((p.z - r) / 24), j1 = Math.floor((p.z + r) / 24);
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const c of buckets.get(bkey(i, j)) || []) {
-    if (c.y0 !== undefined && ((p.y || 0) < c.y0 - .2 || (p.y || 0) > c.h - .2)) continue;
+    /* walls always block; a low thing (a bench, a table, a low wall) stops blocking once you are above its top */
+    if (c.y0 !== undefined ? ((p.y || 0) < c.y0 - .2 || (p.y || 0) > c.h - .2) : (c.h < 2.2 && (p.y || 0) > c.h - .2)) continue;
     const cx = clamp(p.x, c.x0, c.x1), cz = clamp(p.z, c.z0, c.z1);
     let dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
     if (d2 >= r * r) continue;
@@ -147,6 +158,12 @@ function sign(text, color, x, y, z, ry, w = 9) {
 
 const extrasGlow = [], extrasSignals = [];
 const PARKS = ['2,3', '5,5', '6,1'], LOTS = ['1,6', '4,2', '3,4', '6,6'];
+/* land beyond the old edges (the airport island and its causeway, modules/airport.js): the edge rules let people and cars onto it */
+const AIRPORT_BOX = [];
+const inAirport = (x, z, m = 0) => AIRPORT_BOX.some(b => x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m);
+/* land out in the southern sea (the theatre island and its bridge) */
+const SOUTH_BOX = [];
+const inSouth = (x, z, m = 0) => SOUTH_BOX.some(b => x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m);
 const walkMat = walkify(mat(0x9b9a95)), grassMat = mat(0x4f8a4a), lotMat = roadify(mat(0x52555d));
 const palms = [], lamps = [];
 for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
@@ -422,9 +439,9 @@ function driveCar(c, dt, throttle, steer, handbrake) {
     const into = c.vx * hit.x + c.vz * hit.z;
     if (into < 0) { c.vx -= hit.x * into * 1.35; c.vz -= hit.z * into * 1.35; if (-into > 6) { hurtCar(c, (-into - 6) * 2.2); crash(c, -into); impact(c, -into, p.x - hit.x * d.w / 2, p.z - hit.z * d.w / 2); } else if (Math.hypot(c.vx, c.vz) > 7 && Math.random() < dt * 40) sparks(p.x - hit.x * d.w / 2, .65, p.z - hit.z * d.w / 2, 5, -c.vx * .35, -c.vz * .35, 3); c.yaw += (k > 0 ? 1 : -1) * (nz * hit.x - nx * hit.z) * Math.min(-into, 12) * .006; }
   }
-  const lim = EDGE - 1.5;
-  if (Math.abs(c.x) > XW + 245) { c.x = clamp(c.x, -XW - 245, XW + 245); c.vx *= -.3; }
-  if (Math.abs(c.z) > lim) { c.z = clamp(c.z, -lim, lim); c.vz *= -.3; }
+  const zMin = inAirport(c.x, c.z, 3) ? -735 : -EDGE + 1.5, zMax = inSouth(c.x, c.z, 3) ? EDGE + 515 : EDGE + 44;   /* north shore and the far edge of the beach sand */
+  if (Math.abs(c.x) > XW + 340) { c.x = clamp(c.x, -XW - 340, XW + 340); c.vx *= -.3; }
+  if (c.z < zMin || c.z > zMax) { c.z = clamp(c.z, zMin, zMax); c.vz *= -.3; }
   c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.set(0, c.yaw, clamp(s * .006, -.07, .07));
 }
 const speedOf = c => c.vx * Math.sin(c.yaw) + c.vz * Math.cos(c.yaw);
@@ -605,21 +622,30 @@ function updatePeds(dt) {
       p.aiming = hostile && see;
       if (p.aiming && state === 'play' && (p.cool -= dt) <= 0 && (!p.cop || wanted > 1 || P.weapon > 0)) {
         p.cool = rand(.8, 1.5); Audio_.noise(.12, clamp(.5 - d / 100, 0, .5), 2500);
-        const from = new T.Vector3(p.x, 1.45, p.z), to = new T.Vector3(P.x + rand(-.5, .5), P.y + 1.2, P.z + rand(-.5, .5)); tracer(from, to);
-        if (Math.random() < clamp(.6 - d / 90, .08, .55) * (P.car ? .35 : 1)) { if (P.car) npcCarHit(p, P.car), hurt(2); else hurt(7); }
+        /* a real round: walls, cars and glass between you and them stop it, so cover works */
+        const aimed = Math.random() < clamp(.6 - d / 90, .08, .55) * (P.car ? .35 : 1), miss = aimed ? .25 : 1.4 + d * .03;
+        const from = new T.Vector3(p.x + Math.sin(p.yaw) * .5, 1.45, p.z + Math.cos(p.yaw) * .5), to = new T.Vector3(P.x + rand(-miss, miss), P.y + 1.2 + rand(-.3, .3), P.z + rand(-miss, miss));
+        if (P.car) { if (aimed) { npcCarHit(p, P.car); hurt(2); } else tracer(from, to); }
+        else bullet(from, to.sub(from).normalize(), 95, 32, p);
       }
       if (p.cop && !P.car && d < 1.6 && state === 'play' && wanted && P.weapon === 0) { bustT += dt; if (bustT > 1.1) down('busted'); }
     } else if (p.flee > 0) {
       p.flee -= dt; speed = 5.2; tx = p.x * 2 - P.x; tz = p.z * 2 - P.z;
     } else {
-      const g = ringPoint(p.bi, p.bj, p.k); tx = g.x; tz = g.z;
-      if (Math.hypot(tx - p.x, tz - p.z) < 1) p.k = (p.k + 1) % 4;
+      /* round the block's corners instead of pivoting on them */
+      const g = ringPoint(p.bi, p.bj, p.k), r = FXM.roundCorner(p.x, p.z, g, ringPoint(p.bi, p.bj, (p.k + 1) % 4)); tx = r.x; tz = r.z;
+      if (Math.hypot(g.x - p.x, g.z - p.z) < 1.4) p.k = (p.k + 1) % 4;
       if (p.target) speed = 1.2;
     }
     const want = Math.atan2(tx - p.x, tz - p.z);
     p.yaw += angDiff(p.aiming && p.foe && p.yawLock !== undefined ? p.yawLock : want, p.yaw) * Math.min(1, dt * 8);
-    p.x += Math.sin(want) * speed * dt; p.z += Math.cos(want) * speed * dt;
-    collide(p, .4); p.x = clamp(p.x, -XW + 1, XW - 1); p.z = clamp(p.z, -EDGE + 1, EDGE + 40);
+    /* heading and speed ease toward what they want, so walking paths curve and start and stop smoothly */
+    if (p.hd === undefined) p.hd = want;
+    p.hd += angDiff(want, p.hd) * Math.min(1, dt * (speed > 4 ? 9 : 6));
+    p.v = p.v === undefined ? speed : p.v + (speed - p.v) * Math.min(1, dt * 5);
+    p.x += Math.sin(p.hd) * p.v * dt; p.z += Math.cos(p.hd) * p.v * dt;
+    collide(p, .4); if (!p.inside) { p.x = clamp(p.x, -XW - 339, XW + 339); p.z = clamp(p.z, inAirport(p.x, p.z, 2) ? -735 : -EDGE + 1, inSouth(p.x, p.z, 2) ? EDGE + 515 : EDGE + 40); }   /* the world's real edges, not the old city line */
+    if (!p.dead && !p.ride) for (const c of cars) if (Math.abs(c.x - p.x) < 8 && Math.abs(c.z - p.z) < 8 && Math.hypot(c.vx, c.vz) < 3) carBlock(p, c, .35);   /* people walk round parked and slow cars, never through them */
     /* hit by a car */
     for (const c of cars) {
       const sp = Math.hypot(c.vx, c.vz); if (sp < 3 || (c.y || 0) > 1.5 || Math.abs(c.x - p.x) > 4 || Math.abs(c.z - p.z) > 4) continue;
@@ -639,10 +665,14 @@ function updatePeds(dt) {
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const nodeOk = (i, j) => i >= 0 && j >= 0 && i <= N && j <= N;
 function lanePoint(i, j, dir) { const [dx, dz] = DIRS[dir]; return { x: roadAt(i) - dz * 4, z: roadAt(j) + dx * 4 }; }
-function nextLeg(ai) {
+/* the way out of the next crossing, picked ahead of time so the car can plan the turn */
+function planLeg(ai) {
   const opts = [0, 1, 3].map(t => (ai.dir + t) % 4).filter(d => nodeOk(ai.i + DIRS[d][0], ai.j + DIRS[d][1]));
-  const dir = opts.length ? (opts.includes(ai.dir) && Math.random() < .55 ? ai.dir : pick(opts)) : (ai.dir + 2) % 4;
-  ai.dir = dir; ai.i += DIRS[dir][0]; ai.j += DIRS[dir][1];
+  return opts.length ? (opts.includes(ai.dir) && Math.random() < .55 ? ai.dir : pick(opts)) : (ai.dir + 2) % 4;
+}
+function nextLeg(ai) {
+  const dir = ai.nd !== undefined ? ai.nd : planLeg(ai);
+  ai.dir = dir; ai.i += DIRS[dir][0]; ai.j += DIRS[dir][1]; ai.nd = planLeg(ai); ai.turn = null;
 }
 function spawnTraffic(initial) {
   for (let n = 0; n < 20; n++) {
@@ -653,21 +683,46 @@ function spawnTraffic(initial) {
     const c = makeCar(pick(['sedan', 'sedan', 'hatch', 'hatch', 'truck', 'sport']), x, z, Math.atan2(dx, dz)); c.driver = 'ai'; c.ai = { i, j, dir, stuck: 0 }; return c;
   }
 }
+/* traffic follows its lane and rounds each crossing on a curve (FXM in fx-math.js), slowing for the turn
+   and easing off behind the car ahead instead of stopping dead */
+const TURN_R = 7;
 function trafficDrive(c, dt) {
-  const ai = c.ai; let t = lanePoint(ai.i, ai.j, ai.dir);
-  if (Math.hypot(t.x - c.x, t.z - c.z) < 8) { nextLeg(ai); t = lanePoint(ai.i, ai.j, ai.dir); }
-  const [dx, dz] = DIRS[ai.dir];
-  /* steer at a point a little way ahead in the lane */
-  const lane = lanePoint(ai.i, ai.j, ai.dir), along = (c.x - lane.x) * dx + (c.z - lane.z) * dz + 9;
-  const aim = { x: lane.x + dx * Math.min(along, 0), z: lane.z + dz * Math.min(along, 0) };
+  const ai = c.ai;
+  if (ai.nd === undefined) ai.nd = planLeg(ai);
+  const [dx, dz] = DIRS[ai.dir], [ex, ez] = DIRS[ai.nd], A = lanePoint(ai.i, ai.j, ai.dir), f = speedOf(c);
+  const along = (c.x - A.x) * dx + (c.z - A.z) * dz;           // negative before the crossing
+  const uturn = ai.nd === (ai.dir + 2) % 4, straight = ai.nd === ai.dir;
+  const corner = straight || uturn ? null : FXM.laneCorner(A, dx, dz, lanePoint(ai.i, ai.j, ai.nd), ex, ez);
+  let aim, want = 11;
+  if (corner) {
+    const p0 = { x: corner.x - dx * TURN_R, z: corner.z - dz * TURN_R }, p2 = { x: corner.x + ex * TURN_R, z: corner.z + ez * TURN_R };
+    const toP0 = (p0.x - c.x) * dx + (p0.z - c.z) * dz, slow = FXM.turnSpeed(Math.PI / 2);
+    if (!ai.turn && toP0 < 1) ai.turn = { u: 0 };
+    if (ai.turn) {
+      ai.turn.u = FXM.nearestT(p0, corner, p2, c.x, c.z, ai.turn.u);
+      aim = FXM.bez(p0, corner, p2, Math.min(1, ai.turn.u + .35));
+      want = slow;
+      if (ai.turn.u > .9) nextLeg(ai);
+    } else {
+      const ahead = Math.min(-toP0 + 7 + Math.max(0, f) * .4, 0);      // never aim past the start of the turn
+      aim = { x: p0.x + dx * ahead, z: p0.z + dz * ahead };
+      want = Math.min(11, slow + Math.max(0, toP0) * .45);
+    }
+  } else {
+    if (along > (uturn ? -8 : -1)) { nextLeg(ai); return; }
+    const la = Math.min(along + 9 + Math.max(0, f) * .3, 0);
+    aim = { x: A.x + dx * la, z: A.z + dz * la };
+    if (uturn) want = Math.min(11, 5 + Math.max(0, -along) * .4);
+  }
   const err = angDiff(Math.atan2(aim.x - c.x, aim.z - c.z), c.yaw);
-  let want = Math.abs(err) > .4 ? 6 : 11;
+  if (Math.abs(err) > .6) want = Math.min(want, 6);
   const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
-  const inFront = (o, range) => { const lz = (o.x - c.x) * fx + (o.z - c.z) * fz; return lz > 0 && lz < range && Math.abs((o.x - c.x) * fz - (o.z - c.z) * fx) < 2.2; };
-  if (cars.some(o => o !== c && inFront(o, 9)) || (!P.car && inFront(P, 8))) want = 0;
-  ai.stuck = Math.abs(speedOf(c)) < 1 ? ai.stuck + dt : 0;
+  let gap = 99;
+  for (const o of cars) { if (o === c) continue; const ox = o.x - c.x, oz = o.z - c.z; if (Math.abs(ox) > 16 || Math.abs(oz) > 16) continue; const lz = ox * fx + oz * fz; if (lz > 0 && lz < 16 && Math.abs(ox * fz - oz * fx) < 2.2) gap = Math.min(gap, lz); }
+  if (!P.car) { const ox = P.x - c.x, oz = P.z - c.z, lz = ox * fx + oz * fz; if (lz > 0 && lz < 10 && Math.abs(ox * fz - oz * fx) < 2.2) gap = Math.min(gap, lz); }
+  want = FXM.followSpeed(gap, want);
+  ai.stuck = Math.abs(f) < 1 ? ai.stuck + dt : 0;
   if (ai.stuck > 6) want = 5;
-  const f = speedOf(c);
   driveCar(c, dt, clamp((want - f) * .35, f > .3 ? -1 : 0, .8), clamp(err * 2.2, -1, 1), false);
 }
 function copDrive(c, dt) {
@@ -798,6 +853,8 @@ function attack() {
     else hitPed(hit, w.dmg * (end.y > 1.65 ? 2.2 : 1), true);
   }
 }
+/* how high the player is above the floor they stand on (house and shop floors, stairs, sand), so upstairs does not count as being in the air */
+const airH = () => P.y - (P.gy || 0);
 function updatePlayer(dt) {
   P.cool -= dt; P.aim -= dt; bustT = Math.max(0, bustT - dt * .5);
   const ix = clamp((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x, -1, 1);
@@ -812,13 +869,14 @@ function updatePlayer(dt) {
   if (keys.Space && P.y === 0) P.vy = 6.2;
   P.vy -= 19 * dt; P.y = Math.max(0, P.y + P.vy * dt); if (P.y === 0) P.vy = 0;
   collide(P, .45);
-  for (const c of cars) { const o = c.def.l / 2 - c.def.w / 2; for (const k of [o, -o]) { const dx = P.x - c.x - Math.sin(c.yaw) * k, dz = P.z - c.z - Math.cos(c.yaw) * k, d = Math.hypot(dx, dz), r = c.def.w / 2 + .4; if (d < r && d > .001 && Math.abs(P.y - (c.y || 0)) < 1.2) { const v = Math.hypot(c.vx, c.vz); P.x += dx / d * (r - d); P.z += dz / d * (r - d); if (v > 9 && c.ai) { hurt(v * 1.2); c.vx *= .3; c.vz *= .3; } } } }
-  if (!INNER.on) P.x = clamp(P.x, -XW - 245, XW + 245); if (!INNER.on) P.z = clamp(P.z, -EDGE - 108, EDGE + 165);
+  for (const c of cars) if (carBlock(P, c, .4)) { const v = Math.hypot(c.vx, c.vz); if (v > 9 && c.ai) { hurt(v * 1.2); c.vx *= .3; c.vz *= .3; } }
+  if (!INNER.on) P.x = clamp(P.x, -XW - 340, XW + 340); if (!INNER.on) P.z = clamp(P.z, inAirport(P.x, P.z, 3) ? -735 : -EDGE - 108, inSouth(P.x, P.z, 3) ? EDGE + 515 : EDGE + 165);
   if (!INNER.on && P.z < -EDGE) {
     const onPier = Math.abs(P.x - roadAt(4)) <= 18;
     const onHarbourSt = P.z >= -EDGE - 48 && Math.abs(P.x - (-36)) <= 28;
     const onStadiumSt = P.z >= -EDGE - 48 && Math.abs(P.x - (-(EDGE + 100))) <= 28;
-    if (!onPier && !onHarbourSt && !onStadiumSt) P.z = -EDGE;
+    /* off the seawall you are in Calder Bay, and you swim (the swimming module takes over) */
+    void onPier; void onHarbourSt; void onStadiumSt;
   }
   P.mesh.position.set(P.x, P.y, P.z); P.mesh.rotation.y = P.yaw; animate(P, dt, speed, P.aim > 0);
 }
@@ -924,9 +982,10 @@ function endMission() {
 function failMission(why, quiet) { if (!M) return; if (!quiet) banner('Job failed', why, '#ff5a5a'); returnLoan(); endMission(); }
 function updateMission(dt) {
   if (!M) {
-    const near = save.mission < MISSIONS.length && !P.car && dist(P, PLACES.garage) < 4 && !wanted;
+    /* the job light only works once the prison-or-job card has been seen (modules/job-card.js) */
+    const near = save.cardSeen && !(window.__jobCard && window.__jobCard.busy) && save.mission < MISSIONS.length && !P.car && dist(P, PLACES.garage) < 4 && !wanted;
     if (near && briefReady) briefJob(); else if (dist(P, PLACES.garage) > 8) briefReady = true;
-    else { beam.visible = save.mission < MISSIONS.length; beam.material.color.setHex(0x3fe0c5); beam.position.set(PLACES.garage.x, 20, PLACES.garage.z); }
+    else { beam.visible = !!save.cardSeen && save.mission < MISSIONS.length; beam.material.color.setHex(0x3fe0c5); beam.position.set(PLACES.garage.x, 20, PLACES.garage.z); }
     return;
   }
   let s = M.steps[M.step];
@@ -1089,7 +1148,10 @@ function updateSky() {
 /* ---------- camera ---------- */
 const camPos = new T.Vector3();
 function updateCamera(dt) {
-  if (state === 'title') { const t = performance.now() / 14000; camera.position.set(Math.cos(t) * 210, 85, Math.sin(t) * 210); camera.lookAt(0, 10, 0); return; }
+  if (state === 'title') {   /* behind the title: close over your house's dark roof, turning slowly (cheap to draw, no wide view) */
+    const t = performance.now() / 9000, hx = typeof HM !== 'undefined' ? (HM.x0 + HM.x1) / 2 : 0, hz = typeof HM !== 'undefined' ? (HM.z0 + HM.z1) / 2 : 0, top = typeof HM !== 'undefined' ? HM.H2 : 8;
+    camera.position.set(hx + Math.cos(t) * .6, top + 6.5, hz + Math.sin(t) * .6); camera.lookAt(hx, top, hz); return;
+  }
   lookIdle += dt;
   if (P.car && lookIdle > 1.2) { const back = speedOf(P.car) < -3 ? Math.PI : 0; camYaw += angDiff(P.car.yaw + back, camYaw) * Math.min(1, dt * 3.5); camPitch = lerp(camPitch, .24, Math.min(1, dt * 2)); }
   const aiming = !P.car && P.weapon > 0;
@@ -1453,7 +1515,10 @@ driveCar = (c, dt, throttle, steer, hb) => {
   c.y = c.y || 0; const air = c.y > .05;
   _driveCar(c, dt, air ? 0 : throttle, air ? 0 : steer, hb); c.def.grip = grip;
   const slide = Math.abs(c.vx * Math.cos(c.yaw) - c.vz * Math.sin(c.yaw));
-  if (!air && (slide > 4.5 || (hb && Math.abs(speedOf(c)) > 9))) { skid(c); if (Math.random() < dt * 14) puff('smoke', c.x - Math.sin(c.yaw) * 2, .3, c.z - Math.cos(c.yaw) * 2, 1, .4, .25, .5); }
+  /* tyre smoke only when the wheels really spin or slide: pulling away hard, or a handbrake slide */
+  const spd = Math.abs(speedOf(c)), handSlide = hb && spd > 9, launch = throttle > .8 && spd < 9 && spd > .5 && !c.def.bike;
+  if (!air && (slide > 4.5 || handSlide)) skid(c);
+  if (!air && (handSlide || (hb && slide > 4.5) || slide > 8 || launch) && Math.random() < dt * 14) puff('smoke', c.x - Math.sin(c.yaw) * 2, .3, c.z - Math.cos(c.yaw) * 2, 1, .4, .25, .5);
   if (!air) RAMPS.forEach(([x, z, ry], n) => {
     const dx = c.x - x, dz = c.z - z, along = dx * Math.sin(ry) + dz * Math.cos(ry), side = dx * Math.cos(ry) - dz * Math.sin(ry), v = c.vx * Math.sin(ry) + c.vz * Math.cos(ry);
     if (Math.abs(side) < 2.6 && along > 2 && along < 4.5 && v > 11) { c.vy = v * .36; c.y = .1; if (c === P.car) { c.airT = 0; c.ramp = n; } }
@@ -1513,7 +1578,7 @@ drawMap = (g, size, view, cx, cz, rot, clampR) => {
   if (path) { g.strokeStyle = '#c99bff'; g.lineWidth = 7; g.lineJoin = 'round'; g.beginPath(); path.forEach((p, i) => { const [x, y] = to(p.x, p.z); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
   const blip = (i, x, z, sz, pin) => { let [px, py] = to(x, z); const dx = px - size / 2, dy = py - size / 2, d = Math.hypot(dx, dy); if (clampR && d > clampR) { if (!pin) return; px = size / 2 + dx * clampR / d; py = size / 2 + dy * clampR / d; } g.drawImage(Sprites.get('blip', 1, i), px - sz / 2, py - sz / 2, sz, sz); };
   const ICON = { J: 0, P: 1, G: 2, '+': 3, '★': 4, $: 5 };
-  for (const [k, p] of Object.entries(PLACES)) blip(ICON[p.icon], p.x, p.z, k === 'garage' ? 34 : 28, k === 'garage');
+  for (const [k, p] of Object.entries(PLACES)) blip(ICON[p.icon] ?? 4, p.x, p.z, k === 'garage' ? 34 : 28, k === 'garage');   /* an unknown icon falls back to a star, so one bad place never stops the map */
   if (M) { const step = M.steps[M.step]; if (step.at) blip(6, step.at.x, step.at.z, 36, true); }
   if (fare) blip(6, fare.at.x, fare.at.z, 36, true);
   if (waypoint.on) blip(8, waypoint.x, waypoint.z, 32, true);

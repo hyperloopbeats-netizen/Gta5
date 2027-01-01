@@ -145,11 +145,13 @@ for (const [kind, b] of Object.entries(BIRDS)) {
     birds15.push({ kind, g, l, r, x: 1e7, y: 0, z: 1e7, yaw: 0, mode: 'ground', t: rand(3), phase: rand(7), vx: 0, vz: 0 });
   }
 }
+/* birds never land inside your house or your garage */
+const birdIndoors15 = (x, z) => x > HM.x0 - .8 && x < HM.g1 + .8 && z > HM.z0 - .8 && z < HM.z1 + .8;
 function placeBird(q) {
   const who = P.car || P;
   for (let k = 0; k < 8; k++) {
     const a = rand(6.3), d = rand(8, 36), x = who.x + Math.cos(a) * d, z = who.z + Math.sin(a) * d;
-    if (Math.abs(x) > XW || Math.abs(z) > EDGE + 110 || !freeSpot(x, z, .3) || (q.kind !== 'gull' && onRoad(x, z))) continue;
+    if (Math.abs(x) > XW || Math.abs(z) > EDGE + 110 || !freeSpot(x, z, .3) || (q.kind !== 'gull' && onRoad(x, z)) || birdIndoors15(x, z)) continue;
     q.x = x; q.z = z; q.y = 0; q.mode = q.kind === 'gull' && Math.random() < .6 ? 'soar' : 'ground';
     if (q.mode === 'soar') { q.cx = x; q.cz = z; q.rad = rand(6, 16); q.y = rand(7, 15); q.t = rand(10, 30); }
     return;
@@ -164,7 +166,7 @@ function updateBirds(dt) {
       const near = Math.hypot(q.x - who.x, q.z - who.z);
       if (near < (P.car ? 9 : 3.6) || (firing && near < 30)) { q.mode = 'fly'; q.t = 4; const a = Math.atan2(q.x - who.x, q.z - who.z) + rand(-.7, .7); q.yaw = a; q.vx = Math.sin(a) * rand(4, 7); q.vz = Math.cos(a) * rand(4, 7); if (near < 20 && Math.random() < .3) Audio_.noise(.16, .1, 1500); }
       else if ((q.t -= dt) <= 0) { q.t = rand(.5, 2.5); q.yaw += rand(-1.6, 1.6); q.hop = .35; if (Math.random() < .12 && near < 18) Audio_.tone(q.kind === 'cardinal' ? rand(2400, 3200) : q.kind === 'gull' ? rand(900, 1200) : rand(380, 460), .09, .05, 'sine'); }
-      if (q.hop > 0) { q.hop -= dt; const nx = q.x + Math.sin(q.yaw) * dt * .7, nz = q.z + Math.cos(q.yaw) * dt * .7; if (freeSpot(nx, nz, .2)) { q.x = nx; q.z = nz; } q.y = q.kind === 'cardinal' ? Math.abs(Math.sin(q.hop * 20)) * .09 : 0; }
+      if (q.hop > 0) { q.hop -= dt; const nx = q.x + Math.sin(q.yaw) * dt * .7, nz = q.z + Math.cos(q.yaw) * dt * .7; if (freeSpot(nx, nz, .2) && !birdIndoors15(nx, nz)) { q.x = nx; q.z = nz; } q.y = q.kind === 'cardinal' ? Math.abs(Math.sin(q.hop * 20)) * .09 : 0; }
       q.l.rotation.z = 1.38; q.r.rotation.z = -1.38;
       q.g.rotation.set(q.hop > 0 ? 0 : Math.max(0, Math.sin(q.phase * 7)) * .5, q.yaw, 0);   /* pecking */
     } else {
@@ -366,6 +368,7 @@ const CAM_ALTS15 = {
 let camAngleIdx15 = 0;
 let camAutoAngleT15 = 0;
 let freeLook15 = false;
+const freeCam15 = { on: false, pos: new T.Vector3(), look: new T.Vector3() };
 let freeYaw15 = 0, freePitch15 = 0.28, freeDist15 = 3.8;
 let freeLookDrag15 = null;
 const freePointers15 = new Map();
@@ -403,12 +406,18 @@ window.__homeFreeLook15 = {
   set: v => setFreeLook15(v),
   zoomBy: delta => { freeDist15 = clamp(freeDist15 + delta, 1.35, 13.0); return freeDist15; },
   get dist() { return freeDist15; },
+  get yaw() { return freeYaw15; },
+  get cam() { return [camera.position.x, camera.position.y, camera.position.z]; },
+  get stick() { return stick; },
 };
 
 /* Free Look drag-to-orbit, two-finger pinch-to-zoom, and desktop wheel zoom */
 if (typeof canvas !== 'undefined' && canvas) {
-  canvas.addEventListener('pointerdown', e => {
+  /* the drag is read from the whole screen, not only the canvas: on phones the touch look layer sits
+     over the canvas, so a canvas-only listener never heard the finger and Free Look seemed dead */
+  addEventListener('pointerdown', e => {
     if (!freeLook15 || !(me15 && me15.phase !== 'exit')) return;
+    if (e.target && e.target.closest && e.target.closest('button, #home15, #pad, #stick, #lucia-bar, #deckLeft, .dlg, #ask, #pause')) return;
     freePointers15.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (freePointers15.size === 1) {
       freeLookDrag15 = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -455,6 +464,22 @@ if (typeof canvas !== 'undefined' && canvas) {
   };
   addEventListener('pointerup', endFreePtr15, true);
   addEventListener('pointercancel', endFreePtr15, true);
+
+  /* a touch fallback, used only while no pointer drag is running, so a drag is never counted twice */
+  let tDrag15 = null;
+  const skipT15 = e => e.target && e.target.closest && e.target.closest('button, input, #home15, #pad, #stick, #lucia-bar, #deckLeft, #ask, #pause');
+  document.addEventListener('touchstart', e => {
+    if (!freeLook15 || !(me15 && me15.phase !== 'exit') || skipT15(e) || freePointers15.size) return;
+    const t = e.touches[0]; if (t) tDrag15 = { x: t.clientX, y: t.clientY, n: e.touches.length, pinch: e.touches.length > 1 ? Math.hypot(e.touches[1].clientX - t.clientX, e.touches[1].clientY - t.clientY) : 0 };
+  }, { passive: true, capture: true });
+  document.addEventListener('touchmove', e => {
+    if (!freeLook15 || !tDrag15 || freePointers15.size) return;
+    const t = e.touches[0]; if (!t) return;
+    if (e.touches.length > 1) { const nd = Math.hypot(e.touches[1].clientX - t.clientX, e.touches[1].clientY - t.clientY); if (tDrag15.pinch > 4) freeDist15 = clamp(freeDist15 + (tDrag15.pinch - nd) * 0.022, 1.35, 13.0); tDrag15.pinch = nd; return; }
+    freeYaw15 -= (t.clientX - tDrag15.x) * 0.0085; freePitch15 = clamp(freePitch15 + (t.clientY - tDrag15.y) * 0.0068, -0.22, 1.18);
+    tDrag15.x = t.clientX; tDrag15.y = t.clientY;
+  }, { passive: true, capture: true });
+  document.addEventListener('touchend', e => { if (!e.touches.length) tDrag15 = null; }, { passive: true, capture: true });
 
   canvas.addEventListener('wheel', e => {
     if (!freeLook15 || !(me15 && me15.phase !== 'exit')) return;
@@ -556,7 +581,7 @@ function resolveHomePair15(raw) {
     adjPiece = findNearFurn15(p, 'armchair', 4.4, p) || findNearFurn15(p, 'sofa', 4.8, p);
   }
 
-  const label = mode === 'watch_tv' ? 'Watch TV on the couch' : mode === 'dine' ? 'Sit at the table' : (USE15[p.id] ? USE15[p.id][0] : 'Use');
+  const label = mode === 'watch_tv' ? 'Watch TV on the couch' : mode === 'dine' ? 'Sit down for dinner' : (USE15[p.id] ? USE15[p.id][0] : 'Use');
   const actBanner = mode === 'watch_tv' ? 'Relaxing on the couch' : mode === 'dine' ? 'Dinner for two' : (USE15[p.id] ? USE15[p.id][4] : '');
   const herLine = pick(HOME_LINES15[mode] || HOME_LINES15.lounge);
   return { p, raw, mode, focusP, pairTable, oppChair, adjPiece, label, actBanner, herLine, cam: CAM_SPECS15[mode] || CAM_SPECS15.lounge };
@@ -617,9 +642,9 @@ function stationPoses15(spec, her) {
     seatY = targetP.y + .08 + USE15.stool[2] - .86;
   } else if (mode === 'cuddle') {
     kind = 'lie';
-    seat = local15(p, her ? .44 : -.44, -.72);
+    seat = local15(p, her ? .48 : -.48, -.86);
     approach = local15(p, her ? 1.55 : -1.55, -.15);
-    yaw = p.r + Math.PI;
+    yaw = p.r + Math.PI;                         /* head to the pillows at the headboard end */
     seatY = base + USE15.bed[2] + .12;
   } else if (mode === 'sunbathe' && her && spec.adjPiece) {
     targetP = spec.adjPiece; kind = 'lie';
@@ -1433,7 +1458,8 @@ const _updatePlayer15 = updatePlayer;
 updatePlayer = dt => {
   /* while inside a home station enter/active/exit sequence, choreography owns player transform */
   if (me15 && state === 'play' && !P.car && !P.ride && !INNER.on) {
-    if (me15.phase !== 'exit' && (me15.phase === 'active' || me15.pt > .35) && Math.hypot(stick.x, stick.y) > .42) {
+    /* in Free Look the thumbstick turns the camera instead of getting you up */
+    if (me15.phase !== 'exit' && (me15.phase === 'active' || me15.pt > .35) && Math.hypot(stick.x, stick.y) > .42 && !freeLook15) {
       release15();
     }
     P.vx = P.vz = P.vy = 0;
@@ -1968,6 +1994,7 @@ updateCamera = dt => {
     const kbTurn = (keys.ArrowRight ? -1 : 0) + (keys.ArrowLeft ? 1 : 0);
     const kbTilt = (keys.ArrowUp ? 1 : 0) + (keys.ArrowDown ? -1 : 0);
     if (kbTurn) freeYaw15 += kbTurn * dt * 1.75;
+    if (Math.abs(stick.x) > .08 || Math.abs(stick.y) > .08) { freeYaw15 -= stick.x * dt * 2.1; freePitch15 = clamp(freePitch15 + stick.y * dt * 1.3, -0.22, 1.18); }
     if (kbTilt) freePitch15 = clamp(freePitch15 + kbTilt * dt * 1.15, -0.22, 1.18);
     const maxR = inHouseAt(p) ? 6.8 : 13.0;
     freeDist15 = clamp(freeDist15, 1.35, maxR);
@@ -1998,19 +2025,40 @@ updateCamera = dt => {
     cy = Math.max(0.55, cy);
   }
 
+  /* out of walls and furniture, and far enough back that both of you are in the picture */
+  let fitFov15 = 0;
+  if (!freeLook15 && window.__homeCamFit) {
+    const fit = window.__homeCamFit(lx, ly, lz, cx, cy, cz, { key: 'home15', fov: cfg.fov,
+      ignore: [p, spec.pairTable, spec.oppChair, spec.focusP, spec.adjPiece].filter(Boolean),
+      bodies: [P.mesh, withHer && mate && mate.mesh].filter(Boolean) });
+    if (fit) {
+      cx = fit.x; cy = fit.y; cz = fit.z; fitFov15 = fit.fov;
+      if (inHouseAt(p)) { const fy = (p.y || 0) > 2 ? 4 : 0; cx = clamp(cx, HM.x0 + .5, HM.x1 - .5); cz = clamp(cz, HM.z0 + .5, HM.z1 - .5); cy = clamp(cy, fy + .85, fy + 3.5); }
+    }
+  }
   camTargetPos15.set(cx, cy, cz);
   camTargetLook15.set(lx, ly, lz);
 
   const ease = freeLook15 ? Math.min(1, dt * 11) : smooth14(camK15);
-  camera.position.lerp(camTargetPos15, ease);
-
-  /* smoothly blend lookAt direction from the gameplay camera target without snapping */
-  camCurLook15.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(Math.max(2, dist)).add(camera.position);
-  camSmoothLook15.copy(camCurLook15).lerp(camTargetLook15, freeLook15 ? Math.min(1, dt * 14) : ease);
-  camera.lookAt(camSmoothLook15);
+  if (freeLook15) {
+    /* Free Look keeps its own smoothed camera: it never starts from the gameplay camera's spot for this
+       frame (which moves with breathing, shake and collisions), so the view stays perfectly steady */
+    if (!freeCam15.on) { freeCam15.on = true; freeCam15.pos.copy(camera.position); camCurLook15.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(Math.max(2, dist)).add(camera.position); freeCam15.look.copy(camCurLook15); }
+    freeCam15.pos.lerp(camTargetPos15, ease);
+    freeCam15.look.lerp(camTargetLook15, Math.min(1, dt * 14));
+    camera.position.copy(freeCam15.pos);
+    camera.lookAt(freeCam15.look);
+  } else {
+    freeCam15.on = false;
+    camera.position.lerp(camTargetPos15, ease);
+    /* smoothly blend lookAt direction from the gameplay camera target without snapping */
+    camCurLook15.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(Math.max(2, dist)).add(camera.position);
+    camSmoothLook15.copy(camCurLook15).lerp(camTargetLook15, ease);
+    camera.lookAt(camSmoothLook15);
+  }
 
   /* subtle cinematic FOV tightening during preset cutscene; neutral crisp zoom in Free Look */
-  const wantFov = freeLook15 ? 64 : lerp(camOutFov15, cfg.fov, ease);
+  const wantFov = freeLook15 ? 64 : lerp(camOutFov15, Math.max(cfg.fov, fitFov15), ease);
   if (Math.abs(camera.fov - wantFov) > .08) {
     camera.fov = lerp(camera.fov, wantFov, Math.min(1, dt * 4));
     camera.updateProjectionMatrix();

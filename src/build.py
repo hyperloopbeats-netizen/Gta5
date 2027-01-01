@@ -27,7 +27,7 @@ import sys
 
 SRC = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(SRC)
-HELPERS = ['save.js', 'timing.js', 'keys.js', 'surf.js']
+HELPERS = ['save.js', 'timing.js', 'keys.js', 'fx-math.js', 'surf.js', 'shader-one.js']
 CORE = 'game.js'
 # (file, what the loading screen says while it runs)
 MODULES = [
@@ -90,6 +90,55 @@ MODULES = [
     ('modules/lucia-actions.js', 'Adding Lucia commands & parkour moves'),
     ('modules/drone-cam.js', 'Setting up drone chase camera'),
     ('modules/multiplayer.js', 'Connecting Saltline Online'),
+    ('modules/gun-visuals.js', 'Tracers and muzzle blasts'),
+    ('modules/wall-damage.js', ''),
+    ('modules/hd-audio.js', 'HD sound'),
+    ('modules/police-upgrade.js', 'Police waves and barricades'),
+    ('modules/lucia-dock.js', ''),
+    ('modules/travel-bubble.js', ''),
+    ('modules/home-front.js', ''),
+    ('modules/hud-tidy.js', 'Top HUD tidy-up'),
+    ('modules/shop-upgrade.js', ''),
+    ('modules/yard-breakables.js', ''),
+    ('modules/headlights.js', ''),
+    ('modules/home-damage.js', 'Home damage and repair'),
+    ('modules/extras.js', ''),
+    ('modules/city-fill.js', 'Parks and buildings for empty lots'),
+    ('modules/glass-blood.js', 'Glass and blood'),
+    ('modules/pro-aim.js', 'Pro aim'),
+    ('modules/comic-police.js', 'Comic police chases'),
+    ('modules/prison.js', 'Saltline State Prison'),
+    ('modules/arrest.js', 'Arrests and booking'),
+    ('modules/car-jack.js', 'Police pull you out of a stolen car'),
+    ('modules/ammo-app.js', 'Ammo app on the phone and at the desk'),
+    ('modules/swat-command.js', 'SWAT and the command post'),
+    ('modules/police-breach.js', 'Police tactics and breaching'),
+    ('modules/hospital-life.js', 'Hospital staff'),
+    ('modules/lucia-commando.js', 'Lucia commando'),
+    ('modules/job-card.js', 'Prison or a job'),
+    ('modules/park-life.js', 'Courts, cafes and lights by the parks'),
+    ('modules/airport.js', 'Saltline International Airport'),
+    ('modules/media-tv.js', 'Your own songs and videos on the TV, and TV from bed'),
+    ('modules/holo-glasses.js', 'Holo glasses'),
+    ('modules/factory-islands.js', 'Saltline Motors and Saltline Silicon islands'),
+    ('modules/theatre-island.js', 'The Saltline Grand theatre island'),
+    ('modules/south-islands.js', 'Bus & Mail Depot, Rail Depot and the Superpark'),
+    ('modules/rail-lines.js', 'The Harbour Rail and the Sky Link'),
+    ('modules/boxing.js', 'Boxing'),
+    ('modules/parkour.js', 'Jumping onto things, climbing, vaulting and flips'),
+    ('modules/body-language.js', 'Head turns, watch and phone'),
+    ('modules/cam-fit.js', 'Home cameras keep both of you in view'),
+    ('modules/home-meals.js', 'Dinner at home'),
+    ('modules/dog-manners.js', 'Biscuit keeps out of the furniture'),
+    ('modules/bbq-burgers.js', 'Burgers on the grill'),
+    ('modules/grocery-stores.js', 'Grocery stores'),
+    ('modules/tree-areas.js', 'Taller trees and groves in the empty spaces'),
+    ('modules/sun-core.js', 'The Digital Sun Core sky'),
+    ('modules/aim-vancouver.js', 'AIM Vancouver logos'),
+    ('modules/gas-boom.js', 'Gas station logos and explosions'),
+    ('modules/crash-guard.js', 'Lighter mode after the phone restarts the game'),
+    ('modules/cine-clean.js', 'Clean screen during cinematics'),
+    ('modules/long-shot.js', 'Level of detail for long shots'),
 ]
 CSS = ['glass.css', 'theme.css', 'ui.css', 'hud.css', 'law-arsenal.css', 'multiplayer.css']
 # The pictures (about 670 KB) are served as their own file, so the page is a third smaller and the browser keeps
@@ -161,7 +210,7 @@ def page(js, art_js):
 def service_worker(html, art_js):
     # every file the game needs, so it can run offline; the version changes whenever any of them does
     files = ['./', 'index.html', 'manifest.webmanifest', art_src(art_js)]
-    for folder in ('assets/fonts', 'assets/icons'):
+    for folder in ('assets/fonts', 'assets/icons', 'assets/intro'):
         files += sorted(f'{folder}/{n}' for n in os.listdir(os.path.join(ROOT, folder)) if n.endswith(('.woff2', '.png')))
     h = hashlib.sha256(html.encode())
     h.update(art_js.encode())

@@ -260,7 +260,7 @@ function footMove(ix, iy, sprintKey, dt) {
     move.vz = Math.cos(move.dir) * rv;
   }
   else {
-    const accel = P.y > 0 ? 2.5 : !want ? 11 : sprint ? 7.2 : 4.8;
+    const accel = airH() > .04 ? 2.5 : !want ? 11 : sprint ? 7.2 : 4.8;
     const k = Math.min(1, dt * accel);
     move.vx += (Math.sin(a) * want - move.vx) * k;
     move.vz += (Math.cos(a) * want - move.vz) * k;
@@ -272,7 +272,7 @@ function footMove(ix, iy, sprintKey, dt) {
   return Math.hypot(move.vx, move.vz);
 }
 function dodge() {
-  if (state !== 'play' || P.car || move.cool > 0 || move.stamina < .2 || P.y > 0) return;
+  if (state !== 'play' || P.car || move.cool > 0 || move.stamina < .2 || airH() > .04) return;
   const ix = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + stick.x, iy = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - stick.y;
   move.dir = Math.hypot(ix, iy) > .1 ? camYaw + Math.atan2(-ix, iy) : P.yaw; P.yaw = move.dir;
   move.roll = .54; move.cool = .86; move.stamina -= .2; Audio_.noise(.22, .26, 460);
@@ -288,7 +288,7 @@ function poseRunner(dt) {
   if (move.roll > 0) { const k = 1 - move.roll / .54; m.rotation.x = k * Math.PI * 2; m.position.y = P.y + Math.sin(k * Math.PI) * .7; m.legs[0].rotation.x = m.legs[1].rotation.x = -1.4; return; }
   m.rotation.x = clamp((v - 5) * .05, 0, .26);
   const before = move.cycle; move.cycle = P.phase || 0;
-  if (v > 1.5 && P.y === 0) {
+  if (v > 1.5 && airH() < .04) {
     m.position.y = P.y + Math.abs(Math.sin(move.cycle)) * (move.sprinting ? .13 : .06);
     if (Math.floor(before / Math.PI) !== Math.floor(move.cycle / Math.PI)) Audio_.noise(.05, move.sprinting ? .14 : .08, weather.rain > .3 ? 2600 : 650);
   }
@@ -405,7 +405,7 @@ attack = () => {
     return;
   }
   const before = save.ammo[i], spread = w.spread, moving = Math.hypot(move.vx, move.vz);
-  if (i) w.spread = spread * (w.scope && aimAmt < .5 ? 14 : 1 - aimAmt * .6) * (1 + bloom + (P.car ? 0 : moving * .09) + (P.y > 0 ? 1 : 0));
+  if (i) w.spread = spread * (w.scope && aimAmt < .5 ? 14 : 1 - aimAmt * .6) * (1 + bloom + (P.car ? 0 : moving * .09) + (airH() > .04 ? 1 : 0));
   _attack3(); w.spread = spread;
   if (!i || save.ammo[i] >= before) return;
   bloom = Math.min(1.6, bloom + (w.auto ? .16 : .45)); recoil += w.kick * (1 - aimAmt * .35); muzzleT = .05;

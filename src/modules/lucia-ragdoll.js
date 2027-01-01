@@ -122,39 +122,44 @@
   /* Hook bullet() so shooting Lucia sends her tumbling in a realistic 3D ragdoll */
   if (typeof bullet === 'function') {
     const _origBulletLR = bullet;
-    bullet = (ox, oy, oz, dx, dy, dz, range, dmg, fromP) => {
-      if (mate && mate.mesh && !mate.ride && !rag && Math.hypot(mate.x - ox, mate.z - oz) < range) {
-        const px = mate.x - ox, pz = mate.z - oz;
-        const proj = px * dx + pz * dz;
+    /* bullet(o, d, range, dmg, from, visualFrom) takes vectors; an earlier version read it as nine numbers, so Lucia never reacted */
+    bullet = (o, d, range, dmg, fromP, visualFrom) => {
+      if (mate && mate.mesh && !mate.ride && !rag && o && d && Math.hypot(mate.x - o.x, mate.z - o.z) < range) {
+        const px = mate.x - o.x, pz = mate.z - o.z;
+        const proj = px * d.x + pz * d.z;
         if (proj > 0 && proj < range) {
-          const cx = ox + dx * proj, cz = oz + dz * proj;
-          const cy = oy + dy * proj;
+          const cx = o.x + d.x * proj, cz = o.z + d.z * proj;
+          const cy = o.y + d.y * proj;
           if (Math.hypot(mate.x - cx, mate.z - cz) < 0.58 && cy >= (mate.y || 0) && cy <= (mate.y || 0) + 1.85) {
-            launchLuciaRagdoll(dx * 8.5, 4.2, dz * 8.5, 9.0, true);
-            return;
+            const h = _origBulletLR(o, d, Math.max(0.5, proj - 0.6), dmg, fromP, visualFrom);
+            if (h && h.kind !== 'none' && h.t < proj - 0.7) return h;        /* something in front of her took the round */
+            launchLuciaRagdoll(d.x * 8.5, 4.2, d.z * 8.5, 9.0, true);
+            return h;
           }
         }
       }
-      return _origBulletLR(ox, oy, oz, dx, dy, dz, range, dmg, fromP);
+      return _origBulletLR(o, d, range, dmg, fromP, visualFrom);
     };
   }
 
-  /* Hook damageAt() so blasts / explosions launch Lucia in 3D ragdoll */
-  if (typeof damageAt === 'function') {
-    const _origDamageAtLR = damageAt;
-    damageAt = (x, z, r, dmg) => {
-      if (mate && mate.mesh && !mate.ride) {
+  /* Blasts and explosions launch Lucia in a 3D ragdoll */
+  if (typeof blast === 'function') {
+    /* an earlier version hooked damageAt(car, amount, wx, wz), which dents cars, as if it were a blast at (x, z),
+       so it never fired; blast(x, y, z, radius, power) is the real explosion */
+    const _blastLR = blast;
+    blast = (x, y, z, r, power) => {
+      _blastLR(x, y, z, r, power);
+      if (mate && mate.mesh && !mate.ride && !rag) {
         const dx = mate.x - x, dz = mate.z - z;
-        const d = Math.hypot(dx, dz);
-        if (d < r + 1.5) {
-          const k = clamp(1 - d / (r + 1.5), 0.25, 1);
-          const nx = d > 0.05 ? dx / d : Math.sin(mate.yaw || 0);
-          const nz = d > 0.05 ? dz / d : Math.cos(mate.yaw || 0);
+        const dd = Math.hypot(dx, dz);
+        if (dd < r + 1.5) {
+          const k = clamp(1 - dd / (r + 1.5), 0.25, 1);
+          const nx = dd > 0.05 ? dx / dd : Math.sin(mate.yaw || 0);
+          const nz = dd > 0.05 ? dz / dd : Math.cos(mate.yaw || 0);
           launchLuciaRagdoll(nx * (9 + k * 9), 5.2 + k * 4.5, nz * (9 + k * 9), 11, true);
           mate.hp = Math.max(35, mate.hp || 100);
         }
       }
-      return _origDamageAtLR(x, z, r, dmg);
     };
   }
 
@@ -164,7 +169,7 @@
     attack = () => {
       const res = _origAttackLR();
       try {
-        const unarmed = (save.gun || 0) === 0;
+        const unarmed = (P.weapon || 0) === 0;           /* the weapon in hand; save.gun was never set */
         if (unarmed && mate && mate.mesh && !mate.ride && !P.car) {
           const dx = mate.x - P.x, dz = mate.z - P.z;
           const d = Math.hypot(dx, dz);

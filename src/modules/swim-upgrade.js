@@ -18,6 +18,10 @@
     if (z > EDGE + 34 && typeof sandY === 'function' && WATER - sandY(x, z) > 0.72) {
       return { y: WATER, kind: 'sea', name: 'sea' };
     }
+    /* Calder Bay to the north, all round the airport and the factory islands: everything off the land is water */
+    if (typeof SEA_Z !== 'undefined' && z < SEA_Z - .6 && !(typeof inAirport === 'function' && inAirport(x, z, .4)) && !(Math.abs(x - roadAt(4)) < 8.5 && z > -EDGE - 61)) {
+      return { y: WATER, kind: 'sea', name: 'bay' };
+    }
     return null;
   }
 
@@ -140,7 +144,7 @@
     if (pSurf) {
       if (!pState.on) {
         pState.on = true;
-        pState.kind = pSurf.kind;
+        pState.kind = pSurf.name === 'bay' ? 'pool' : pSurf.kind;
         if (pSurf.kind === 'pool') {
           if (typeof ripple === 'function') {
             ripple(P.x, pSurf.y + 0.04, P.z, 2.2);
@@ -151,7 +155,8 @@
           if (!pState.told) { pState.told = true; banner('Swimming', 'Dive in with Lucia and Biscuit', '#3fe0c5', 2.2); }
         }
       }
-      if (pSurf.kind === 'pool') {
+      if (pSurf.kind === 'pool' || pSurf.name === 'bay') {
+        if (pSurf.name === 'bay' && !pState.toldBay) { pState.toldBay = true; banner('Swimming', 'Calder Bay · swim back to the seawall any time', '#3fe0c5', 2.2); }
         swim.on = true;
         swim.base = 1;
       }

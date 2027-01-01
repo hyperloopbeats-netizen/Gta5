@@ -335,3 +335,120 @@ body.lucia-bar-on #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-
 body.ghost-mode #lucia-bar,body.ghost-wake #lucia-bar{display:none!important}
 
 
+/* Lucia's buttons inside the bottom HUD, in the thumbstick's column, right above it (modules/lucia-dock.js):
+   small icons, an outline when off, filled with colour when on */
+body.lucia-in-deck #lucia-bar{display:none!important}
+#app.istouch #deck #deckLeft{display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;gap:4px;flex:1 1 auto;min-width:0;pointer-events:none}
+#app.istouch #deck #deckLow{display:flex;align-items:flex-end;gap:5px;min-width:0}
+#app.istouch #deck #luciaRow{display:flex;flex-wrap:nowrap;gap:4px;height:calc(var(--k) * .95);visibility:hidden;pointer-events:none;overflow:hidden}
+#app.istouch #deck #luciaRow.show{visibility:visible}
+#app.istouch #deck #luciaRow.show .lb-btn{pointer-events:auto}
+#app.istouch #deck #luciaRow > .lb-btn{flex:1 1 0;min-width:40px;max-width:64px}
+#app.istouch #deck #luciaRow .ctx-btn.on{background:#3fe0c5;border-color:#a6f5e7;color:#00261f}
+#app.istouch #deck #luciaRow .ctx-btn span{max-width:100%;white-space:normal;text-align:center;line-height:1.05;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#app.istouch #deck #luciaRow .ctx-btn:disabled{opacity:.45}
+#app.istouch #deck #luciaRow .ctx-pager{flex:0 0 30px!important;min-width:30px!important;border-style:dashed}
+/* the panels whose buttons now sit in the bottom-left slot leave the screen */
+body.ctx-slot #home15,body.ctx-slot #mediaTV,body.ctx-slot #homeRepair,body.ctx-slot #ctx,body.ctx-slot #xmasBtn,body.ctx-slot #deco,body.ctx-slot #getoff,body.ctx-slot #edit14,body.ctx-slot #app.istouch #promptCard,body.ctx-slot #negotiator,body.ctx-slot #negBreak{position:fixed!important;left:-10000px!important;right:auto!important;top:0!important;bottom:auto!important;transform:none!important;opacity:0!important;pointer-events:none!important}
+#app.istouch #deck #luciaRow .lb-btn{position:relative;appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;min-width:0;min-height:0;padding:2px;margin:0;border-radius:10px;font:700 7px/1 var(--fl);letter-spacing:.03em;color:#eef2f8;background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.02)),rgba(16,24,40,.88);border:1px solid rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.35);touch-action:none;-webkit-user-drag:none;transform:none;opacity:1}
+#app.istouch #deck #luciaRow .lb-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#app.istouch #deck #luciaRow .lb-btn span{display:block;font:700 7px/1 var(--fl);letter-spacing:.03em;pointer-events:none}
+#app.istouch #deck #luciaRow .lb-btn::after,#app.istouch #deck #luciaRow .lb-btn::before{display:none}
+#app.istouch #deck #luciaRow .lb-rush{border-color:rgba(255,93,120,.7)}
+#app.istouch #deck #luciaRow .lb-hold{border-color:rgba(255,209,102,.7)}
+#app.istouch #deck #luciaRow .lb-follow{border-color:rgba(63,224,197,.7)}
+#app.istouch #deck #luciaRow .lb-hold.on{background:#ffd166;border-color:#ffe3a1;color:#2a1d00}
+#app.istouch #deck #luciaRow .lb-follow.on{background:#3fe0c5;border-color:#a6f5e7;color:#00261f}
+#app.istouch #deck #luciaRow .lb-rush.on{background:#ff5d78;border-color:#ffb3c0;color:#fff}
+/* nothing above the HUD needs to move out of the way any more */
+body.lucia-bar-on.lucia-in-deck #app.istouch #promptCard{bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--pad-h) + 20px)}
+body.lucia-bar-on.lucia-in-deck #app.istouch #drive{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 12px)}
+body.lucia-bar-on.lucia-in-deck #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 46px)}
+@media (orientation:landscape){
+  body.lucia-bar-on.lucia-in-deck #app.istouch #drive{bottom:max(6px,env(safe-area-inset-bottom))}
+  body.lucia-bar-on.lucia-in-deck #app.istouch #hudInfo{bottom:calc(max(6px,env(safe-area-inset-bottom)) + var(--pad-h) + 10px)}
+}
+/* the quick gun buttons at the top are gone (modules/hud-tidy.js); the guns are still on the GUN button and the weapon wheel */
+#la-quick{display:none!important}
+
+/* solid dark bands behind the top and bottom HUD on touch screens, sized by modules/hud-tidy.js */
+.hudBand{position:absolute;left:0;right:0;height:0;pointer-events:none;z-index:0;display:none}
+body.hud-bands .hudBand{display:block}
+#hudBandTop{top:0;background:linear-gradient(180deg,rgba(6,9,16,.97) 0%,rgba(6,9,16,.95) 88%,rgba(6,9,16,.0) 100%)}
+#hudBandBot{bottom:0;background:linear-gradient(0deg,rgba(6,9,16,.97) 0%,rgba(6,9,16,.95) 90%,rgba(6,9,16,0) 100%)}
+body.hud-bands #app.istouch #deck{background:none!important;border-top:0!important}
+
+/* your own songs and videos (modules/media-tv.js) */
+#mp3 .mtvAdd{flex:1 0 100%;display:flex;align-items:center;justify-content:center;padding:9px 12px;border-radius:10px;background:linear-gradient(180deg,#3fe0c5,#1aa894);color:#04211c;font:800 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+#mp3 .mtvAdd input{display:none}
+#mediaTV{position:fixed;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 64px);z-index:33;width:178px;border-radius:10px;overflow:hidden;background:rgba(8,12,20,.9);border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.45);font-family:'Barlow Condensed',sans-serif;color:#eef2f8}
+#mediaTV .mtvScreen{width:100%;aspect-ratio:16/9;background:#000}
+#mediaTV video{width:100%;height:100%;object-fit:contain;display:block}
+#mediaTV .mtvScreen{display:none}
+#mediaTV [data-a="wrist"]{display:none}
+#mediaTV.canWrist [data-a="wrist"]{display:inline-block}
+#mediaTV .mtvRow{display:flex;align-items:center;gap:3px;padding:4px}
+#mediaTV .mtvName{flex:1;min-width:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mediaTV button{font:700 10px/1 'Barlow Condensed',sans-serif;padding:4px 5px;border-radius:5px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff}
+#bedRemote{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:34;width:120px;height:230px;pointer-events:none}
+#bedRemote .hand{position:absolute;left:0;bottom:0;width:120px;height:160px}
+#bedRemote .body{position:absolute;left:34px;bottom:48px;width:46px;height:170px;border-radius:12px;background:linear-gradient(180deg,#2b2f38,#15171c);border:1px solid #3a3f4a;box-shadow:0 6px 16px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;pointer-events:auto;transform:rotate(-8deg)}
+#bedRemote .led{width:6px;height:6px;border-radius:50%;background:#551010}
+#bedRemote .led.on{background:#ff3030;box-shadow:0 0 6px #ff3030}
+#bedRemote button{width:34px;height:20px;border-radius:6px;border:0;background:#3a3f4a;color:#fff;font:800 10px/1 'Barlow Condensed',sans-serif}
+#bedRemote button[data-r="power"]{background:#c8262e}
+#bedRemote .pad{display:flex;flex-direction:column;gap:4px}
+#bedRemote .chName{font:700 8px/1.1 'Barlow Condensed',sans-serif;color:#9fe9dd;text-align:center;max-width:42px}
+
+/* holo glasses (modules/holo-glasses.js) */
+#app #ctlTop button#holoBtn,#holoBtn{position:static;width:30px;min-width:30px;height:30px;padding:0;margin:0;border-radius:7px;background:var(--card,rgba(16,23,38,.88));border:1px solid rgba(111,240,224,.45);color:#6ff0e0;display:inline-flex;align-items:center;justify-content:center;align-self:center;pointer-events:auto;box-sizing:border-box;flex:0 0 30px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 2px 6px rgba(0,0,0,.36)}
+#holoBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#holoBtn.on{background:#3fe0c5!important;color:#04211c!important;box-shadow:0 0 12px rgba(63,224,197,.7)!important}
+#holo{position:fixed;inset:0;z-index:28;pointer-events:none;font-family:'Barlow Condensed',sans-serif}
+#holo .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(80,255,230,.045) 0 1px,transparent 1px 4px),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,40,50,.45) 100%);mix-blend-mode:screen}
+#holo .frame{position:absolute;inset:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));border:1px solid rgba(111,240,224,.25);border-radius:22px;box-shadow:inset 0 0 40px rgba(63,224,197,.12)}
+#holo .chips{position:absolute;left:50%;transform:translateX(-50%);top:120px;display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:calc(100vw - 24px);pointer-events:auto}
+#holo .holoChip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:34px;height:26px;padding:2px 0;border-radius:6px;font:800 6.5px/1 'Barlow Condensed',sans-serif;letter-spacing:.05em;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:rgba(120,255,240,.06);color:rgba(230,255,250,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#holo .holoChip svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#holo .holoChip span{pointer-events:none}
+#holo .holoChip.on{background:color-mix(in srgb,var(--c) 30%,transparent);color:#fff;box-shadow:0 0 8px color-mix(in srgb,var(--c) 60%,transparent)}
+#holo .holoMark{position:absolute;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--c);text-shadow:0 0 6px var(--c);white-space:nowrap}
+#holo .holoMark i{width:16px;height:16px;border:1.5px solid var(--c);border-radius:3px;transform:rotate(45deg);box-shadow:0 0 8px var(--c);order:3;margin-top:3px}
+#holo .holoMark b{font:800 10px/1 'Barlow Condensed',sans-serif;letter-spacing:.05em;background:rgba(0,20,26,.55);padding:2px 4px;border-radius:3px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+#holo .holoMark small{font:700 8px/1 'Barlow Condensed',sans-serif;opacity:.85}
+#holo .holoMark.warn b{animation:holoWarn .5s steps(2) infinite}
+@keyframes holoWarn{50%{background:rgba(255,40,70,.6);color:#fff}}
+#holo .readout{position:absolute;left:50%;transform:translateX(-50%);top:150px;font:700 9px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:rgba(160,255,240,.8)}
+#holo .readout.warn{color:#ff8a9c}
+/* boxing: while a fist fight is on, the top row of the touch action buttons turns into the three punches */
+#pad .gb-pjab,#pad .gb-phook,#pad .gb-pupper{display:none!important}
+body.boxing #app.istouch #pad button.gb-jump,body.boxing #app.istouch #pad button.gb-alt,body.boxing #app.istouch #pad button.gb-reload,body.boxing #app.istouch #pad button.gb-focus{display:none!important}
+body.boxing #app.istouch #pad button.gb-pjab,body.boxing #app.istouch #pad button.gb-phook,body.boxing #app.istouch #pad button.gb-pupper{display:flex!important;grid-row:1!important}
+body.boxing #app.istouch #pad button.gb-pjab{grid-column:1 / 6!important}
+body.boxing #app.istouch #pad button.gb-phook{grid-column:6 / 11!important}
+body.boxing #app.istouch #pad button.gb-pupper{grid-column:11 / 16!important}
+body.boxing #app.istouch #pad button.gb-gun{grid-column:16 / 21!important}
+#boxKeys{position:fixed;left:50%;top:60px;transform:translateX(-50%);display:none;gap:6px;align-items:center;padding:4px 10px;border-radius:8px;background:rgba(10,12,18,.72);color:#eef2f8;font:600 11px/1.2 var(--fl,system-ui);pointer-events:none;z-index:30;white-space:nowrap}
+#boxKeys.show{display:flex}
+#boxKeys b{display:inline-block;min-width:16px;padding:1px 4px;border-radius:4px;background:#eef2f8;color:#111;text-align:center}
+#boxKeys i{opacity:.7;font-style:normal;margin-left:6px}
+/* cinematic moments: only the picture is on screen (modules/cine-clean.js) */
+body.cine-on #app > :not(#view),body.cine-on > :not(#app):not(#mp-cine):not(#dinBubbles):not(script):not(style):not(#mediaHold){opacity:0!important;pointer-events:none!important;transition:opacity .25s}
+body.cine-on #app *:not(#view){pointer-events:none!important}
+body.cine-on #mp-cine-skip{display:none!important}
+
+/* subtitles sit right on top of the bottom HUD when on foot, so the middle of the screen stays clear */
+body.ctx-slot.on-foot #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 6px)!important}
+body.ctx-slot #app.istouch #say{max-width:min(340px,82%)}
+
+/* if the phone takes the graphics away during a cinematic, its notice still shows */
+body.cine-on #app > #gpulost:not([hidden]){opacity:1!important;pointer-events:auto!important}
+body.cine-on #app #gpulost *{pointer-events:auto!important}
+
+body.title-on #view{opacity:0!important}
+
+body.ctx-slot #app.istouch #drive{bottom:auto!important;transform:scale(.82)!important;transform-origin:left top!important;right:auto!important}
+
+#dinBubbles{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+#dinBubbles .dinBub{position:absolute;left:0;top:0;padding:9px 16px 10px;border-radius:20px;background:#fff;color:#111;border:3px solid #111;font:800 clamp(17px,4.2vw,24px)/1.1 system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:0}
+#dinBubbles .dinBub::after{content:'';position:absolute;left:26px;bottom:-12px;border:9px solid transparent;border-top:12px solid #111;border-bottom:0}

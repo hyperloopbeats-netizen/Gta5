@@ -224,11 +224,11 @@
     tdTotalKills: 0,
   };
 
-  const MAX_TD_CARS = 4;
-  const TD_BREATHER_SEC = 3.2;
+  const MAX_TD_CARS = typeof TOUCH !== 'undefined' && TOUCH ? 6 : 8;   /* more backup as waves climb (was 4) */
+  const TD_BREATHER_SEC = 14;   /* backup takes time to be dispatched and drive in */
 
   function copCapForWave(w) {
-    return Math.min(2 + Math.max(1, w || 1), 6);
+    return Math.min(2 + Math.max(1, w || 1), typeof TOUCH !== 'undefined' && TOUCH ? 8 : 10);
   }
 
   function applyPowerScaling(c, powerLv) {
@@ -245,6 +245,7 @@
     lawTrack.wave = 0;
     lawTrack.batchCooldown = 0;
     lawTrack.tdWave = 0;
+    lawTrack.backup = 0;
     lawTrack.tdPowerLevel = 1;
     lawTrack.tdWaveKills = 0;
     lawTrack.tdKillGoal = 2;
@@ -363,7 +364,7 @@
     lawTrack.confidence = clamp(Math.max(lawTrack.confidence, lawTrack.detection), 0, 100);
     lawTrack.crimeScore = Math.min(999, lawTrack.crimeScore + detBump);
     unseen = 0;
-    if (instant && wanted > 0) lawTrack.batchCooldown = Math.min(lawTrack.batchCooldown, 0.35);
+    if (instant && wanted > 0) lawTrack.batchCooldown = Math.min(lawTrack.batchCooldown, 2.5);   /* a fresh crime hurries dispatch a little, not instantly */
   }
 
   function markSpotted(x = P.x, z = P.z, bump = 35) {
@@ -481,7 +482,8 @@
     lawTrack.wave = w;
     lawTrack.tdPowerLevel = w;
     lawTrack.tdWaveKills = 0;
-    lawTrack.tdCarsGoal = Math.min(w, MAX_TD_CARS);
+    /* each cleared wave calls in more backup: one extra car for every two waves the player has beaten */
+    lawTrack.tdCarsGoal = Math.min(w, 4);   /* wave 1 one car, wave 2 two, then four; SWAT units come on top every fifth wave */
     lawTrack.tdKillGoal = lawTrack.tdCarsGoal * 2;
     lawTrack.tdCarsRemaining = lawTrack.tdCarsGoal;
     lawTrack.tdWaveDispatched = 0;
@@ -513,7 +515,7 @@
     }
 
     const used = activeList.map(c => ({ x: c.x, z: c.z }));
-    const sp = findCopSpawn(44, 118, used);
+    const sp = findCopSpawn(80, 150, used);   /* farther out, so each car takes a while to arrive */
     if (!sp) {
       lawTrack.batchCooldown = 1.1;
       return false;
@@ -538,20 +540,21 @@
     lawTrack.tdCarsRemaining--;
     lawTrack.tdWaveDispatched++;
     lawTrack.lastBatchCount = lawTrack.tdWaveDispatched;
-    lawTrack.batchCooldown = 0.85;
+    lawTrack.batchCooldown = rand(3, 5);   /* the cars of a wave leave a few seconds apart */
     return true;
   }
 
   function advanceTdWaveIfCleared(activeCount, livingCops) {
     if (lawTrack.tdWave <= 0 || lawTrack.tdWaveDelay > 0) return;
-    const hitKillGoal = lawTrack.tdWaveKills >= lawTrack.tdKillGoal;
-    const clearedField = lawTrack.tdCarsRemaining <= 0 && lawTrack.tdWaveDispatched > 0 && activeCount === 0 && livingCops === 0;
-    if (!hitKillGoal && !clearedField) return;
+    /* the next wave is only called in once the last unit of this one is down */
+    const clearedField = lawTrack.tdCarsRemaining <= 0 && lawTrack.tdWaveDispatched > 0 && activeCount === 0 && livingCops === 0 && !(lawTrack.heavyPending > 0);
+    if (!clearedField) return;
     lawTrack.tdWaveDelay = TD_BREATHER_SEC;
     lawTrack.tdCarsRemaining = 0;
     const nextW = lawTrack.tdWave + 1;
-    say('Dispatch', `Wave ${lawTrack.tdWave} breached! Escalating to Wave ${nextW} (Power Lv${nextW}).`);
-    banner(`WAVE ${lawTrack.tdWave} CLEARED`, `Wave ${nextW} incoming in ${Math.round(TD_BREATHER_SEC)}s`, '#3fe0c5', 2.2);
+    lawTrack.backup = (lawTrack.backup || 0) + 1;
+    say('Dispatch', `Wave ${lawTrack.tdWave} is down! Requesting backup: Wave ${nextW} (Power Lv${nextW}).`);
+    banner(`WAVE ${lawTrack.tdWave} CLEARED`, `Backup dispatched · wave ${nextW} arrives in about ${Math.round(TD_BREATHER_SEC)}s`, '#3fe0c5', 2.6);
   }
 
   /* District-aware next waypoint so cops cross between Downtown, Calder Hills, West Side & Beach smoothly */
@@ -1071,7 +1074,7 @@
     boostCrimeSignal(P.x, P.z, clamp(boost * 48 + 12, 10, 65), clamp(boost * 24 + 5, 4, 32), false);
     if (wanted > 0 && prev === 0) {
       resetTdState();
-      lawTrack.batchCooldown = 0.2;
+      lawTrack.batchCooldown = 4;   /* dispatch takes a moment before the first car leaves */
       emitDispatchPing(P.x, P.z);
       banner('WANTED · ' + '★'.repeat(wanted), 'Wave 1: 1 patrol car dispatched', '#ff6b7a', 2.4);
     } else if (wanted > prev) {
@@ -1087,7 +1090,7 @@
       boostCrimeSignal(P.x, P.z, Math.max(55, n * 18), Math.max(28, n * 16), true);
       if (prev === 0) {
         resetTdState();
-        lawTrack.batchCooldown = 0.15;
+        lawTrack.batchCooldown = 4;
         emitDispatchPing(P.x, P.z);
       }
     } else {

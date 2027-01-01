@@ -136,7 +136,6 @@
   const whiteM = mat(0xf1f5f9, { roughness: 0.65 });
   const steelM = mat(0x475569, { metalness: 0.65, roughness: 0.35 });
   const storeWallM = mat(0xd8d2c7, { roughness: 0.85 });
-  const glassStoreM = mat(0x38bdf8, { roughness: 0.12, metalness: 0.55, emissive: 0x0c4a6e, emissiveIntensity: 0.45 });
   const bowRedM = mat(0xdc2626, { roughness: 0.4 });
 
   function pickSite(regionCandidates) {
@@ -275,17 +274,54 @@
       addCollider(Math.min(p1.x, p2.x) - 0.85, Math.max(p1.x, p2.x) + 0.85, Math.min(p1.z, p2.z) - 0.85, Math.max(p1.z, p2.z) + 0.85, 2.2);
     }
 
-    /* 24/7 Convenience mini-mart behind the canopy */
-    const mW = 14, mD = 5.4, mH = 3.8, mZ = -hd + 3.2;
-    box(mW, mH, mD, storeWallM, 0, mH / 2, mZ, grp);
+    /* 24/7 walk-in mini-mart behind the canopy: open floor, glass front you can see (and shoot) through,
+       an attendant at the counter, a till with cash and shelves of snacks you can take */
+    const mW = 14, mD = 7, mH = 3.8, mZ = -hd + 3.6;
+    const wr = (lx0, lx1, lz0, lz1) => { const a = toWorld(lx0, lz0), b = toWorld(lx1, lz1); return [Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z)]; };
+    const wsolid = (lx0, lx1, lz0, lz1, h, m) => { const [x0, x1, z0, z1] = wr(lx0, lx1, lz0, lz1); return solid(x0, x1, z0, z1, h, m); };
+    const front = mZ + mD / 2, back = mZ - mD / 2, door = 2.6;
+    { const [x0, x1, z0, z1] = wr(-mW / 2, mW / 2, back, front); flat(x1 - x0, z1 - z0, mat(0xe9e4da, { roughness: 0.35, metalness: 0.08 }), (x0 + x1) / 2, 0.05, (z0 + z1) / 2); }
+    wsolid(-mW / 2, mW / 2, back, back + 0.3, mH, storeWallM);
+    wsolid(-mW / 2, -mW / 2 + 0.3, back, front, mH, storeWallM);
+    wsolid(mW / 2 - 0.3, mW / 2, back, front, mH, storeWallM);
+    /* glass front either side of the door, with a low kick plate, as breakable panes */
+    for (const sd of [-1, 1]) {
+      const a = sd < 0 ? -mW / 2 + 0.3 : door / 2, b = sd < 0 ? -door / 2 : mW / 2 - 0.3;
+      const [x0, x1, z0, z1] = wr(a, b, front - 0.1, front + 0.1);
+      if (x1 - x0 > z1 - z0) paneRun(x0, x1, (z0 + z1) / 2, true, mH - 0.4); else paneRun(z0, z1, (x0 + x1) / 2, false, mH - 0.4);
+    }
+    { const [x0, x1, z0, z1] = wr(-mW / 2, mW / 2, front - 0.15, front + 0.15); box(x1 - x0, 0.4, z1 - z0, brandM, (x0 + x1) / 2, mH - 0.2, (z0 + z1) / 2, scene); }
+    /* roof, fascia and a lit ceiling */
     box(mW + 0.4, 0.5, mD + 0.5, brandM, 0, mH + 0.22, mZ, grp);
-    box(mW - 2.4, 2.1, 0.14, glassStoreM, 0, 1.3, mZ + mD / 2 + 0.02, grp);
-    box(mW - 1.2, 0.18, 1.4, brandM, 0, 2.75, mZ + mD / 2 + 0.68, grp);
-    const ms = toWorld(0, mZ + mD / 2 + 0.4);
+    box(mW - 0.6, 0.06, mD - 0.6, new T.MeshBasicMaterial({ color: 0xfff6e0, toneMapped: false }), 0, mH - 0.04, mZ, grp);
+    box(mW - 1.2, 0.18, 1.4, brandM, 0, 2.75 + 0.9, front + 0.68, grp);
+    const ms = toWorld(0, front + 0.4);
     sign('24/7 MART · OPEN', '#fef08a', ms.x, mH + 0.72, ms.z, rotY, 7.2);
-
-    const sc1 = toWorld(-mW / 2, mZ - mD / 2), sc2 = toWorld(mW / 2, mZ + mD / 2);
-    addCollider(Math.min(sc1.x, sc2.x), Math.max(sc1.x, sc2.x), Math.min(sc1.z, sc2.z), Math.max(sc1.z, sc2.z), mH + 0.5);
+    /* shelves of snacks, drinks and car care */
+    const shelfM = mat(0x5b6270, { roughness: 0.5, metalness: 0.4 }), goods = [0xe11d48, 0xf59e0b, 0x22c55e, 0x3b82f6, 0xa855f7, 0xf97316, 0x14b8a6, 0xfde047];
+    const shelfSpots = [];
+    for (const lx of [-4.6, -1.4]) {
+      wsolid(lx - 0.5, lx + 0.5, back + 1.2, back + 4.4, 1.55, shelfM);
+      for (let k = 0; k < 8; k++) for (const y of [0.55, 1.05, 1.55]) {
+        const w = toWorld(lx + (k % 2 ? 0.28 : -0.28), back + 1.5 + (k >> 1) * 0.75);
+        box(0.3, 0.32, 0.3, cm(goods[(k + Math.round(y * 3) + Math.abs(Math.round(lx))) % goods.length]), w.x, y + 0.18, w.z, scene);
+      }
+      shelfSpots.push(toWorld(lx + 0.95, back + 2.8));
+    }
+    /* drinks fridge along the back wall, glowing */
+    { const [x0, x1, z0, z1] = wr(-6.4, -0.2, back + 0.3, back + 0.95); const f = box(x1 - x0, 2.2, z1 - z0, new T.MeshBasicMaterial({ color: 0xcfefff, toneMapped: false }), (x0 + x1) / 2, 1.1, (z0 + z1) / 2, scene); f.castShadow = false; addCollider(x0, x1, z0, z1, 2.2); }
+    /* counter with the till and the attendant behind it */
+    const cx0 = 2.2, cx1 = 5.8, kz = back + 3.2;
+    wsolid(cx0, cx1, kz - 0.45, kz + 0.45, 1.05, mat(0x3f3a36, { roughness: 0.6 }));
+    { const [x0, x1, z0, z1] = wr(cx0 - 0.05, cx1 + 0.05, kz - 0.5, kz + 0.5); box(x1 - x0, 0.06, z1 - z0, mat(0xe5e7eb, { roughness: 0.25, metalness: 0.2 }), (x0 + x1) / 2, 1.08, (z0 + z1) / 2, scene); }
+    const tillAt = toWorld(3.2, kz), staffAt = toWorld(4, kz - 1.3), facing = Math.atan2(toWorld(4, kz + 2).x - staffAt.x, toWorld(4, kz + 2).z - staffAt.z);
+    const unitLike = { name: brand.name + ' Mart', kind: 'gasmart', cx, f: kz };
+    if (typeof till === 'function') till(unitLike, tillAt.x, tillAt.z, 1.11, 180 + idx * 20, false);
+    if (typeof crew === 'function') {
+      const [vx0, vx1, vz0, vz1] = wr(-mW / 2, mW / 2, back, front);
+      crew({ venue: { x: (vx0 + vx1) / 2, z: (vz0 + vz1) / 2, x0: vx0, x1: vx1, z0: vz0, z1: vz1 }, jobs: [{ role: 'clerk2', at: [staffAt.x, staffAt.z], face: facing, act: 'work' }], near: 48, far: 70 });
+    }
+    martShelves.push(...shelfSpots.map(q => ({ x: q.x, z: q.z, name: brand.name, staff: staffAt })));
 
     /* Tall roadside price pylon */
     const pyLocalX = hw - 2.2, pyLocalZ = hd - 2.0;
@@ -357,6 +393,7 @@
       exitA,
       ledMeshes,
       toWorld,
+      grp, cx, cz, canopyY, canopyW, canopyD, brand,
     };
 
     /* Interactive refuel & repair spot right in the middle pump lane */
@@ -380,6 +417,7 @@
   }
 
   /* Build all 5 verified gas stations */
+  const martShelves = window.__martShelves = [];
   for (let i = 0; i < 5; i++) {
     const site = pickSite(REGIONS[i], i);
     buildStation(site, BRANDS[i], i);
@@ -575,6 +613,7 @@
     return list;
   };
 
+  window.__gasStationList = stations;
   window.__gasStations = {
     count: stations.length,
     stations: stations.map(s => ({

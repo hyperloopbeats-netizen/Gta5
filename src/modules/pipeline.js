@@ -242,11 +242,15 @@
           objs: [],
           vis: true,
           distSq: 0,
+          x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity,
         };
         chunks.set(key, cell);
         streamList.push(cell);
       }
       cell.objs.push(o);
+      /* the cell remembers how far its things really reach, so a long fence or wall is measured from its nearest end */
+      cell.x0 = Math.min(cell.x0, tmpBox.min.x); cell.x1 = Math.max(cell.x1, tmpBox.max.x);
+      cell.z0 = Math.min(cell.z0, tmpBox.min.z); cell.z1 = Math.max(cell.z1, tmpBox.max.z);
     }
     activeChunkCount = streamList.length;
   }
@@ -267,15 +271,19 @@
       lastPlayerCellKey = cellKey;
       for (let i = 0; i < streamList.length; i++) {
         const c = streamList[i];
-        const dx = c.wx - px, dz = c.wz - pz;
-        c.distSq = dx * dx + dz * dz;
+        /* distance to the nearest edge of what the cell holds, from you and from the camera, whichever is closer */
+        const ex = Math.max(c.x0 - px, 0, px - c.x1), ez = Math.max(c.z0 - pz, 0, pz - c.z1);
+        const cxp = camera.position.x, czp = camera.position.z;
+        const fx = Math.max(c.x0 - cxp, 0, cxp - c.x1), fz = Math.max(c.z0 - czp, 0, czp - c.z1);
+        c.distSq = Math.min(ex * ex + ez * ez, fx * fx + fz * fz);
       }
     }
 
     for (let i = 0; i < streamList.length; i++) {
       const c = streamList[i];
       const wantVis = c.distSq <= farSq;
-      if (wantVis !== c.vis && toggles < STREAM_TOGGLES_PER_FRAME) {
+      /* anything close (where you could walk into it) appears at once, never held back by the per-frame limit */
+      if (wantVis !== c.vis && (toggles < STREAM_TOGGLES_PER_FRAME || (wantVis && c.distSq < 160 * 160))) {
         c.vis = wantVis;
         for (let j = 0; j < c.objs.length; j++) c.objs[j].visible = wantVis;
         toggles++;
