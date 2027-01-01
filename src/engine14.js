@@ -438,6 +438,29 @@ function updateDog(dt) {
       [tx, tz] = front ? around14(d, KENNEL.x, KENNEL.z - 2.4) : [KENNEL.x, KENNEL.z - .1]; speed = 4; if (Math.hypot(KENNEL.x - d.x, KENNEL.z - d.z) < .5) { d.mode = 'sleep'; d.t = rand(14, 30); }
     } else if (d.t <= 0) { d.mode = 'run'; d.t = rand(12, 24); d.k = 3; if (Math.random() < .5) bark14(); }
   }
+  /* birds that land in the yard get chased: Biscuit runs at them and they fly off */
+  const pInNow = !P.car && inHouseAt(P);
+  if (typeof birds15 !== 'undefined' && !inHouseAt(d) && !d.passDoor && !(owner && pInNow) && !far) {
+    let prey = d.prey && d.prey.mode === 'ground' && onLot(d.prey) ? d.prey : null;
+    if (!prey && (d.preyLook = (d.preyLook || 0) - dt) <= 0) {
+      d.preyLook = .4; let bd = 20;
+      for (const q of birds15) if (q.mode === 'ground' && q.x < 1e6 && onLot(q) && !inHouseAt(q)) { const g = Math.hypot(q.x - d.x, q.z - d.z); if (g < bd) { bd = g; prey = q; } }
+    }
+    d.prey = prey;
+    if (prey) {
+      [tx, tz] = around14(d, prey.x, prey.z); speed = 7.2; direct = false;
+      if (d.mode === 'sleep') { d.mode = 'run'; d.t = 8; }
+      d.chaseT = (d.chaseT || 0) + dt;
+      /* close enough, or held up by something in the way: the bird sees him coming and takes off */
+      const pg = Math.hypot(prey.x - d.x, prey.z - d.z);
+      if (pg < 1.6 || ((d.stuckT || 0) > .4 && pg < 8) || d.chaseT > 6) {
+        d.chaseT = 0;
+        const a = Math.atan2(prey.x - d.x, prey.z - d.z) + rand(-.5, .5);
+        prey.mode = 'fly'; prey.t = 4; prey.yaw = a; prey.vx = Math.sin(a) * rand(5, 8); prey.vz = Math.cos(a) * rand(5, 8);
+        d.prey = null; d.chased = (d.chased || 0) + 1; if (Math.random() < .7) bark14();
+      }
+    }
+  } else d.prey = null;
   const dx = tx - d.x, dz = tz - d.z, gap = Math.hypot(dx, dz);
   if (speed && gap > .15) {
     const ox = d.x, oz = d.z;

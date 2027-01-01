@@ -25,22 +25,28 @@
       let r = info.get(o);
       if (r === undefined) {
         const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
-        r = (g.boundingSphere ? g.boundingSphere.radius : 1) * o.matrixWorld.getMaxScaleOnAxis();
+        const bs = g.boundingSphere;
+        /* a part built at its place in the world (walls, floors and merged pieces have their shape away from
+           their own origin) is measured where its shape is, not where its origin is */
+        r = bs && isFinite(bs.radius) ? { r: bs.radius * o.matrixWorld.getMaxScaleOnAxis(), c: bs.center.clone() } : { r: 1e9, c: new T.Vector3() };
         info.set(o, r);
       }
-      if (r > 14) return;                           /* buildings and the ground always draw */
+      if (r.r > 14) return;                         /* buildings and the ground always draw */
+      /* walls, floors, roofs and doors of houses are never left out, however small their pieces */
+      if (o.userData && (o.userData.wall || o.userData.floor)) return;
       next.push(o);
     });
     list = next; at = 0;
   }
-  const reach = r => r < 1.5 ? 90 : r < 4 ? 170 : 300;
+  const reach = r => r < 1.5 ? 90 : r < 4 ? 170 : 300, wc = new T.Vector3();
   function sweep(n) {
     if (!list.length) return;
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, k = long ? .75 : 1;
     for (let i = 0; i < n && list.length; i++) {
       if (at >= list.length) at = 0;
-      const o = list[at++], e = o.matrixWorld.elements, r = info.get(o) || 1;
-      const d = Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz) - r, lim = reach(r) * k;
+      const o = list[at++], inf = info.get(o); if (!inf) continue;
+      const w = wc.copy(inf.c).applyMatrix4(o.matrixWorld), r = inf.r;
+      const d = Math.hypot(w.x - cx, w.y - cy, w.z - cz) - r, lim = reach(r) * k;
       const want = d > lim ? HIDE : SHOW;
       if (o.layers.mask !== want && (o.layers.mask === SHOW || o.layers.mask === HIDE)) o.layers.mask = want;
     }

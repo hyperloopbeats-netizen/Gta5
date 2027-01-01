@@ -65,8 +65,8 @@ function collide(p, r) {
   let hit = null;
   const i0 = Math.floor((p.x - r) / 24), i1 = Math.floor((p.x + r) / 24), j0 = Math.floor((p.z - r) / 24), j1 = Math.floor((p.z + r) / 24);
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const c of buckets.get(bkey(i, j)) || []) {
-    /* above its top (standing on it or jumping over it) or below its bottom: it doesn't block you */
-    if ((p.y || 0) > c.h - .2 || (c.y0 !== undefined && (p.y || 0) < c.y0 - .2)) continue;
+    /* walls always block; a low thing (a bench, a table, a low wall) stops blocking once you are above its top */
+    if (c.y0 !== undefined ? ((p.y || 0) < c.y0 - .2 || (p.y || 0) > c.h - .2) : (c.h < 2.2 && (p.y || 0) > c.h - .2)) continue;
     const cx = clamp(p.x, c.x0, c.x1), cz = clamp(p.z, c.z0, c.z1);
     let dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
     if (d2 >= r * r) continue;

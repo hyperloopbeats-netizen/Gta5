@@ -21,7 +21,7 @@ try {
     /* the panels whose buttons come here, and how each of their buttons is pressed */
     const SOURCES = [
       ['#home15', 'button', 'click'], ['#mediaTV', 'button[data-a]', 'click'], ['#homeRepair', 'button', 'pointerdown'],
-      ['#ctx', null, 'click'], ['#deco', null, 'click'], ['#getoff', null, 'click'], ['#edit14', 'button', 'click'],
+      ['#travelBubble', null, 'click'], ['#ctx', null, 'click'], ['#xmasBtn', null, 'click'], ['#deco', null, 'click'], ['#getoff', null, 'click'], ['#edit14', 'button', 'click'],
       ['#negotiator', 'button[data-a]', 'pointerdown'], ['#negBreak', 'button[data-a]', 'pointerdown'],
       ['#promptCard', null, 'pointerdown', el => el.classList.contains('on'), el => { const t = el.querySelector('.pcTxt'); return t && t.textContent; }],
     ];
@@ -50,12 +50,12 @@ try {
       [/GIVE UP/, '<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>'], [/FIGHT/, '<path d="M8 13V6a1.5 1.5 0 0 1 3 0v5M11 11V5a1.5 1.5 0 0 1 3 0v6M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7s-5-2-6-5l-1.5-3a1.5 1.5 0 0 1 2.6-1.4L8 13"/>'], [/WAY OUT|EXIT/, '<path d="M14 4h5v16h-5M3 12h11M9 7l5 5-5 5"/>'],
       [/FIX|REPAIR/, '<path d="M14 4a4 4 0 0 0-5 5L3 15l3 3 6-6a4 4 0 0 0 5-5l-3 2-2-2z"/>'],
       [/DECORATE|PICK|⟲|⟳|CLOSER|FURTHER|DONE|PUT|DROP/, '<path d="M4 20l4-1 11-11-3-3L5 16z"/>'],
-      [/GET OFF/, '<path d="M15 12H3M9 6l-6 6 6 6M21 4v16"/>'],
+      [/^GO TO/, '<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>'], [/HOLIDAY|LIGHTS/, '<path d="M12 2v3M5 7l2 2M19 7l-2 2M8 14a4 4 0 1 1 8 0c0 2-1 3-2 4h-4c-1-1-2-2-2-4zM10 21h4"/>'], [/GET OFF/, '<path d="M15 12H3M9 6l-6 6 6 6M21 4v16"/>'],
       [/SLEEP|BED|SIT|SOFA|USE|EAT|DINNER/, '<path d="M3 18v-6h18v6M3 14h18M6 12V8h5v4"/>'],
     ];
     const iconFor = t => { for (const [re, p] of ICONS) if (re.test(t)) return SVG(p); return SVG('<circle cx="12" cy="12" r="3.5"/>'); };
     /* short labels, so each name fits its button */
-    const SHORT = [[/WATCH TV ON THE COUCH/, 'WATCH TV'], [/SIT DOWN FOR DINNER/, 'DINNER'], [/REST AT HOME UNTIL MORNING/, 'SLEEP'], [/MOVE ITEMS:?\s*(ON|OFF)/, 'MOVE ITEMS $1']];
+    const SHORT = [[/GO TO GILL & SON HARDWARE/, 'GO TO GILL & SON'], [/WATCH TV ON THE COUCH/, 'WATCH TV'], [/SIT DOWN FOR DINNER/, 'DINNER'], [/REST AT HOME UNTIL MORNING/, 'SLEEP'], [/MOVE ITEMS:?\s*(ON|OFF)/, 'MOVE ITEMS $1']];
     const shortLabel = t => SHORT.reduce((a, [re, r]) => a.replace(re, r), t).replace(/\b(THE|A|AN)\s+/g, '').replace(/\s*·\s*/g, ' ').replace(/FIX NEAREST (WINDOW|WALL)/, 'FIX ONE').replace(/\s*\[[^\]]*\]\s*/g, ' ').trim().slice(0, 22);
     const shown = el => {
       if (!el || !el.isConnected || el.hidden) return false;

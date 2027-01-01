@@ -145,11 +145,13 @@ for (const [kind, b] of Object.entries(BIRDS)) {
     birds15.push({ kind, g, l, r, x: 1e7, y: 0, z: 1e7, yaw: 0, mode: 'ground', t: rand(3), phase: rand(7), vx: 0, vz: 0 });
   }
 }
+/* birds never land inside your house or your garage */
+const birdIndoors15 = (x, z) => x > HM.x0 - .8 && x < HM.g1 + .8 && z > HM.z0 - .8 && z < HM.z1 + .8;
 function placeBird(q) {
   const who = P.car || P;
   for (let k = 0; k < 8; k++) {
     const a = rand(6.3), d = rand(8, 36), x = who.x + Math.cos(a) * d, z = who.z + Math.sin(a) * d;
-    if (Math.abs(x) > XW || Math.abs(z) > EDGE + 110 || !freeSpot(x, z, .3) || (q.kind !== 'gull' && onRoad(x, z))) continue;
+    if (Math.abs(x) > XW || Math.abs(z) > EDGE + 110 || !freeSpot(x, z, .3) || (q.kind !== 'gull' && onRoad(x, z)) || birdIndoors15(x, z)) continue;
     q.x = x; q.z = z; q.y = 0; q.mode = q.kind === 'gull' && Math.random() < .6 ? 'soar' : 'ground';
     if (q.mode === 'soar') { q.cx = x; q.cz = z; q.rad = rand(6, 16); q.y = rand(7, 15); q.t = rand(10, 30); }
     return;
@@ -164,7 +166,7 @@ function updateBirds(dt) {
       const near = Math.hypot(q.x - who.x, q.z - who.z);
       if (near < (P.car ? 9 : 3.6) || (firing && near < 30)) { q.mode = 'fly'; q.t = 4; const a = Math.atan2(q.x - who.x, q.z - who.z) + rand(-.7, .7); q.yaw = a; q.vx = Math.sin(a) * rand(4, 7); q.vz = Math.cos(a) * rand(4, 7); if (near < 20 && Math.random() < .3) Audio_.noise(.16, .1, 1500); }
       else if ((q.t -= dt) <= 0) { q.t = rand(.5, 2.5); q.yaw += rand(-1.6, 1.6); q.hop = .35; if (Math.random() < .12 && near < 18) Audio_.tone(q.kind === 'cardinal' ? rand(2400, 3200) : q.kind === 'gull' ? rand(900, 1200) : rand(380, 460), .09, .05, 'sine'); }
-      if (q.hop > 0) { q.hop -= dt; const nx = q.x + Math.sin(q.yaw) * dt * .7, nz = q.z + Math.cos(q.yaw) * dt * .7; if (freeSpot(nx, nz, .2)) { q.x = nx; q.z = nz; } q.y = q.kind === 'cardinal' ? Math.abs(Math.sin(q.hop * 20)) * .09 : 0; }
+      if (q.hop > 0) { q.hop -= dt; const nx = q.x + Math.sin(q.yaw) * dt * .7, nz = q.z + Math.cos(q.yaw) * dt * .7; if (freeSpot(nx, nz, .2) && !birdIndoors15(nx, nz)) { q.x = nx; q.z = nz; } q.y = q.kind === 'cardinal' ? Math.abs(Math.sin(q.hop * 20)) * .09 : 0; }
       q.l.rotation.z = 1.38; q.r.rotation.z = -1.38;
       q.g.rotation.set(q.hop > 0 ? 0 : Math.max(0, Math.sin(q.phase * 7)) * .5, q.yaw, 0);   /* pecking */
     } else {

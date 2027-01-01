@@ -2,9 +2,9 @@
    - Jump onto anything you can reach and stand on it: cars (the bonnet, the boot and the roof), benches,
      tables, walls, crates, steps and other low things. Walk off the edge and you drop down again; jump
      again from the top to get higher.
-   - Fences and other thin barriers up to about two and a half metres: run into one, or jump at it, and
+   - Fences and other thin barriers up to about two and a half metres: press JUMP at one and
      you climb up and over to the other side.
-   - Running fast at something waist high (a bench, a low wall, a planter, a car's bonnet) and you vault
+   - Running fast and pressing JUMP at something waist high (a bench, a low wall, a planter, a bonnet), you vault
      over it without stopping, hands on top.
    - Press ROLL twice quickly: you roll, then spring up into a backflip. */
 (() => {
@@ -125,14 +125,16 @@
     if (P.mesh && PK.top) P.mesh.position.y = P.y;
     /* running at something: a low thing is vaulted, a fence is climbed (also when you jump at it) */
     const [dx, dz, v] = dirNow();
-    if (!PK.flip && (v > 1.2 || keys.Space)) {
+    /* only when you press JUMP at it: walls, gates, fences and the boat stay solid when you just run into them */
+    if (!PK.flip && keys.Space && !PK.spaceUsed) {
       const hit = ahead(dx, dz, v > 5.5 ? 1.5 : .9);
       if (hit) {
         const rel = hit.c.h - P.y;
-        if (v > 5.5 && rel < 1.35 && hit.depth < 2.6) startMove('vault', hit, dx, dz);
-        else if (hit.thin && rel < 2.6 && hit.s < .8) { PK.bumpT += dt; if (PK.bumpT > .22 || keys.Space) { PK.bumpT = 0; startMove('climb', hit, dx, dz); } }
-      } else PK.bumpT = 0;
+        if (v > 5.5 && rel < 1.35 && hit.depth < 2.6) { if (startMove('vault', hit, dx, dz)) PK.spaceUsed = true; }
+        else if (hit.thin && rel < 2.6 && hit.s < .8) { if (startMove('climb', hit, dx, dz)) PK.spaceUsed = true; }
+      }
     }
+    if (!keys.Space) PK.spaceUsed = false;
     /* the backflip */
     if (PK.flip) {
       PK.flip.t += dt; P.x -= Math.sin(P.yaw) * dt * 1.6; P.z -= Math.cos(P.yaw) * dt * 1.6;
