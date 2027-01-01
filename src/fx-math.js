@@ -72,25 +72,27 @@ const FXM = (() => {
   }
 
   /* police waves. Every 5th wave upgrades the gear: 5 machine guns, 10 grenades, 15 rockets, 20 gunships */
-  const GEAR = ['pistol', 'mg', 'grenade', 'rocket', 'chopper'];
+  const GEAR = ['pistol', 'mg', 'rocket', 'grenade', 'chopper'];   /* wave 5 machine guns, 10 bazookas, 15 grenades, 20 gunships */
   const gearTier = wave => Math.max(0, Math.min(4, Math.floor(Math.max(0, wave) / 5)));
   function wavePlan(wave) {
     const w = Math.max(1, wave | 0), tier = gearTier(w);
     const gear = GEAR.slice(1, tier + 1);
     return {
       wave: w, tier, gear,
-      cars: Math.min(6, 1 + Math.floor((w + 1) / 2)),
-      footCops: Math.min(8, Math.floor(w / 2)),
+      /* wave 1 is one car, wave 2 two, then up to four; every fifth wave adds a SWAT unit */
+      cars: Math.min(4, w),
+      units: Math.min(3, Math.floor(w / 5)),
+      footCops: 0,
       /* of every ten officers, how many carry each upgrade */
       mgShare: tier >= 1 ? Math.min(4, 2 + (w - 5) * .3) : 0,
-      grenadeShare: tier >= 2 ? Math.min(4, 1.5 + (w - 10) * .3) : 0,
-      rocketShare: tier >= 3 ? Math.min(3, 1 + (w - 15) * .25) : 0,
+      rocketShare: tier >= 2 ? Math.min(3, 1 + (w - 10) * .25) : 0,
+      grenadeShare: tier >= 3 ? Math.min(4, 1.5 + (w - 15) * .3) : 0,
       choppers: tier >= 4 ? Math.min(3, 1 + Math.floor((w - 20) / 5)) : 0,
       barricades: Math.min(5, Math.floor(w / 2)),
-      breather: Math.max(2.2, 4.2 - w * .06),
+      breather: 14,
     };
   }
-  /* which gear the n-th officer of a wave carries, spread evenly */
+
   function officerGear(plan, n) {
     const slot = n % 10;
     const a = plan.rocketShare, b = a + plan.grenadeShare, c = b + plan.mgShare;

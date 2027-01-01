@@ -108,6 +108,9 @@ MODULES = [
     ('modules/prison.js', 'Saltline State Prison'),
     ('modules/arrest.js', 'Arrests and booking'),
     ('modules/swat-command.js', 'SWAT and the command post'),
+    ('modules/police-breach.js', 'Police tactics and breaching'),
+    ('modules/hospital-life.js', 'Hospital staff'),
+    ('modules/lucia-commando.js', 'Lucia commando'),
 ]
 CSS = ['glass.css', 'theme.css', 'ui.css', 'hud.css', 'law-arsenal.css', 'multiplayer.css']
 # The pictures (about 670 KB) are served as their own file, so the page is a third smaller and the browser keeps

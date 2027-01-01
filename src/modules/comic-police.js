@@ -106,7 +106,7 @@ try {
       /* springs: squash on braking and bumps, lean into turns */
       T0.sqv += (-T0.sq * 60 - T0.sqv * 7 + clamp(-dv * .06, -4, 4)) * dt; T0.sq += T0.sqv * dt; T0.sq = clamp(T0.sq, -.14, .14);
       T0.lean = lerp(T0.lean, clamp(-turn * sp * .004, -.12, .12), Math.min(1, dt * 6));
-      c.mesh.scale.y = 1 + T0.sq; c.mesh.scale.x = c.mesh.scale.z = 1 - T0.sq * .5; c.mesh.rotation.z = T0.lean;
+      void T0.lean;
       T0.sp = sp; T0.yaw = c.yaw;
     }
   }
@@ -245,7 +245,9 @@ try {
     }
   }
 
-  const stepAll = FXM.guard('comic police', dt => { stepWords(dt); stepCars(dt); stepCops(dt); stepLines(dt); stepLoudspeaker(dt); stepBalloon(dt); stepNegotiator(dt); });
+  /* officers and cars move normally now (no cartoon bounce); the words and sounds stay */
+  void stepCops;
+  const stepAll = FXM.guard('comic police', dt => { stepWords(dt); stepCars(dt); stepLines(dt); stepLoudspeaker(dt); stepBalloon(dt); stepNegotiator(dt); });
   const _tickCP = tick;
   tick = dt => { _tickCP(dt); if (state === 'play' || state === 'down') stepAll(Math.min(dt, .05)); };
   window.__comicPolice = { pop, TOON, get negotiator() { return neg.on; }, speak: (t) => speak(t, 1), endNegotiator };

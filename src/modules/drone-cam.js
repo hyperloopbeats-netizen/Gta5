@@ -25,7 +25,7 @@
   };
 
   /* zoom the chase drone in and out while it follows: mouse wheel or + and - keys
-     while driving, a two-finger pinch on touch screens, or the small - / + buttons */
+     while driving, or a two-finger pinch on touch screens */
   const setZoom = z => { dc.zoom = clamp(z, .5, 2.2); };
   addEventListener('wheel', e => {
     if (!dc.active) return;
@@ -46,15 +46,16 @@
     setZoom(dc.zoom * pinch / Math.max(20, d)); pinch = d;
   }, { passive: true });
   viewEl.addEventListener('touchend', () => { pinch = 0; }, { passive: true });
-  const zbar = document.createElement('div'); zbar.id = 'droneZoom'; zbar.hidden = true;
-  zbar.innerHTML = '<button type="button" data-z="in" aria-label="Zoom the chase camera in">+</button><button type="button" data-z="out" aria-label="Zoom the chase camera out">&minus;</button>';
-  zbar.style.cssText = 'position:fixed;right:max(8px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:6px;pointer-events:auto';
-  document.body.appendChild(zbar);
-  for (const b of zbar.querySelectorAll('button')) b.style.cssText = 'appearance:none;width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(10,15,26,.6);color:#fff;font:800 18px/1 var(--fl,sans-serif);touch-action:manipulation';
-  zbar.addEventListener('pointerdown', e => { const z = e.target && e.target.dataset && e.target.dataset.z; if (!z) return; e.preventDefault(); e.stopPropagation(); setZoom(dc.zoom * (z === 'in' ? 1 / 1.18 : 1.18)); });
-  const clearFrom = (ox, oy, oz, tx, ty, tz) => {
+  const ray1 = (ox, oy, oz, tx, ty, tz) => {
     rayOrigin.set(ox, oy, oz); rayDir.set(tx - ox, ty - oy, tz - oz); const len = rayDir.length(); if (len < .5) return true;
     rayDir.multiplyScalar(1 / len); return rayWorld(rayOrigin, rayDir, len) >= len - .65;
+  };
+  /* the view counts as clear only when three lines are open: from the middle of the car's
+     roof and from both sides of it, so poles, trees and corners never cut across the car */
+  const clearFrom = (ox, oy, oz, tx, ty, tz) => {
+    if (!ray1(ox, oy, oz, tx, ty, tz)) return false;
+    const dx = tx - ox, dz = tz - oz, d = Math.hypot(dx, dz) || 1, sx = -dz / d * 1.1, sz = dx / d * 1.1;
+    return ray1(ox + sx, oy - .5, oz + sz, tx, ty, tz) && ray1(ox - sx, oy - .5, oz - sz, tx, ty, tz);
   };
 
   const rayOrigin = new T.Vector3();
@@ -82,7 +83,6 @@
       && !(typeof me15 !== 'undefined' && me15)
     );
 
-    zbar.hidden = !isDrivingGround || !(typeof TOUCH !== 'undefined' && TOUCH);
     if (!isDrivingGround) {
       dc.active = false;
       dc.carRef = null;
@@ -184,9 +184,12 @@
         targetPos.y = Math.max(targetPos.y, cy + Math.min(8.2, 3.2 + (fullLen - clampedD) * 0.48));
       }
     }
-    /* and around other cars: rise over any that sit where the drone wants to be */
+    /* and around other cars: rise over any that sit where the drone wants to be,
+       or that cut across the line between the drone and the car (a bus, a truck) */
     for (const o of cars) {
       if (o === c || o.dead) continue;
+      { const sx = targetPos.x - c.x, sz = targetPos.z - c.z, sl = Math.hypot(sx, sz) || 1, qx = o.x - c.x, qz = o.z - c.z, t = (qx * sx + qz * sz) / sl;
+        if (t > 1 && t < sl && Math.abs(qx * sz - qz * sx) / sl < (o.def ? o.def.w : 2) * .8 + .6) targetPos.y = Math.max(targetPos.y, (o.y || 0) + (o.def && o.def.h ? o.def.h + 1.2 : 2.4) + 2.2 * (1 - t / sl) + 1); }
       const dx = targetPos.x - o.x, dz = targetPos.z - o.z, d = Math.hypot(dx, dz);
       if (d < 3.6) { targetPos.y = Math.max(targetPos.y, (o.y || 0) + (o.def && o.def.h ? o.def.h : 1.4) + 2.4); if (d > .1) { targetPos.x += dx / d * (3.6 - d) * .6; targetPos.z += dz / d * (3.6 - d) * .6; } }
     }
@@ -195,6 +198,8 @@
     /* Spring-damped cinematic drone flight */
     const posK = 1 - Math.exp(-stepDt * (absSpd > 18 ? 4.8 : 3.4));
     dc.pos.lerp(targetPos, posK);
+    /* the smoothed drone lags behind its goal: if that leaves something in the way, catch up at once */
+    if (typeof rayWorld === 'function' && !ray1(c.x, cy + 1.85, c.z, dc.pos.x, dc.pos.y, dc.pos.z)) dc.pos.lerp(targetPos, .65);
 
     /* Forward velocity look-ahead target so the road ahead stays wide open */
     const lead = clamp(spd * 0.19, -2.5, 6.4);

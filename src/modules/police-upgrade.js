@@ -361,7 +361,8 @@ try {
     noCarT = police.length ? 0 : noCarT + dt;
     const offRoad = typeof onRoad === 'function' && !onRoad(P.x, P.z) && (typeof onAnyRoad10 !== 'function' || !onAnyRoad10(P.x, P.z, 8));
     const hunters = peds.filter(p => p.cop && !p.dead && p.hunter).length;
-    if ((footT -= dt) <= 0 && (noCarT > 5 || (offRoad && !P.car)) && hunters < plan.footCops + 2) {
+    /* extra foot squads only when a wave plan asks for them (waves are cars and SWAT units now) */
+    if (plan.footCops > 0 && (footT -= dt) <= 0 && (noCarT > 5 || (offRoad && !P.car)) && hunters < plan.footCops + 2) {
       footT = 9;
       if (footSquad(Math.max(2, Math.min(4, plan.footCops))) && unseen < 20) say('Dispatch', 'Units on foot, converging on the last known position.');
     }
@@ -377,7 +378,7 @@ try {
     const prevTier = plan.tier;
     plan = FXM.wavePlan(w); officerN = 0;
     if (plan.tier > prevTier && plan.tier > 0) {
-      const what = ['', 'Officers now carry machine guns', 'Grenades are in play', 'Rocket launchers are out', 'Police gunships are in the air'][plan.tier];
+      const what = ['', 'Officers now carry machine guns', 'Bazookas are out', 'Grenades are in play', 'Police gunships are in the air'][plan.tier];
       banner(`WAVE ${w} · GEAR UPGRADE`, what, '#ff6b7a', 3);
       say('Dispatch', `Wave ${w}: authorising heavier weapons.`);
     }

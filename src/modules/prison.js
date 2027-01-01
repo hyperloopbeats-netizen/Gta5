@@ -1,5 +1,5 @@
 /* =====================================================================
-   SALTLINE STATE PRISON
+   SALTLINE STATE PRISON (80 parts: 50 below, and 30 more in the second list)
    A new district past the far west edge, reached by a causeway from the
    West Side. The main cell complex is about three times the hospital's
    floor area. The 50 parts, numbered in the code below:
@@ -162,6 +162,47 @@ try {
   for (let x = X0 + 10; x < X1p; x += 30) for (const z of [Z0 + .1, Z1 - .1]) { B(x - .25, x + .25, z - .2, z + .2, WH - .2, WH + .3, 'dark'); B(x - .08, x + .08, z - .35, z + .35, WH + .1, WH + .2, 'redLamp'); }
   for (const [x, z] of [[-1046, 30], [-1046, -28], [-1012, 100], [-975, -30]]) { B(x - .06, x + .06, z - .06, z + .06, 0, 6, 'steel'); B(x - .5, x + .5, z - .3, z + .3, 6, 6.7, 'dark'); }
 
+  /* ---------- 30 more parts (51-80) ----------
+     51 causeway boom barrier     52 tyre spikes at the gate      53 speed bumps
+     54 sally-port cones          55 bus stop for visitors         56 parking booth
+     57 vending machines          58 yard phone booths             59 bleachers by the court
+     60 pull-up bars              61 handball wall                 62 yard benches
+     63 bins                      64 laundry carts and lines       65 delivery truck at the dock
+     66 dumpsters                 67 greenhouse                    68 vegetable rows
+     69 staff break trailer       70 armory                        71 K9 training course
+     72 rooftop sniper nests      73 satellite dish                74 emergency siren pole
+     75 fire hydrants             76 dome cameras in the yard      77 chapel bell
+     78 second court             79 gym building                   80 perimeter motion lights */
+  B(-898, -897.6, 8.5, 9, 0, 1.2, 'steel'); const boom = box(.2, .2, 9, MATS.red, -897.8, 1.15, 13, root);
+  for (let z = -7; z < 7; z += .6) B(X1p + 3, X1p + 3.3, z, z + .12, 0, .12, 'steel');
+  for (const x of [X1p - 40, X1p - 70, -1100, -1050]) { B(x - .4, x + .4, Z0 + 1, Z0 + 7, 0, .12, 'yellow'); B(x - .4, x + .4, Z1 - 7, Z1 - 1, 0, .12, 'yellow'); }
+  for (let k = 0; k < 6; k++) { const z = -7 + k * 2.8; B(X1p - 28.3, X1p - 27.7, z - .3, z + .3, 0, .8, 'orange'); }
+  B(-905, -902, 24, 24.2, 0, 2.6, 'glass'); B(-905.2, -901.8, 23.6, 25, 2.6, 2.8, 'roof'); B(-904.5, -902.5, 24.4, 25, .45, .55, 'wood');
+  building(-906, -903, -12, -9, 2.6, 'white'); B(-906.1, -902.9, -11.5, -9.5, 1.1, 2.1, 'glass');
+  for (let k = 0; k < 3; k++) { B(-914 + k * 1.2, -913 + k * 1.2, -64.6, -63.9, 0, 1.9, ['red', 'blue', 'green'][k], true); B(-913.9 + k * 1.2, -913.1 + k * 1.2, -64.65, -64.6, .9, 1.7, 'lamp'); }
+  for (let k = 0; k < 3; k++) { const x = -1076 + k * 1.6; B(x - .5, x + .5, 30, 30.9, 0, 2.2, 'blue'); B(x - .35, x + .35, 30.9, 31, .9, 1.7, 'glass'); }
+  for (let r = 0; r < 4; r++) B(-1078, -1050, 57.5 + r * .9, 58.3 + r * .9, 0, .45 + r * .45, 'steel');
+  for (let k = 0; k < 3; k++) { const x = -1042 + k * 2.4; B(x - .06, x + .06, 56, 56.12, 0, 2.6, 'steel'); B(x + 2.3, x + 2.42, 56, 56.12, 0, 2.6, 'steel'); B(x, x + 2.4, 56, 56.12, 2.5, 2.6, 'steel'); }
+  B(-1034, -1024, 66, 66.5, 0, 5, 'concrete', true);
+  for (const [x, z] of [[-1074, 100], [-1018, 100], [-1074, 120], [-1018, 120], [-1050, 70]]) { B(x - 1, x + 1, z - .25, z + .25, .42, .5, 'wood'); for (const e of [-.8, .8]) B(x + e - .06, x + e + .06, z - .2, z + .2, 0, .42, 'steel'); }
+  for (const [x, z] of [[-1070, 36], [-1020, 36], [-1046, 138], [-968, 0], [-1040, -100]]) B(x - .35, x + .35, z - .35, z + .35, 0, 1, 'green', true);
+  for (let k = 0; k < 3; k++) { const x = -1024 + k * 1.6; B(x - .6, x + .6, -104, -102.8, 0, .9, 'white', true); } for (const z of [-100, -98]) B(-1026, -1016, z, z + .02, 2.2, 2.24, 'white');
+  B(-1035, -1028, -136, -129, 0, 2.8, 'white', true); B(-1035, -1031, -136, -129, 2.8, 3.6, 'red');
+  for (const [x, z] of [[-1038, -140], [-1012, -140], [-970, -100]]) B(x - 1.4, x + 1.4, z - .8, z + .8, 0, 1.4, 'green', true);
+  B(-1010, -998, -142, -134, 0, .1, 'gravel'); B(-1010, -998, -142, -134, 0, 3, 'glass'); B(-1010.3, -997.7, -142.3, -133.7, 3, 3.5, 'steel');
+  for (let r = 0; r < 5; r++) B(-996, -984, -142 + r * 1.6, -141.4 + r * 1.6, 0, .35, 'green');
+  B(-945, -933, 92, 97, 0, 3, 'white', true); B(-945.2, -932.8, 91.8, 97.2, 3, 3.3, 'roof'); B(-944, -941, 96.9, 97, 1, 2, 'glass');
+  building(-966, -952, 100, 96 + 30, 4, 'dark', 'ARMORY'); B(-960, -958, 96 + 30, 96 + 30.1, 0, 3, 'steel');
+  for (let k = 0; k < 4; k++) { const x = -1000 + k * 7; B(x - 1, x + 1, 112, 112.2, 0, .8, 'yellow'); } { const tun = new T.Mesh(new T.CylinderGeometry(.6, .6, 4, 10, 1, true), MATS.blue); tun.rotation.z = Math.PI / 2; tun.position.set(-972, .6, 118); root.add(tun); }
+  for (const [x, z] of [[-1101, 122], [-991, -122], [-1101, -122], [-991, 122]]) { B(x - 1.5, x + 1.5, z - 1.5, z + 1.5, 13.5, 14.6, 'concrete'); B(x - 1.2, x + 1.2, z - 1.2, z + 1.2, 14.6, 15.3, 'glass'); B(x - 1.6, x + 1.6, z - 1.6, z + 1.6, 15.3, 15.6, 'roof'); }
+  { const d = new T.Mesh(new T.SphereGeometry(1.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2.3), MATS.white); d.position.set(-956, 9.6, 44); d.rotation.x = Math.PI / 2.6; root.add(d); B(-956.15, -955.85, 43.85, 44.15, 9, 9.6, 'steel'); }
+  B(-985.2, -984.8, 140.8, 141.2, 0, 10, 'steel'); const sirenHead = box(.8, .8, .8, MATS.redLamp, -985, 10.4, 141, root);
+  for (const [x, z] of [[-940, -40], [-940, 40], [-1130, -60], [-1130, 60], [-1046, -24]]) { B(x - .2, x + .2, z - .2, z + .2, 0, .7, 'red'); B(x - .3, x + .3, z - .08, z + .08, .45, .55, 'red'); }
+  const domes = []; for (const [x, z] of [[-1076, 60], [-1016, 60], [-1076, 130], [-1016, 130]]) { B(x - .06, x + .06, z - .06, z + .06, 0, 5, 'steel'); const dm = new T.Mesh(new T.SphereGeometry(.3, 10, 6), MATS.dark); dm.position.set(x, 5, z); root.add(dm); domes.push(dm); }
+  B(-1069.5, -1067.5, -86.9, -86.6, 10.6, 11.6, 'steel'); const bell = new T.Mesh(new T.ConeGeometry(.35, .5, 10), mat(0xc9a13a, { metalness: .8, roughness: .3 })); bell.position.set(-1068.5, 10.9, -86.2); root.add(bell);
+  flat(28, 15, MATS.court, -1064, .041, 118); for (const z of [111.5, 124.5]) { B(-1064.1, -1063.9, z - .1, z + .1, 0, 3, 'steel'); B(-1064.8, -1063.2, z - .05, z + .05, 2.6, 3.6, 'white'); }
+  building(-1028, -1014, -64, -40, 7, 'concrete', 'GYM'); windows(-1028, -1014, -40, 1, 1);
+  const motion = []; for (let x = X0 + 20; x < X1p; x += 45) for (const z of [Z0 - OF - .3, Z1 + OF + .3]) { const l = box(.5, .3, .3, MATS.lamp, x, 5.6, z, root); motion.push(l); }
   /* build the instanced boxes */
   const O = new T.Object3D();
   for (const [k, list] of Object.entries(BOXES)) {
@@ -199,7 +240,14 @@ try {
   for (let k = 0; k < (TOUCH_ ? 3 : 4); k++) { const p = add('rifle', ring[k][0], ring[k][1], { path: ring }); p.pi = (k + 1) % 4; }
   for (let k = 0; k < 3; k++) add('baton', rand(YX0 + 6, YX1 - 6), rand(YZ0 + 8, YZ1 - 8));
   for (let k = 0; k < 3; k++) { const h = add('handler', -956 + k * 5, 90 + k * 8, { path: [[-950, 90], [-950, 140], [-1000, 140], [-1000, 90]] }); h.dog = { m: dogMesh(), x: h.x + 1, z: h.z, yaw: 0, loose: false, ph: 0, bite: 0 }; }
-  for (let k = 0; k < (TOUCH_ ? 9 : 14); k++) add('inmate', rand(YX0 + 4, YX1 - 4), rand(YZ0 + 4, YZ1 - 4));
+  for (let k = 0; k < (TOUCH_ ? 11 : 16); k++) { const p = add('inmate', rand(YX0 + 4, YX1 - 4), rand(YZ0 + 4, YZ1 - 4)); p.role = ['ball', 'ball', 'ball', 'ball', 'lift', 'lift', 'sit', 'sit', 'sit', 'pullup'][k] || 'walk'; }
+  /* the basketball, the benches and the bars the inmates use */
+  const ball = new T.Mesh(new T.SphereGeometry(.13, 10, 8), MATS.orange); root.add(ball);
+  const SPOTS = { ball: [[-1070, 47], [-1066, 53], [-1060, 47], [-1058, 53]], lift: [[-1027.5, 45.2], [-1021.5, 45.2]], sit: [[-1070, 74.3], [-1070, 75.7], [-1024, 74.3]], pullup: [[-1040.8, 56.6]] };
+  const roleIdx = {};
+  for (const p of people) if (p.role && SPOTS[p.role]) { const i = roleIdx[p.role] = (roleIdx[p.role] || 0); const sp = SPOTS[p.role][i]; if (sp) { p.spot = sp; p.x = sp[0]; p.z = sp[1]; roleIdx[p.role]++; } else p.role = 'walk'; }
+  const ballers = () => people.filter(p => p.role === 'ball' && !p.dead);
+  const bl = { from: 0, to: 1, t: 0, dur: .9 };
 
   /* ---------- behaviour ---------- */
   const inside = (x, z) => x > X0 && x < X1p && z > Z0 && z < Z1;
@@ -259,7 +307,17 @@ try {
           if (g.loose && d < 1.3 && (g.bite -= dt) <= 0) { g.bite = .8; hurt(7); Audio_.noise(.08, .3, 900); Audio_.tone(rand(500, 700), .08, .12, 'sawtooth'); }
           if (g.loose && SFX.gate && SFX.gate('bark' + people.indexOf(p), 900) && near(g.x, g.z, 60)) { Audio_.tone(rand(380, 520), .09, .16 * clamp(1 - Math.hypot(g.x - P.x, g.z - P.z) / 60, 0, 1), 'sawtooth'); }
         }
+      } else if (p.kind === 'inmate' && !hot && p.spot && p.role !== 'walk') {
+        const lg = p.m.legs, ar = p.m.arms, tt = performance.now() / 1000 + p.t;
+        p.x = p.spot[0]; p.z = p.spot[1]; p.y = 0;
+        if (p.role === 'ball') { const bs = ballers(), me = bs.indexOf(p), other = bs[(me + 1) % bs.length]; if (other) p.yaw = Math.atan2(other.x - p.x, other.z - p.z); if (ar) { ar[0].rotation.x = ar[1].rotation.x = -1 - Math.sin(tt * 6) * .3; } if (lg) { lg[0].rotation.x = Math.sin(tt * 6) * .25; lg[1].rotation.x = -lg[0].rotation.x; } p.y = Math.max(0, Math.sin(tt * 3 + me) * .12); }
+        else if (p.role === 'lift') { p.m.rotation.x = -Math.PI / 2; p.y = .75; p.yaw = 0; if (ar) { const u = (Math.sin(tt * 2.2) + 1) / 2; ar[0].rotation.x = ar[1].rotation.x = -Math.PI + u * .9; } }
+        else if (p.role === 'sit') { p.y = -.35; p.yaw = p.spot[1] < 75 ? 0 : Math.PI; if (lg) lg[0].rotation.x = lg[1].rotation.x = -1.45; if (ar) ar[0].rotation.x = -.6 + Math.sin(tt * 1.7) * .2; }
+        else if (p.role === 'pullup') { const u = (Math.sin(tt * 1.6) + 1) / 2; p.y = .4 + u * .6; if (ar) ar[0].rotation.x = ar[1].rotation.x = -Math.PI; if (lg) lg[0].rotation.x = lg[1].rotation.x = -.3; }
+        p.m.position.set(p.x, p.y, p.z); p.m.rotation.y = p.yaw; if (p.role !== 'lift') p.m.rotation.x = 0;
+        continue;
       } else if (p.kind === 'inmate') {
+        if (p.m.rotation.x) p.m.rotation.x = 0;
         if (hot && near(p.x, p.z, 40)) { const dx = p.x - P.x, dz = p.z - P.z, d = Math.hypot(dx, dz) || 1; walkTo(p, clamp(p.x + dx / d * 6, YX0 + 2, YX1 - 2), clamp(p.z + dz / d * 6, YZ0 + 2, YZ1 - 2), 4.4, dt); }
         else if (!p.tgt || walkTo(p, p.tgt[0], p.tgt[1], 1.1, dt)) { p.idle = rand(2, 7); p.tgt = [rand(YX0 + 4, YX1 - 4), rand(YZ0 + 4, YZ1 - 4)]; }
       }
@@ -305,7 +363,25 @@ try {
     beamM.opacity = .02 + night * .1;
     for (const b of beams) { b.a += dt * (alarm.on ? 1.6 : .35); const tx = alarm.on ? P.x : CX + Math.cos(b.a) * 80, tz = alarm.on ? P.z : Math.sin(b.a * 1.3) * 120; b.m.lookAt(tx, 0, tz); b.m.rotateX(Math.PI / 2); }
   }
-  const stepAll = FXM.guard('prison', dt => { stepGates(dt); stepLights(dt); stepPeople(dt); });
+  function stepProps(dt) {
+    if (!root.visible) return;
+    const bs = ballers();
+    if (bs.length >= 2) {
+      bl.t += dt; if (bl.t >= bl.dur) { bl.t = 0; bl.from = bl.to % bs.length; bl.to = (bl.from + 1 + (Math.random() * (bs.length - 1) | 0)) % bs.length; }
+      const a = bs[bl.from % bs.length], b = bs[bl.to % bs.length], k = bl.t / bl.dur;
+      const bx = lerp(a.x, b.x, k), bz = lerp(a.z, b.z, k), by = 1.2 + Math.sin(k * Math.PI) * 1.4 - (k > .45 && k < .55 ? 1 : 0) * .9;
+      ball.position.set(bx, Math.max(.13, by), bz); ball.visible = true;
+    } else ball.visible = false;
+    const tt = performance.now() / 1000;
+    sirenHead.material = alarm.on ? (Math.floor(tt * 4) % 2 ? MATS.redLamp : MATS.dark) : MATS.dark;
+    for (const d of domes) d.rotation.y = tt * .6;
+    boom.rotation.x = near(-898, 0, 22) || window.__prisonGateOpen ? lerp(boom.rotation.x, -Math.PI / 2.2, Math.min(1, dt * 2)) : lerp(boom.rotation.x, 0, Math.min(1, dt * 2));
+    for (const l of motion) l.visible = alarm.on > 0 || (typeof darkness === 'function' && darkness() > .4 && Math.hypot(P.x - l.position.x, P.z - l.position.z) < 30);
+    bell.rotation.z = alarm.on ? Math.sin(tt * 6) * .4 : 0;
+    /* guards and dogs on the spot look around */
+    for (const p of people) if (p.guard && !p.dead && p.kind !== 'tower' && p.m.children[0]) { const head = p.m.children.find(c => c.position && c.position.y > 1.7); if (head) head.rotation.y = Math.sin(tt * .9 + p.t) * .6; }
+  }
+  const stepAll = FXM.guard('prison', dt => { stepGates(dt); stepLights(dt); stepPeople(dt); stepProps(dt); });
   const _tickPR = tick;
   tick = dt => { _tickPR(dt); if (state === 'play' || state === 'down') stepAll(Math.min(dt, .05)); };
 
@@ -313,6 +389,6 @@ try {
     bounds: { x0: X0, x1: X1p, z0: Z0, z1: Z1 }, inside,
     gate: { x: X1p + 10, z: 0 }, release: { x: -921, z: -14, yaw: Math.PI / 2 }, intake: { x: -956, z: -24 },
     yardView: { x: -1046, z: 84 }, parked, people, get alarm() { return alarm.on; },
-    parts: 50,
+    parts: 80,
   };
 } catch (e) { console.error('prison: this feature failed to start and is off', e); }

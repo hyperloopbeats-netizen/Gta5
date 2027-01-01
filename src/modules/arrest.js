@@ -145,6 +145,8 @@ try {
     if (m.legs) { m.legs[0].rotation.x = -1.3 * k; m.legs[1].rotation.x = .2 * k; }
   }
   function placeRide() {
+    /* arrested inside a shop or flat: leave the inside rooms first */
+    if (typeof INNER !== 'undefined' && INNER.on && typeof dropInner === 'function') { dropInner(); INNER.on = false; if (typeof floor12 !== 'undefined') floor12 = 0; }
     const prison = S.prison && window.__prison;
     let from, to;
     if (prison) { from = { x: -866, z: -3 }; to = { x: -948, z: -3 }; window.__prisonGateOpen = true; }

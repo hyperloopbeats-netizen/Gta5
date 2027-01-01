@@ -52,12 +52,23 @@ test('police gear upgrades on every 5th wave', () => {
   assert.equal(FXM.gearTier(99), 4);
   assert.deepEqual(plain(FXM.wavePlan(4).gear), []);
   assert.deepEqual(plain(FXM.wavePlan(5).gear), ['mg']);
-  assert.deepEqual(plain(FXM.wavePlan(10).gear), ['mg', 'grenade']);
-  assert.deepEqual(plain(FXM.wavePlan(15).gear), ['mg', 'grenade', 'rocket']);
-  assert.deepEqual(plain(FXM.wavePlan(20).gear), ['mg', 'grenade', 'rocket', 'chopper']);
+  assert.deepEqual(plain(FXM.wavePlan(10).gear), ['mg', 'rocket']);
+  assert.deepEqual(plain(FXM.wavePlan(15).gear), ['mg', 'rocket', 'grenade']);
+  assert.deepEqual(plain(FXM.wavePlan(20).gear), ['mg', 'rocket', 'grenade', 'chopper']);
   assert.equal(FXM.wavePlan(19).choppers, 0);
   assert.ok(FXM.wavePlan(20).choppers >= 1);
-  assert.ok(FXM.wavePlan(30).cars <= 6);
+});
+
+test('wave sizes: one car, then two, up to four, and a SWAT unit every fifth wave', () => {
+  assert.equal(FXM.wavePlan(1).cars, 1);
+  assert.equal(FXM.wavePlan(2).cars, 2);
+  assert.equal(FXM.wavePlan(4).cars, 4);
+  assert.equal(FXM.wavePlan(5).cars, 4);
+  assert.equal(FXM.wavePlan(4).units, 0);
+  assert.equal(FXM.wavePlan(5).units, 1);
+  assert.equal(FXM.wavePlan(10).units, 2);
+  assert.ok(FXM.wavePlan(40).units <= 3);
+  assert.equal(FXM.wavePlan(9).footCops, 0);
 });
 
 test('officers in an upgraded wave carry a mix of gear', () => {

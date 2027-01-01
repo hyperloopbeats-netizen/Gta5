@@ -1,9 +1,10 @@
 /* =====================================================================
    HEAVY POLICE: ENFORCER TRUCKS, SWAT TRANSPORTERS, THE COMMAND POST,
    NEGOTIATION BREAKS AND A WAY OUT
-   - Enforcer: an armoured, boxy police truck with a push bar that joins
-     the chase from two stars. It is tough and rams hard.
-   - SWAT transporter: a big armoured van from three stars. When it stops
+   - Enforcer: an armoured, boxy police truck with a push bar. From wave 3
+     one of the wave's cars is an Enforcer, with its officers.
+   - SWAT transporter: a big armoured van, one with every fifth wave
+     (wave 5 has one, wave 10 two, up to three). When it stops
      near you, a six-officer SWAT team runs out of the back and moves as
      one unit: the leader bounds forward, the team follows in a wedge,
      they stop together and fire together.
@@ -63,6 +64,16 @@ try {
     return c;
   }
 
+  /* a normal running step for officers moved by these modules: legs and the free arm swing,
+     a slight lean forward at speed, nothing bouncy */
+  const runAnim = (p, sp, dt, aiming) => {
+    const m = p.mesh; if (!m || !m.legs) return;
+    const a = clamp(sp / 5, 0, 1); p.rph = (p.rph || 0) + dt * (3 + sp * 1.9);
+    m.legs[0].rotation.x = Math.sin(p.rph) * .85 * a; m.legs[1].rotation.x = -m.legs[0].rotation.x;
+    if (m.arms) { m.arms[0].rotation.x = -Math.sin(p.rph) * .6 * a; if (!aiming) m.arms[1].rotation.x = Math.sin(p.rph) * .6 * a; }
+    m.rotation.x = a * .1;
+  };
+  window.__runAnim = runAnim;
   /* ---------- SWAT teams ---------- */
   const teams = [];
   function swatMesh(p) {
@@ -108,7 +119,9 @@ try {
         let tx = k === 0 ? lead.x + (moving ? Math.sin(tm.yaw) * 5 : 0) : lead.x + ox * cs + oz * sn;
         let tz = k === 0 ? lead.z + (moving ? Math.cos(tm.yaw) * 5 : 0) : lead.z - ox * sn + oz * cs;
         const dx = tx - p.x, dz = tz - p.z, dd = Math.hypot(dx, dz), sp = k === 0 ? (moving ? (push ? 6 : 4.6) : 0) : 5.6;
-        if (dd > .25 && sp > 0) { const s = Math.min(dd, sp * dt); p.x += dx / dd * s; p.z += dz / dd * s; collide(p, .4); }
+        let moved = 0;
+        if (dd > .25 && sp > 0) { const s = Math.min(dd, sp * dt); p.x += dx / dd * s; p.z += dz / dd * s; collide(p, .4); moved = s / Math.max(dt, .001); }
+        runAnim(p, moved, dt, tm.phase === 'fire');
         p.flee = 0; p.yaw = toYaw;
         if (p.mesh) { p.mesh.position.x = p.x; p.mesh.position.z = p.z; p.mesh.rotation.y = toYaw; if (p.mesh.arms) p.mesh.arms[1].rotation.x = tm.phase === 'fire' ? -1.55 : -.6; }
       });
@@ -135,7 +148,7 @@ try {
   let spawnT = 4;
   const heavy = kind => cars.filter(c => c.variant === kind && !c.dead);
   function stepSpawns(dt) {
-    if (!wanted || state !== 'play') return;
+    if (!wanted || state !== 'play') { if (!wanted) { wv.w = -1; const la = LA(); if (la && la.track) la.track.heavyPending = 0; } return; }
     for (const c of cars) {
       if (!c.variant || c.dead) continue;
       if (c.doorT > 0) { c.doorT -= dt; for (const dr of c.doors || []) dr.piv.rotation.y = dr.s * Math.min(1, (1.4 - c.doorT) * 3) * 1.5; }
@@ -144,17 +157,28 @@ try {
         if (d < 30 && (sp < 3 || (c.ai && c.ai.stuck > .8)) || d < 12) { c.driver = null; c.ai = null; deploy(c); }
       }
     }
-    if ((spawnT -= dt) > 0) return;
-    spawnT = rand(9, 14);
-    const la = LA(); if (!la || !la.findCopSpawn) return;
-    const wantE = wanted >= 4 ? 2 : wanted >= 2 ? 1 : 0, wantT = wanted >= 5 ? 3 : wanted >= 4 ? 2 : wanted >= 3 ? 1 : 0;
-    const kind = heavy('transporter').length < wantT ? 'transporter' : heavy('enforcer').length < wantE ? 'enforcer' : null;
-    if (!kind) return;
-    const sp = la.findCopSpawn(50, 130, cars.filter(c => c.type === 'police').map(c => ({ x: c.x, z: c.z })));
-    if (!sp) return;
-    const c = makeHeavy(kind, sp);
-    if (c) banner('', kind === 'transporter' ? 'SWAT transporter inbound' : 'Police Enforcer joins the chase', '#ff6b7a', 1.8);
+    const la = LA(); if (!la || !la.findCopSpawn || !la.track) return;
+    const tr = la.track, w = tr.tdWave || 0;
+    /* each wave's SWAT units (one every fifth wave) leave a few seconds after its cars */
+    if (w !== wv.w) { wv.w = w; wv.units = FXM.wavePlan(Math.max(1, w)).units; wv.t = 8; wv.enf = w >= 3 ? 1 : 0; tr.heavyPending = wv.units; }
+    if (wv.units > 0 && !(tr.tdWaveDelay > 0) && (wv.t -= dt) <= 0) {
+      const sp = la.findCopSpawn(90, 150, cars.filter(c => c.type === 'police').map(c => ({ x: c.x, z: c.z })));
+      if (sp && makeHeavy('transporter', sp)) { wv.units--; tr.heavyPending = wv.units; wv.t = 7; banner('', 'SWAT unit dispatched with this wave', '#ff6b7a', 1.8); say('Dispatch', 'SWAT unit en route.'); }
+      else wv.t = 2;
+    }
+    /* from wave 3 one of the wave's cars is an armoured Enforcer, with its officers */
+    if (wv.enf > 0) {
+      const c = cars.find(c => c.type === 'police' && !c.variant && !c.dead && c.driver === 'ai' && c.tdWave === w && Math.hypot(c.x - P.x, c.z - P.z) > 45);
+      if (c) {
+        const sp = { x: c.x, z: c.z, yaw: c.yaw }, ai = c.ai, dep = c.tdDeployed || 0;
+        removeCar(c);
+        const e = makeHeavy('enforcer', sp);
+        if (e) { e.ai = ai || e.ai; e.tdDeployed = dep; e.tdCounted = false; wv.enf--; }
+      }
+    }
   }
+  const wv = { w: -1, units: 0, t: 0, enf: 0 };
+  void spawnT;
 
   /* ---------- the command post ---------- */
   const cmd = { on: false, truck: null, parts: [], pushT: 22, pushOn: 0, dish: null };
