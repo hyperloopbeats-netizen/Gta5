@@ -53,12 +53,39 @@
     });
     return hit;
   }
+  /* a tall fence or wall right ahead (for the CLIMB button) */
+  function aheadTall(dirx, dirz, reach) {
+    let hit = null;
+    near(P.x + dirx * reach / 2, P.z + dirz * reach / 2, reach, c => {
+      if (c.pane || (c.y0 || 0) > .3 || c.h < 1 || c.h > 4.6) return;
+      const w = c.x1 - c.x0, d = c.z1 - c.z0;
+      for (let s = .2; s <= reach; s += .2) {
+        const x = P.x + dirx * s, z = P.z + dirz * s;
+        if (x > c.x0 - .05 && x < c.x1 + .05 && z > c.z0 - .05 && z < c.z1 + .05) {
+          const depth = Math.abs(dirx) > Math.abs(dirz) ? w : d;
+          if (depth < 3 && (!hit || s < hit.s)) hit = { c, s, depth, thin: Math.min(w, d) < .5 };
+          break;
+        }
+      }
+    });
+    return hit;
+  }
+  let climbHit = null;
+  const climbBtn = document.createElement('button'); climbBtn.id = 'climbBtn'; climbBtn.type = 'button'; climbBtn.hidden = true; climbBtn.textContent = 'CLIMB';
+  climbBtn.style.cssText = 'position:fixed;left:-999px;top:-999px';
+  document.body.appendChild(climbBtn);
+  const climbNow = () => { const h = climbHit; if (!h || PK.climb || PK.vault) return; if (startMove('climb', h.hit, h.fx, h.fz)) { PK.climb.dur = .9 + h.hit.c.h * .22; climbBtn.hidden = true; return true; } return false; };
+  climbBtn.addEventListener('click', climbNow);
   const clearAt = (x, z) => { const p = { x, z, y: 0 }; const ox = p.x, oz = p.z; collide(p, .4); return Math.hypot(p.x - ox, p.z - oz) < .05; };
   function startMove(kind, hit, dirx, dirz) {
-    const over = hit.s + hit.depth + .55;
-    const tx = P.x + dirx * over, tz = P.z + dirz * over;
-    const land = topAt(tx, tz, hit.c.h + .3, .5);
-    if (!clearAt(tx, tz) && !land.h) return false;
+    /* land just past it, or a little further on if something stands right behind it */
+    let tx = 0, tz = 0, land = { h: 0 }, ok = false;
+    for (const extra of kind === 'climb' ? [.55, 1.1, 1.7, 2.4] : [.55, 1]) {
+      const over = hit.s + hit.depth + extra;
+      tx = P.x + dirx * over; tz = P.z + dirz * over; land = topAt(tx, tz, hit.c.h + .3, .5);
+      if (clearAt(tx, tz) || land.h) { ok = true; break; }
+    }
+    if (!ok) return false;
     PK[kind] = { t: 0, dur: kind === 'climb' ? .8 + hit.c.h * .12 : .42, x0: P.x, z0: P.z, y0: P.y, x1: tx, z1: tz, y1: land.h, top: hit.c.h, yaw: Math.atan2(dirx, dirz) };
     P.vy = 0;
     try { Audio_.noise(.08, .18, kind === 'climb' ? 900 : 600); } catch (e) {}
@@ -135,6 +162,21 @@
       }
     }
     if (!keys.Space) PK.spaceUsed = false;
+    /* running into something clearly below the waist, with room on the far side: you hop over it by yourself.
+       Walls, gates, doors and the boat are taller than this, so they stay solid */
+    const pushing = (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD) || (typeof stick !== 'undefined' && stick && Math.hypot(stick.x || 0, stick.y || 0) > .35);
+    if (!PK.flip && !PK.climb && !PK.vault && !keys.Space && pushing && P.y < .05) {
+      const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), hit = ahead(fx, fz, .9);
+      if (hit && hit.c.h - P.y <= .95 && hit.c.h >= .3 && hit.depth < 1.4 && !hit.c.boat && !hit.c.door && !hit.c.gate) startMove('vault', hit, fx, fz);
+    }
+    /* facing a tall fence or wall you can get over: the CLIMB button shows in the bottom-left slot */
+    climbHit = null;
+    if (!PK.flip && !PK.climb && !PK.vault && P.y < .05) {
+      const [fx, fz] = [Math.sin(P.yaw), Math.cos(P.yaw)];
+      const hit = aheadTall(fx, fz, 1.1);
+      if (hit && hit.c.h - P.y > .95 && hit.c.h <= 4.6 && !hit.c.boat) climbHit = { hit, fx, fz };
+    }
+    if (climbBtn.hidden !== !climbHit) climbBtn.hidden = !climbHit;
     /* the backflip */
     if (PK.flip) {
       PK.flip.t += dt; P.x -= Math.sin(P.yaw) * dt * 1.6; P.z -= Math.cos(P.yaw) * dt * 1.6;
@@ -166,5 +208,5 @@
   });
   const _tickPK = tick;
   tick = dt => { _tickPK(dt); pose(); };
-  window.__parkour = { get top() { return PK.top; }, get climbing() { return !!PK.climb; }, get vaulting() { return !!PK.vault; }, get flipping() { return !!PK.flip; }, topAt };
+  window.__parkour = { climbNow: () => climbNow(), get top() { return PK.top; }, get climbing() { return !!PK.climb; }, get vaulting() { return !!PK.vault; }, get flipping() { return !!PK.flip; }, topAt };
 })();

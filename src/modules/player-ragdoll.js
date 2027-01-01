@@ -103,7 +103,7 @@
     const gun = root.gun, model = root.model;
     /* the held gun is the weapon model: shown only with a gun out (never with fists), and the old
        placeholder box stays hidden so there is never a second gun in the hand */
-    const gunOut = !isGhost && !P.car && P.weapon > 0 && window.__ghostMode !== 'wakeup';
+    const gunOut = !isGhost && !P.car && (P.weapon > 0 || (window.__soaking && save.owned && save.owned.some((o, i) => o && i > 0))) && window.__ghostMode !== 'wakeup';
     if (model) model.visible = gunOut;
     root.traverse(o => {
       if (!o.isMesh) return;

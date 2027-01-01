@@ -25,7 +25,7 @@ try {
       ['#ctx', null, 'click'], ['#home15', 'button', 'click'], ['#homeRepair', 'button', 'pointerdown'], ['#mediaTV', 'button[data-a]', 'click'],
       ['#negotiator', 'button[data-a]', 'pointerdown'], ['#negBreak', 'button[data-a]', 'pointerdown'],
       ['#deco', null, 'click'], ['#getoff', null, 'click'], ['#edit14', 'button', 'click'], ['#xmasBtn', null, 'click'],
-      ['#travelBubble', null, 'click'],
+      ['#climbBtn', null, 'click'], ['#travelBubble', null, 'click'],
     ];
     /* cards that also carry words: their buttons come to the slot, and their words show as a subtitle */
     const CAPTIONS = [['#negotiator', 'p', 'Detective Hale'], ['#negBreak', 'p', 'Negotiation break']], saidCap = new Map();

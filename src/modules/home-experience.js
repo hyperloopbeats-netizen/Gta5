@@ -442,6 +442,7 @@
 
     // 4. Improved bathtub bubbles, ripple rings & relaxing warm water trickle audio
     bathGroup.visible = soaking;
+    window.__soaking = soaking;   /* in the bath he keeps his gun in hand, as in the earlier build (modules/player-ragdoll.js) */
     if (soaking && m.p) {
       const bp = m.p;
       bathGroup.position.set(bp.x, bp.y + 0.78, bp.z);

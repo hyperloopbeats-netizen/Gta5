@@ -109,6 +109,8 @@ MODULES = [
     ('modules/comic-police.js', 'Comic police chases'),
     ('modules/prison.js', 'Saltline State Prison'),
     ('modules/arrest.js', 'Arrests and booking'),
+    ('modules/car-jack.js', 'Police pull you out of a stolen car'),
+    ('modules/ammo-app.js', 'Ammo app on the phone and at the desk'),
     ('modules/swat-command.js', 'SWAT and the command post'),
     ('modules/police-breach.js', 'Police tactics and breaching'),
     ('modules/hospital-life.js', 'Hospital staff'),
