@@ -7,7 +7,7 @@ const asphalt = roadify(mat(0x343842)), pave = walkify(mat(0x8b909c)), lawnM = c
 const winM = new T.MeshStandardMaterial({ color: 0x86b4d6, metalness: .7, roughness: .1, emissive: 0xffd48a, emissiveIntensity: 0 });
 const solid10 = (x0, x1, z0, z1, h) => addCollider(Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1), h);
 const block10 = (w, h, d, m, x, y, z, hit) => { const b = box(w, h, d, m, x, y, z, scene); if (hit) solid10(x - w / 2, x + w / 2, z - d / 2, z + d / 2, y + h / 2); return b; };
-const roadRects10 = [], crosswalks10 = [];
+const roadRects10 = [];
 const onAnyRoad10 = (x, z, pad = 0) => roadRects10.some(r => x > r[0] - pad && x < r[1] + pad && z > r[2] - pad && z < r[3] + pad);
 const road10 = (x0, z0, x1, z1) => {
   const rx0 = Math.min(x0, x1), rx1 = Math.max(x0, x1), rz0 = Math.min(z0, z1), rz1 = Math.max(z0, z1);

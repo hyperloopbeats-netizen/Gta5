@@ -239,9 +239,7 @@ const USE15 = {
   workbench: ['Tinker at the bench', 'play', 0, 1.05, 'Tightening bolts'], toolchest: ['Grab a tool', 'reach', 0, .95, 'Got the spanner'], coatrack: ['Grab a jacket', 'reach', 0, .85, ''], art: ['Admire the art', 'stand', 0, 1.35, 'Nice piece'], picture: ['Look at the photo', 'stand', 0, 1.25, 'Good memories'],
 };
 const local15 = (p, lx, lz) => ({ x: p.x + lx * Math.cos(p.r) + lz * Math.sin(p.r), z: p.z - lx * Math.sin(p.r) + lz * Math.cos(p.r) });
-const localOff15 = (x, z, yaw, lx, lz) => ({ x: x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z: z - lx * Math.sin(yaw) + lz * Math.cos(yaw) });
 const sameFloor15 = (a, b) => Math.abs((a.y || 0) - (b.y || 0)) < 1.2;
-const fwdOf15 = p => ({ x: -Math.sin(p.r), z: -Math.cos(p.r) });
 const stairCenter15 = () => HM.x0 + 1.45;
 const stairYAt15 = z => clamp((z - (HM.cz - 4)) / 7.6, 0, 1) * 4;
 const onStairs15 = (x, z) => x > HM.x0 - .2 && x < HM.x0 + 3.0 && z > HM.cz - 4.7 && z < HM.cz + 4.3;
@@ -567,7 +565,6 @@ function resolveHomePair15(raw) {
 /* compute exact approach/seat/exit points + target yaws for Rook (her=false) or Lucia (her=true) */
 function stationPoses15(spec, her) {
   const p = spec.p, base = p.y + .08, mode = spec.mode;
-  const f = fwdOf15(p);
   let targetP = p, kind = USE15[p.id][1];
   let seat, approach, yaw, seatY = p.y;
   let routeOff = null;
@@ -1056,13 +1053,6 @@ function applyStationPose15(m, pose, her, t, k, roll, paired, lookAtPt) {
   al.rotation.set(alx * sk, 0, alz * sk);
   ar.rotation.set(arx * sk, 0, arz * sk);
   return { x, y: yBase, z, yaw };
-}
-
-/* legacy wrapper for any external caller */
-function pose15(m, p, her, t, roll) {
-  const spec = resolveHomePair15(p);
-  const pose = stationPoses15(spec, her);
-  applyStationPose15(m, pose, her, t, 1, roll, false, null);
 }
 
 const hearts15 = (() => {
