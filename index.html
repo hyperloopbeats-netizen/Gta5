@@ -788,6 +788,13 @@ body.lucia-docked #lucia-bar.docked .lb-btn::before{content:'';position:absolute
 #app.istouch #lucia-bar:not(.docked) .lb-btn,body:not(.lucia-docked) #app.istouch #lucia-bar .lb-btn{min-width:0;width:14px;height:14px;padding:0;border-radius:4px}
 body:not(.lucia-docked) #app.istouch #lucia-bar .lb-btn span{display:none}
 body:not(.lucia-docked) #app.istouch #lucia-bar .lb-btn svg{width:80%;height:80%}
+
+/* solid dark bands behind the top and bottom HUD on touch screens, sized by modules/hud-tidy.js */
+.hudBand{position:absolute;left:0;right:0;height:0;pointer-events:none;z-index:0;display:none}
+body.hud-bands .hudBand{display:block}
+#hudBandTop{top:0;background:linear-gradient(180deg,rgba(6,9,16,.97) 0%,rgba(6,9,16,.95) 88%,rgba(6,9,16,.0) 100%)}
+#hudBandBot{bottom:0;background:linear-gradient(0deg,rgba(6,9,16,.97) 0%,rgba(6,9,16,.95) 90%,rgba(6,9,16,0) 100%)}
+body.hud-bands #app.istouch #deck{background:none!important;border-top:0!important}
 /* =================================================================
    POLICE TRACK & FIND RADAR, ANIME-COMIC BLAST FX & 400 HP READOUT
    ================================================================= */
@@ -6427,9 +6434,9 @@ function driveCar(c, dt, throttle, steer, handbrake) {
     const into = c.vx * hit.x + c.vz * hit.z;
     if (into < 0) { c.vx -= hit.x * into * 1.35; c.vz -= hit.z * into * 1.35; if (-into > 6) { hurtCar(c, (-into - 6) * 2.2); crash(c, -into); impact(c, -into, p.x - hit.x * d.w / 2, p.z - hit.z * d.w / 2); } else if (Math.hypot(c.vx, c.vz) > 7 && Math.random() < dt * 40) sparks(p.x - hit.x * d.w / 2, .65, p.z - hit.z * d.w / 2, 5, -c.vx * .35, -c.vz * .35, 3); c.yaw += (k > 0 ? 1 : -1) * (nz * hit.x - nx * hit.z) * Math.min(-into, 12) * .006; }
   }
-  const lim = EDGE - 1.5;
+  const zMin = -EDGE + 1.5, zMax = EDGE + 44;   /* north shore and the far edge of the beach sand */
   if (Math.abs(c.x) > XW + 245) { c.x = clamp(c.x, -XW - 245, XW + 245); c.vx *= -.3; }
-  if (Math.abs(c.z) > lim) { c.z = clamp(c.z, -lim, lim); c.vz *= -.3; }
+  if (c.z < zMin || c.z > zMax) { c.z = clamp(c.z, zMin, zMax); c.vz *= -.3; }
   c.mesh.position.set(c.x, 0, c.z); c.mesh.rotation.set(0, c.yaw, clamp(s * .006, -.07, .07));
 }
 const speedOf = c => c.vx * Math.sin(c.yaw) + c.vz * Math.cos(c.yaw);
@@ -6632,7 +6639,7 @@ function updatePeds(dt) {
     p.hd += angDiff(want, p.hd) * Math.min(1, dt * (speed > 4 ? 9 : 6));
     p.v = p.v === undefined ? speed : p.v + (speed - p.v) * Math.min(1, dt * 5);
     p.x += Math.sin(p.hd) * p.v * dt; p.z += Math.cos(p.hd) * p.v * dt;
-    collide(p, .4); if (!p.inside) { p.x = clamp(p.x, -XW + 1, XW - 1); p.z = clamp(p.z, -EDGE + 1, EDGE + 40); }
+    collide(p, .4); if (!p.inside) { p.x = clamp(p.x, -XW - 244, XW + 244); p.z = clamp(p.z, -EDGE + 1, EDGE + 40); }   /* the world's real edges, not the old city line */
     /* hit by a car */
     for (const c of cars) {
       const sp = Math.hypot(c.vx, c.vz); if (sp < 3 || (c.y || 0) > 1.5 || Math.abs(c.x - p.x) > 4 || Math.abs(c.z - p.z) > 4) continue;
@@ -9662,7 +9669,7 @@ tick = raw => {
   hitDirT -= raw * 1.6;
   muzzleStar.visible = muzzleT > 0;
   if (burstLeft > 0 && P.cool <= 0 && state === 'play') { burstLeft--; if (P.weapon && WEAPONS[P.weapon].auto) fireGun(); }
-  if (!INNER.on && Math.abs(P.x) > EDGE) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 2); }
+  if (!INNER.on && Math.abs(P.x) > EDGE) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 44); }
   for (const p of peds) { p.mesh.visible = Math.abs(p.x - P.x) < 120 && Math.abs(p.z - P.z) < 120; if (p.swing > 0) { p.swing -= raw; p.mesh.arms[1].rotation.x = -1.6; } }
 };
 await loadStep(5, 52, 'The map');
@@ -15504,8 +15511,11 @@ window.__homeFreeLook15 = {
 
 /* Free Look drag-to-orbit, two-finger pinch-to-zoom, and desktop wheel zoom */
 if (typeof canvas !== 'undefined' && canvas) {
-  canvas.addEventListener('pointerdown', e => {
+  /* the drag is read from the whole screen, not only the canvas: on phones the touch look layer sits
+     over the canvas, so a canvas-only listener never heard the finger and Free Look seemed dead */
+  addEventListener('pointerdown', e => {
     if (!freeLook15 || !(me15 && me15.phase !== 'exit')) return;
+    if (e.target && e.target.closest && e.target.closest('button, #home15, #pad, #stick, #lucia-bar, .dlg, #ask, #pause')) return;
     freePointers15.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (freePointers15.size === 1) {
       freeLookDrag15 = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -19343,14 +19353,16 @@ await loadStep(16, 52, 'Upgrading Saltline');
     root.visible = !scopedHide;
     root.frustumCulled = false;
 
-    const gun = root.gun;
+    const gun = root.gun, model = root.model;
+    /* the held gun is the weapon model: shown only with a gun out (never with fists), and the old
+       placeholder box stays hidden so there is never a second gun in the hand */
+    const gunOut = !isGhost && !P.car && P.weapon > 0 && window.__ghostMode !== 'wakeup';
+    if (model) model.visible = gunOut;
     root.traverse(o => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
-      if (o === gun) {
-        o.visible = !isGhost && !P.car && P.weapon > 0 && window.__ghostMode !== 'wakeup';
-        return;
-      }
+      if (o === gun) { o.visible = false; return; }
+      if (model && (o === model || o.parent === model || (o.parent && o.parent.parent === model))) { if (o === model) o.visible = gunOut; return; }
       if (!isGhost) {
         o.visible = true;
         if (o.material && !Array.isArray(o.material)) {
@@ -20281,7 +20293,7 @@ await loadStep(17, 52, 'Ghost afterlife and hospital wake-up');
       if (!o.isMesh) return;
       o.frustumCulled = false;
       if (o === root.gun) {
-        o.visible = !on && P.weapon > 0 && !P.car && ghostPhase !== 'wakeup';
+        o.visible = false;   /* the weapon model is the held gun; this old box stays hidden */
         return;
       }
       if (on) {
@@ -20305,7 +20317,8 @@ await loadStep(17, 52, 'Ghost afterlife and hospital wake-up');
       }
     });
     root.visible = true;
-    if (root.gun && !on) root.gun.visible = P.weapon > 0 && !P.car && ghostPhase !== 'wakeup';
+    if (root.gun) root.gun.visible = false;
+    if (root.model) root.model.visible = !on && P.weapon > 0 && !P.car && ghostPhase !== 'wakeup';
   }
 
   /* build a still fallen copy of Rook's body + soft sky beacon at the death site */
@@ -27731,6 +27744,16 @@ await loadStep(28, 52, 'Upgrading vehicle entry, traffic flow, and crowds');
     updatePedFlowAndReactions(dt);
   };
 
+  /* the vehicle you are getting into stays put until the getting-in animation has finished */
+  const _driveCarET = driveCar;
+  driveCar = (c, dt, throttle, steer, handbrake) => {
+    if (entryCine && c === P.car) { c.vx = c.vz = 0; return _driveCarET(c, dt, 0, 0, true); }
+    return _driveCarET(c, dt, throttle, steer, handbrake);
+  };
+  if (typeof fly === 'function') {
+    const _flyET = fly;
+    fly = (c, dt, throttle, steer) => (entryCine && c === P.car) ? _flyET(c, dt, 0, 0) : _flyET(c, dt, throttle, steer);
+  }
   window.__entryTrafficPeds = {
     get cineActive() { return !!entryCine; },
     get cineCount() { return lastCineCount; },
@@ -32208,7 +32231,7 @@ await loadStep(35, 52, 'Connecting Saltline Online');
     setTimeout(() => cineFlash.classList.remove('hit'), 80);
   }
   function startIntroCine() {
-    introCine = { t: 0, dur: 6.8, shotIdx: -1 };
+    introCine = { t: 0, dur: 6.2, shotIdx: -1 };
     const nm = (profile && profile.displayName) || (save.mission > 0 ? 'Rook Vance' : 'Welcome to Port Calder');
     cineCardSub.textContent = user ? `${nm} · Saltline Online` : nm;
     cineEl.classList.add('on');
@@ -33501,6 +33524,14 @@ await loadStep(35, 52, 'Connecting Saltline Online');
       launchBusy = false;
       if (origGoHandler) origGoHandler();
       else { Audio_.init(); state = 'play'; show(null); lock(); }
+      /* every start begins on the path in front of your home, facing the street */
+      try {
+        if (typeof HM !== 'undefined' && HM.lot && !M && !P.car && !INNER.on) {
+          P.x = HM.cx; P.z = HM.lot.z0 - 3; P.y = 0; P.yaw = Math.PI; P.vy = 0;
+          if (P.mesh) { P.mesh.position.set(P.x, 0, P.z); P.mesh.rotation.set(0, P.yaw, 0); }
+          camYaw = P.yaw;
+        }
+      } catch (e) { console.error('start at home', e); }
       startIntroCine();
       if (user && profile) {
         setTimeout(() => {
@@ -33517,25 +33548,9 @@ await loadStep(35, 52, 'Connecting Saltline Online');
     };
   }
 
-  /* Starting Cinematic Camera: raycast-safe high establishing shots + clear corridor sweeps -> panoramic orbit */
+  /* Starting cinematic camera: one slow pan from over the city down to you at home */
   const _cineDirVec = new T.Vector3();
   const _cineFromVec = new T.Vector3();
-  function findClearCineAngles(px, py, pz, baseYaw) {
-    const probes = [0, 0.78, -0.78, 1.57, -1.57, 2.35, -2.35, Math.PI];
-    const scored = probes.map(off => {
-      const a = baseYaw + off;
-      const dx = Math.sin(a), dz = Math.cos(a);
-      _cineFromVec.set(px, py + 3.6, pz);
-      _cineDirVec.set(dx, 0.14, dz).normalize();
-      const clear = typeof rayWorld === 'function' ? rayWorld(_cineFromVec, _cineDirVec, 46) : 46;
-      return { ang: a, clear };
-    });
-    scored.sort((a, b) => b.clear - a.clear);
-    const first = scored[0].ang;
-    /* Pick a second distinct angle roughly 90°–160° away with strong clearance */
-    const second = (scored.find(s => Math.abs(Math.atan2(Math.sin(s.ang - first), Math.cos(s.ang - first))) > 1.25) || scored[1] || scored[0]).ang;
-    return [first, second];
-  }
   function clampCineShot(cx, cy, cz, lx, ly, lz) {
     if (typeof rayWorld !== 'function') return [cx, cy, cz];
     const vx = cx - lx, vy = cy - ly, vz = cz - lz;
@@ -33565,72 +33580,17 @@ await loadStep(35, 52, 'Connecting Saltline Online');
     const px = P.x || 0, py = P.y || 0, pz = P.z || 0;
     const fy = P.yaw || 0;
 
-    if (!introCine.angles) {
-      introCine.angles = findClearCineAngles(px, py, pz, fy);
-      introCine.dur = 7.2;
-    }
-    const [angA, angB] = introCine.angles;
-
-    let shotIdx = 0;
-    let cx = px, cy = py + 12, cz = pz + 16;
-    let lx = px, ly = py + 1.5, lz = pz;
-
-    if (t < 1.8) {
-      // Shot 0: High unobstructed aerial establishing angle overlooking the district & character
-      shotIdx = 0;
-      const u = t / 1.8;
-      const ease = u * u * (3 - 2 * u);
-      const a = angA + lerp(-0.22, 0.2, ease);
-      const dist = lerp(34, 24, ease);
-      cx = px + Math.sin(a) * dist;
-      cz = pz + Math.cos(a) * dist;
-      cy = py + lerp(28, 19, ease);
-      ly = py + 1.6;
-    } else if (t < 3.45) {
-      // Shot 1: Wide clear corridor sweep aligned with the longest building-free sightline
-      shotIdx = 1;
-      const u = (t - 1.8) / 1.65;
-      const ease = u * u * (3 - 2 * u);
-      const a = angA + lerp(0.12, -0.18, ease);
-      const dist = lerp(19, 12.5, ease);
-      cx = px + Math.sin(a) * dist;
-      cz = pz + Math.cos(a) * dist;
-      cy = py + lerp(8.5, 5.2, ease);
-      ly = py + 1.55;
-    } else if (t < 4.9) {
-      // Shot 2: Opposite elevated cross-corridor shot framing skyline & player
-      shotIdx = 2;
-      const u = (t - 3.45) / 1.45;
-      const ease = u * u * (3 - 2 * u);
-      const a = angB + lerp(-0.18, 0.16, ease);
-      const dist = lerp(22, 14, ease);
-      cx = px + Math.sin(a) * dist;
-      cz = pz + Math.cos(a) * dist;
-      cy = py + lerp(13.5, 7.8, ease);
-      ly = py + 1.5;
-    } else if (t < introCine.dur) {
-      // Shot 3: Slow panoramic orbit tightening smoothly onto the character
-      shotIdx = 3;
-      const u = (t - 4.9) / (introCine.dur - 4.9);
-      const ease = u * u * (3 - 2 * u);
-      const ang = angA + ease * Math.PI * 1.25;
-      const dist = lerp(10.5, 4.6, ease);
-      const lift = lerp(3.9, 1.95, ease);
-      cx = px + Math.sin(ang) * dist;
-      cz = pz + Math.cos(ang) * dist;
-      cy = py + lift;
-      ly = py + lerp(1.35, 1.45, ease);
-      if (u > 0.1 && u < 0.88) cineCard.classList.add('on');
-      else cineCard.classList.remove('on');
-    } else {
-      endIntroCine();
-      return;
-    }
-
-    if (shotIdx !== introCine.shotIdx) {
-      introCine.shotIdx = shotIdx;
-      triggerCutFlash();
-    }
+    /* one continuous, slow camera pan of about six seconds: from high over the city, drifting
+       round and down until it comes to rest in front of you at your home, with you facing it */
+    if (!introCine.angles) { introCine.angles = [fy]; introCine.dur = 6.2; }
+    if (t >= introCine.dur) { endIntroCine(); return; }
+    const u = t / introCine.dur, ease = u * u * (3 - 2 * u);
+    const a = fy + lerp(-1.05, 0, ease);                       /* the pan: a slow third of a turn */
+    const dist = lerp(95, 5.2, Math.pow(ease, .85)), h = lerp(62, 1.9, Math.pow(ease, .9));
+    let cx = px + Math.sin(a) * dist, cy = py + h, cz = pz + Math.cos(a) * dist;
+    const lx = px + Math.sin(fy) * lerp(18, 0, ease), ly = py + lerp(6, 1.5, ease), lz = pz + Math.cos(fy) * lerp(18, 0, ease);
+    if (u > .55 && u < .95) cineCard.classList.add('on'); else cineCard.classList.remove('on');
+    if (introCine.shotIdx !== 0) { introCine.shotIdx = 0; triggerCutFlash(); }
 
     const [sx, sy, sz] = clampCineShot(cx, cy, cz, lx, ly, lz);
     camera.position.set(sx, sy, sz);
@@ -34920,8 +34880,16 @@ try {
       if (!ok) { if (key) { bar.style.left = bar.style.right = bar.style.bottom = bar.style.height = bar.style.transform = ''; key = ''; } return; }
       let k, st;
       if (onStick) {
-        const s = Math.max(7, Math.min(9, Math.floor((r.width - 2 * 2) / 3))), w = s * 3 + 2 * 2;
-        const left = Math.round(Math.max(4, Math.min(innerWidth - w - 4, r.left + r.width / 2 - w / 2))), bottom = Math.round(innerHeight - r.top + 14);
+        const s = Math.max(6, Math.min(8, Math.floor((r.width - 2 * 2) / 3))), w = s * 3 + 2 * 2;
+        const left = Math.round(Math.max(4, Math.min(innerWidth - w - 4, r.left + r.width / 2 - w / 2)));
+        /* sit above the stick, then rise above anything else in that spot so nothing overlaps */
+        let top = r.top - 12 - s;
+        const others = ['bars', 'hudInfo', 'drive', 'promptCard', 'deckStats', 'stats'].map(id => $(id)).filter(e => e && !e.hidden && e.offsetParent !== null);
+        for (let pass = 0; pass < 3; pass++) for (const e of others) {
+          const q = e.getBoundingClientRect(); if (!(q.width > 0 && q.height > 0)) continue;
+          if (q.right > left - 3 && q.left < left + w + 3 && q.bottom > top - 3 && q.top < top + s + 3) top = q.top - 6 - s;
+        }
+        const bottom = Math.round(innerHeight - top - s);
         k = `s${left},${bottom},${s}`; st = { s, css: { left: left + 'px', right: 'auto', transform: 'none', bottom: bottom + 'px', height: s + 'px' } };
       } else {
         const avail = r.left - 6 - 8, s = Math.max(7, Math.min(9, Math.floor((avail - 2 * 2) / 3), Math.round(r.height * .17)));
@@ -34945,6 +34913,8 @@ await loadStep(39, 52, 'Top HUD tidy-up');
 /* ---------- Top HUD tidy-up on touch screens ----------
    - The four quick gun buttons (MG, MINI, RPG, NADE) are gone; those guns are
      still picked with the GUN button and the weapon wheel.
+   - Solid dark bands sit behind the whole top HUD and the whole bottom
+     HUD (thumbstick, Lucia's buttons and the button pad).
    - The police wave panel sits under the four top-right buttons (speed,
      graphics, sound, pause), right-aligned with them, and below the story
      line when that line reaches under the buttons, so it never covers it.
@@ -34968,10 +34938,29 @@ try {
     key = k;
     Object.assign(panel.style, { top: Math.round(top) + 'px', right: right + 'px', left: 'auto', transform: 'none' });
   });
+  /* solid dark bands behind the top and bottom HUD on touch screens, sized to cover every part of it
+     (the top bar and story line; the thumbstick, Lucia's buttons and the button pad) */
+  const view = $('view');
+  const mk = id => { const d = document.createElement('div'); d.id = id; d.className = 'hudBand'; if (view && view.parentNode === app) app.insertBefore(d, view.nextSibling); else if (app) app.prepend(d); return d; };
+  const bandT = mk('hudBandTop'), bandB = mk('hudBandBot');
+  let bandKey = '';
+  const bottomOf = els => els.reduce((m, e) => { if (!e || e.hidden || e.offsetParent === null) return m; const r = e.getBoundingClientRect(); return r.height > 0 ? Math.max(m, r.bottom) : m; }, 0);
+  const topOf = els => els.reduce((m, e) => { if (!e || e.hidden || e.offsetParent === null) return m; const r = e.getBoundingClientRect(); return r.height > 0 ? Math.min(m, r.top) : m; }, innerHeight);
+  const bands = FXM.guard('hud bands', () => {
+    const on = app && app.classList.contains('istouch') && (state === 'play' || state === 'down');
+    document.body.classList.toggle('hud-bands', !!on);
+    if (!on) { bandT.style.height = bandB.style.height = '0px'; bandKey = ''; return; }
+    const top = bottomOf([$('hudTop'), $('ctlTop'), $('obj')]);
+    const lb = $('lucia-bar');
+    const bot = topOf([$('deck'), $('pad'), $('stick'), lb && lb.classList.contains('show') ? lb : null]);
+    const h1 = top > 0 ? Math.round(top + 6) : 0, h2 = bot < innerHeight ? Math.round(innerHeight - bot + 8) : 0, k = h1 + ',' + h2;
+    if (k === bandKey) return;
+    bandKey = k; bandT.style.height = h1 + 'px'; bandB.style.height = h2 + 'px';
+  });
   addEventListener('resize', () => { key = ''; place(); });
   addEventListener('orientationchange', () => { key = ''; setTimeout(place, 250); });
   const _tickHT = tick;
-  tick = dt => { _tickHT(dt); if ((t -= dt) <= 0) { t = .4; place(); } };
+  tick = dt => { _tickHT(dt); if ((t -= dt) <= 0) { t = .4; place(); bands(); } };
 } catch (e) { console.error('hud-tidy: this feature failed to start and is off', e); }
 /* =====================================================================
    SHOPS: take items off the shelves

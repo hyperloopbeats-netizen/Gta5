@@ -407,8 +407,11 @@ window.__homeFreeLook15 = {
 
 /* Free Look drag-to-orbit, two-finger pinch-to-zoom, and desktop wheel zoom */
 if (typeof canvas !== 'undefined' && canvas) {
-  canvas.addEventListener('pointerdown', e => {
+  /* the drag is read from the whole screen, not only the canvas: on phones the touch look layer sits
+     over the canvas, so a canvas-only listener never heard the finger and Free Look seemed dead */
+  addEventListener('pointerdown', e => {
     if (!freeLook15 || !(me15 && me15.phase !== 'exit')) return;
+    if (e.target && e.target.closest && e.target.closest('button, #home15, #pad, #stick, #lucia-bar, .dlg, #ask, #pause')) return;
     freePointers15.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (freePointers15.size === 1) {
       freeLookDrag15 = { id: e.pointerId, x: e.clientX, y: e.clientY };

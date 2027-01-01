@@ -14,8 +14,16 @@ try {
       if (!ok) { if (key) { bar.style.left = bar.style.right = bar.style.bottom = bar.style.height = bar.style.transform = ''; key = ''; } return; }
       let k, st;
       if (onStick) {
-        const s = Math.max(7, Math.min(9, Math.floor((r.width - 2 * 2) / 3))), w = s * 3 + 2 * 2;
-        const left = Math.round(Math.max(4, Math.min(innerWidth - w - 4, r.left + r.width / 2 - w / 2))), bottom = Math.round(innerHeight - r.top + 14);
+        const s = Math.max(6, Math.min(8, Math.floor((r.width - 2 * 2) / 3))), w = s * 3 + 2 * 2;
+        const left = Math.round(Math.max(4, Math.min(innerWidth - w - 4, r.left + r.width / 2 - w / 2)));
+        /* sit above the stick, then rise above anything else in that spot so nothing overlaps */
+        let top = r.top - 12 - s;
+        const others = ['bars', 'hudInfo', 'drive', 'promptCard', 'deckStats', 'stats'].map(id => $(id)).filter(e => e && !e.hidden && e.offsetParent !== null);
+        for (let pass = 0; pass < 3; pass++) for (const e of others) {
+          const q = e.getBoundingClientRect(); if (!(q.width > 0 && q.height > 0)) continue;
+          if (q.right > left - 3 && q.left < left + w + 3 && q.bottom > top - 3 && q.top < top + s + 3) top = q.top - 6 - s;
+        }
+        const bottom = Math.round(innerHeight - top - s);
         k = `s${left},${bottom},${s}`; st = { s, css: { left: left + 'px', right: 'auto', transform: 'none', bottom: bottom + 'px', height: s + 'px' } };
       } else {
         const avail = r.left - 6 - 8, s = Math.max(7, Math.min(9, Math.floor((avail - 2 * 2) / 3), Math.round(r.height * .17)));

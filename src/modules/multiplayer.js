@@ -158,7 +158,7 @@
     setTimeout(() => cineFlash.classList.remove('hit'), 80);
   }
   function startIntroCine() {
-    introCine = { t: 0, dur: 6.8, shotIdx: -1 };
+    introCine = { t: 0, dur: 6.2, shotIdx: -1 };
     const nm = (profile && profile.displayName) || (save.mission > 0 ? 'Rook Vance' : 'Welcome to Port Calder');
     cineCardSub.textContent = user ? `${nm} · Saltline Online` : nm;
     cineEl.classList.add('on');
@@ -1451,6 +1451,14 @@
       launchBusy = false;
       if (origGoHandler) origGoHandler();
       else { Audio_.init(); state = 'play'; show(null); lock(); }
+      /* every start begins on the path in front of your home, facing the street */
+      try {
+        if (typeof HM !== 'undefined' && HM.lot && !M && !P.car && !INNER.on) {
+          P.x = HM.cx; P.z = HM.lot.z0 - 3; P.y = 0; P.yaw = Math.PI; P.vy = 0;
+          if (P.mesh) { P.mesh.position.set(P.x, 0, P.z); P.mesh.rotation.set(0, P.yaw, 0); }
+          camYaw = P.yaw;
+        }
+      } catch (e) { console.error('start at home', e); }
       startIntroCine();
       if (user && profile) {
         setTimeout(() => {
@@ -1467,25 +1475,9 @@
     };
   }
 
-  /* Starting Cinematic Camera: raycast-safe high establishing shots + clear corridor sweeps -> panoramic orbit */
+  /* Starting cinematic camera: one slow pan from over the city down to you at home */
   const _cineDirVec = new T.Vector3();
   const _cineFromVec = new T.Vector3();
-  function findClearCineAngles(px, py, pz, baseYaw) {
-    const probes = [0, 0.78, -0.78, 1.57, -1.57, 2.35, -2.35, Math.PI];
-    const scored = probes.map(off => {
-      const a = baseYaw + off;
-      const dx = Math.sin(a), dz = Math.cos(a);
-      _cineFromVec.set(px, py + 3.6, pz);
-      _cineDirVec.set(dx, 0.14, dz).normalize();
-      const clear = typeof rayWorld === 'function' ? rayWorld(_cineFromVec, _cineDirVec, 46) : 46;
-      return { ang: a, clear };
-    });
-    scored.sort((a, b) => b.clear - a.clear);
-    const first = scored[0].ang;
-    /* Pick a second distinct angle roughly 90°–160° away with strong clearance */
-    const second = (scored.find(s => Math.abs(Math.atan2(Math.sin(s.ang - first), Math.cos(s.ang - first))) > 1.25) || scored[1] || scored[0]).ang;
-    return [first, second];
-  }
   function clampCineShot(cx, cy, cz, lx, ly, lz) {
     if (typeof rayWorld !== 'function') return [cx, cy, cz];
     const vx = cx - lx, vy = cy - ly, vz = cz - lz;
@@ -1515,72 +1507,17 @@
     const px = P.x || 0, py = P.y || 0, pz = P.z || 0;
     const fy = P.yaw || 0;
 
-    if (!introCine.angles) {
-      introCine.angles = findClearCineAngles(px, py, pz, fy);
-      introCine.dur = 7.2;
-    }
-    const [angA, angB] = introCine.angles;
-
-    let shotIdx = 0;
-    let cx = px, cy = py + 12, cz = pz + 16;
-    let lx = px, ly = py + 1.5, lz = pz;
-
-    if (t < 1.8) {
-      // Shot 0: High unobstructed aerial establishing angle overlooking the district & character
-      shotIdx = 0;
-      const u = t / 1.8;
-      const ease = u * u * (3 - 2 * u);
-      const a = angA + lerp(-0.22, 0.2, ease);
-      const dist = lerp(34, 24, ease);
-      cx = px + Math.sin(a) * dist;
-      cz = pz + Math.cos(a) * dist;
-      cy = py + lerp(28, 19, ease);
-      ly = py + 1.6;
-    } else if (t < 3.45) {
-      // Shot 1: Wide clear corridor sweep aligned with the longest building-free sightline
-      shotIdx = 1;
-      const u = (t - 1.8) / 1.65;
-      const ease = u * u * (3 - 2 * u);
-      const a = angA + lerp(0.12, -0.18, ease);
-      const dist = lerp(19, 12.5, ease);
-      cx = px + Math.sin(a) * dist;
-      cz = pz + Math.cos(a) * dist;
-      cy = py + lerp(8.5, 5.2, ease);
-      ly = py + 1.55;
-    } else if (t < 4.9) {
-      // Shot 2: Opposite elevated cross-corridor shot framing skyline & player
-      shotIdx = 2;
-      const u = (t - 3.45) / 1.45;
-      const ease = u * u * (3 - 2 * u);
-      const a = angB + lerp(-0.18, 0.16, ease);
-      const dist = lerp(22, 14, ease);
-      cx = px + Math.sin(a) * dist;
-      cz = pz + Math.cos(a) * dist;
-      cy = py + lerp(13.5, 7.8, ease);
-      ly = py + 1.5;
-    } else if (t < introCine.dur) {
-      // Shot 3: Slow panoramic orbit tightening smoothly onto the character
-      shotIdx = 3;
-      const u = (t - 4.9) / (introCine.dur - 4.9);
-      const ease = u * u * (3 - 2 * u);
-      const ang = angA + ease * Math.PI * 1.25;
-      const dist = lerp(10.5, 4.6, ease);
-      const lift = lerp(3.9, 1.95, ease);
-      cx = px + Math.sin(ang) * dist;
-      cz = pz + Math.cos(ang) * dist;
-      cy = py + lift;
-      ly = py + lerp(1.35, 1.45, ease);
-      if (u > 0.1 && u < 0.88) cineCard.classList.add('on');
-      else cineCard.classList.remove('on');
-    } else {
-      endIntroCine();
-      return;
-    }
-
-    if (shotIdx !== introCine.shotIdx) {
-      introCine.shotIdx = shotIdx;
-      triggerCutFlash();
-    }
+    /* one continuous, slow camera pan of about six seconds: from high over the city, drifting
+       round and down until it comes to rest in front of you at your home, with you facing it */
+    if (!introCine.angles) { introCine.angles = [fy]; introCine.dur = 6.2; }
+    if (t >= introCine.dur) { endIntroCine(); return; }
+    const u = t / introCine.dur, ease = u * u * (3 - 2 * u);
+    const a = fy + lerp(-1.05, 0, ease);                       /* the pan: a slow third of a turn */
+    const dist = lerp(95, 5.2, Math.pow(ease, .85)), h = lerp(62, 1.9, Math.pow(ease, .9));
+    let cx = px + Math.sin(a) * dist, cy = py + h, cz = pz + Math.cos(a) * dist;
+    const lx = px + Math.sin(fy) * lerp(18, 0, ease), ly = py + lerp(6, 1.5, ease), lz = pz + Math.cos(fy) * lerp(18, 0, ease);
+    if (u > .55 && u < .95) cineCard.classList.add('on'); else cineCard.classList.remove('on');
+    if (introCine.shotIdx !== 0) { introCine.shotIdx = 0; triggerCutFlash(); }
 
     const [sx, sy, sz] = clampCineShot(cx, cy, cz, lx, ly, lz);
     camera.position.set(sx, sy, sz);

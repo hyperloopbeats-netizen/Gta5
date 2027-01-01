@@ -100,14 +100,16 @@
     root.visible = !scopedHide;
     root.frustumCulled = false;
 
-    const gun = root.gun;
+    const gun = root.gun, model = root.model;
+    /* the held gun is the weapon model: shown only with a gun out (never with fists), and the old
+       placeholder box stays hidden so there is never a second gun in the hand */
+    const gunOut = !isGhost && !P.car && P.weapon > 0 && window.__ghostMode !== 'wakeup';
+    if (model) model.visible = gunOut;
     root.traverse(o => {
       if (!o.isMesh) return;
       o.frustumCulled = false;
-      if (o === gun) {
-        o.visible = !isGhost && !P.car && P.weapon > 0 && window.__ghostMode !== 'wakeup';
-        return;
-      }
+      if (o === gun) { o.visible = false; return; }
+      if (model && (o === model || o.parent === model || (o.parent && o.parent.parent === model))) { if (o === model) o.visible = gunOut; return; }
       if (!isGhost) {
         o.visible = true;
         if (o.material && !Array.isArray(o.material)) {

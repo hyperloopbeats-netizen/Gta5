@@ -843,6 +843,16 @@
     updatePedFlowAndReactions(dt);
   };
 
+  /* the vehicle you are getting into stays put until the getting-in animation has finished */
+  const _driveCarET = driveCar;
+  driveCar = (c, dt, throttle, steer, handbrake) => {
+    if (entryCine && c === P.car) { c.vx = c.vz = 0; return _driveCarET(c, dt, 0, 0, true); }
+    return _driveCarET(c, dt, throttle, steer, handbrake);
+  };
+  if (typeof fly === 'function') {
+    const _flyET = fly;
+    fly = (c, dt, throttle, steer) => (entryCine && c === P.car) ? _flyET(c, dt, 0, 0) : _flyET(c, dt, throttle, steer);
+  }
   window.__entryTrafficPeds = {
     get cineActive() { return !!entryCine; },
     get cineCount() { return lastCineCount; },

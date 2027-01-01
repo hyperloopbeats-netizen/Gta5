@@ -356,3 +356,10 @@ body.lucia-docked #lucia-bar.docked .lb-btn::before{content:'';position:absolute
 #app.istouch #lucia-bar:not(.docked) .lb-btn,body:not(.lucia-docked) #app.istouch #lucia-bar .lb-btn{min-width:0;width:14px;height:14px;padding:0;border-radius:4px}
 body:not(.lucia-docked) #app.istouch #lucia-bar .lb-btn span{display:none}
 body:not(.lucia-docked) #app.istouch #lucia-bar .lb-btn svg{width:80%;height:80%}
+
+/* solid dark bands behind the top and bottom HUD on touch screens, sized by modules/hud-tidy.js */
+.hudBand{position:absolute;left:0;right:0;height:0;pointer-events:none;z-index:0;display:none}
+body.hud-bands .hudBand{display:block}
+#hudBandTop{top:0;background:linear-gradient(180deg,rgba(6,9,16,.97) 0%,rgba(6,9,16,.95) 88%,rgba(6,9,16,.0) 100%)}
+#hudBandBot{bottom:0;background:linear-gradient(0deg,rgba(6,9,16,.97) 0%,rgba(6,9,16,.95) 90%,rgba(6,9,16,0) 100%)}
+body.hud-bands #app.istouch #deck{background:none!important;border-top:0!important}
