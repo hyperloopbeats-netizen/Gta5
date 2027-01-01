@@ -28,7 +28,9 @@
       music.master.disconnect();
       music.master.connect(musicEnv);
       musicEnv.connect(musicLPF);
-      musicLPF.connect(ac.destination);
+      /* into the HD studio chain when it is there (modules/hd-audio.js) */
+      const hd = window.__hdAudio;
+      musicLPF.connect(hd && hd.musicIn ? hd.musicIn(ac) : ac.destination);
       musicWired = true;
     } catch {}
   };
@@ -221,13 +223,15 @@
     const ac = music.ac;
     const ch = TV_CHANNELS[tvChan];
     const now = ac.currentTime;
+    /* through the TV speaker and the room when HD audio is on (modules/hd-audio.js) */
+    const hd = window.__hdAudio, out = hd && hd.tvDest ? hd.tvDest(ac) : ac.destination;
     const playTone = (freq, dur, vol, type = 'triangle') => {
       const o = ac.createOscillator(), g = ac.createGain();
       o.type = type; o.frequency.value = freq;
       g.gain.setValueAtTime(0.001, now);
       g.gain.linearRampToValueAtTime(vol, now + 0.02);
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      o.connect(g).connect(ac.destination);
+      o.connect(g).connect(out);
       o.start(now); o.stop(now + dur + 0.02);
     };
     const playNoise = (dur, vol, fc, type = 'bandpass') => {
@@ -240,12 +244,12 @@
       const g = ac.createGain();
       g.gain.setValueAtTime(vol, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      s.connect(f).connect(g).connect(ac.destination);
+      s.connect(f).connect(g).connect(out);
       s.start(now);
     };
     if (ch.kind === 'news') {
       const notes = [290, 330, 260, 390, 220];
-      playTone(notes[Math.floor(Math.random() * notes.length)], 0.14, 0.045, 'sine');
+      if (hd && hd.tvTalk) hd.tvTalk(ac, out, 0.5); else playTone(notes[Math.floor(Math.random() * notes.length)], 0.14, 0.045, 'sine');
       playNoise(0.08, 0.02, 1100);
       tvSoundT = 0.24 + Math.random() * 0.28;
     } else if (ch.kind === 'sports') {

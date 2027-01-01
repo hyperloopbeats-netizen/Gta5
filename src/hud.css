@@ -335,3 +335,13 @@ body.lucia-bar-on #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-
 body.ghost-mode #lucia-bar,body.ghost-wake #lucia-bar{display:none!important}
 
 
+/* Lucia's buttons docked in the bottom HUD, left of the pad's top row, the same height as its buttons (modules/lucia-dock.js) */
+body.lucia-docked #lucia-bar.docked{padding:0 3px;gap:4px;align-items:stretch;border-radius:10px;box-sizing:border-box;z-index:31}
+body.lucia-docked #lucia-bar.docked .lb-btn{height:100%!important;min-width:0;padding:0 8px;border-radius:9px}
+body.lucia-docked #lucia-bar.docked .lb-btn.on{transform:translateY(-4px) scale(1.04)}
+body.lucia-docked #lucia-bar.docked.narrow .lb-btn span{display:none}
+body.lucia-docked #lucia-bar.docked.narrow .lb-btn{padding:0 7px}
+body.lucia-docked #app.istouch #deck #bars{max-width:76px!important}
+body.lucia-bar-on.lucia-docked #app.istouch #promptCard{bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--pad-h) + 20px)}
+body.lucia-bar-on.lucia-docked #app.istouch #drive{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 12px)}
+body.lucia-bar-on.lucia-docked #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 46px)}

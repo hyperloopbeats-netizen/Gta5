@@ -210,7 +210,7 @@ boxScatter10(byWhite10, white10, false);
 boxScatter10(byDark10, dark10, true);
 boxScatter10(byHedge10, cm(0x3a7a3e), true);
 boxScatter10(byFlower10, mat(0xffffff, { roughness: .8 }), false);
-for (const sh of byShed10) solid10(sh.x - sh.sx / 2, sh.x + sh.sx / 2, sh.z - sh.sz / 2, sh.z + sh.sz / 2, sh.y + sh.sy / 2);
+for (const sh of byShed10) { solid10(sh.x - sh.sx / 2, sh.x + sh.sx / 2, sh.z - sh.sz / 2, sh.z + sh.sz / 2, sh.y + sh.sy / 2); sh.col = colliders[colliders.length - 1]; }
 /* finished Calder Hills perimeter promenade, seawall curb & double-rail guardrail fence (east, north & south) */
 {
   const pCurb = [], pRail = [], pPost = [], pCap = [];
@@ -250,7 +250,9 @@ for (const sh of byShed10) solid10(sh.x - sh.sx / 2, sh.x + sh.sx / 2, sh.z - sh
   boxScatter10(pCap, lit(0xffd27a), false);
 }
 window.__houses10 = houses10;
-window.__destructData = { trees10, byFence10, mailboxes10 };
+window.__destructData = { trees10, byFence10, mailboxes10,
+  /* backyard furniture, for modules/yard-breakables.js */
+  yard: { wood: byWood10, white: byWhite10, dark: byDark10, red: byRed10, teal: byTeal10, shed: byShed10, roof: byRoof10, hedge: byHedge10, flower: byFlower10 } };
 
 /* ---------- your house: a square modern home, black stucco, timber, glass and gold ---------- */
 const HM = { cx: EW0 + 44, cz: 6, w: 18, d: 18, H1: 4, H2: 8 };

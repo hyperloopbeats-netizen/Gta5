@@ -767,6 +767,16 @@ body.lucia-bar-on #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-
 body.ghost-mode #lucia-bar,body.ghost-wake #lucia-bar{display:none!important}
 
 
+/* Lucia's buttons docked in the bottom HUD, left of the pad's top row, the same height as its buttons (modules/lucia-dock.js) */
+body.lucia-docked #lucia-bar.docked{padding:0 3px;gap:4px;align-items:stretch;border-radius:10px;box-sizing:border-box;z-index:31}
+body.lucia-docked #lucia-bar.docked .lb-btn{height:100%!important;min-width:0;padding:0 8px;border-radius:9px}
+body.lucia-docked #lucia-bar.docked .lb-btn.on{transform:translateY(-4px) scale(1.04)}
+body.lucia-docked #lucia-bar.docked.narrow .lb-btn span{display:none}
+body.lucia-docked #lucia-bar.docked.narrow .lb-btn{padding:0 7px}
+body.lucia-docked #app.istouch #deck #bars{max-width:76px!important}
+body.lucia-bar-on.lucia-docked #app.istouch #promptCard{bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--pad-h) + 20px)}
+body.lucia-bar-on.lucia-docked #app.istouch #drive{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 12px)}
+body.lucia-bar-on.lucia-docked #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 46px)}
 /* =================================================================
    POLICE TRACK & FIND RADAR, ANIME-COMIC BLAST FX & 400 HP READOUT
    ================================================================= */
@@ -5733,6 +5743,169 @@ function rebindKey(binds, action, code, actions) {
   return out;
 }
 /* =================================================================
+   FX MATH: the numbers behind the gun, wall damage, police wave,
+   home repair and path smoothing upgrades. Plain functions with no
+   game state or three.js, tested in tests/fx-math.test.js.
+   ================================================================= */
+const FXM = (() => {
+  /* weapon index (WEAPONS[0..16]) -> class */
+  const CLASS = ['fist', 'pistol', 'smg', 'shotgun', 'rifle', 'magnum', 'sniper', 'shotgun', 'mg', 'launcher', 'grenade', 'smg', 'shotgun', 'rifle', 'dmr', 'anti', 'minigun'];
+  const weaponClass = i => CLASS[i] || 'pistol';
+
+  /* tracer colour, thickness, speed (m/s) and how long the bright head is, per class */
+  const TRACERS = {
+    fist: null,
+    pistol: { color: 0xffd36b, width: .8, speed: 210, head: 6 },
+    magnum: { color: 0xffa23a, width: 1.15, speed: 240, head: 8 },
+    smg: { color: 0xff7a2f, width: .7, speed: 200, head: 5 },
+    shotgun: { color: 0xff4a3a, width: .65, speed: 180, head: 4 },
+    rifle: { color: 0x7dff6a, width: 1.1, speed: 260, head: 9 },
+    dmr: { color: 0x59f0ff, width: 1.3, speed: 300, head: 11 },
+    sniper: { color: 0xbfe8ff, width: 1.7, speed: 360, head: 14 },
+    anti: { color: 0xffffff, width: 2.6, speed: 380, head: 18 },
+    mg: { color: 0xff46c8, width: 1.35, speed: 240, head: 9 },
+    minigun: { color: 0xb070ff, width: 1.2, speed: 250, head: 8 },
+    launcher: { color: 0xffb030, width: 2, speed: 90, head: 6 },
+    grenade: null,
+  };
+  const tracerStyle = i => TRACERS[weaponClass(i)] || null;
+
+  /* muzzle blast shape per class: core and outer colour, size, how long it lasts, side vents, a ring, sparks */
+  const MUZZLES = {
+    pistol: { core: 0xfff6d0, outer: 0xffb040, size: .9, life: .05, vents: 0, ring: false, sparks: 4, light: 2.6 },
+    magnum: { core: 0xfff1c0, outer: 0xff7a20, size: 1.35, life: .07, vents: 2, ring: false, sparks: 8, light: 3.6 },
+    smg: { core: 0xffe9b0, outer: 0xff8a30, size: .8, life: .04, vents: 0, ring: false, sparks: 3, light: 2.2 },
+    shotgun: { core: 0xfff0c8, outer: 0xff5a2a, size: 1.5, life: .08, vents: 0, ring: true, sparks: 14, light: 4.4 },
+    rifle: { core: 0xf4ffe0, outer: 0xffb84a, size: 1.15, life: .05, vents: 3, ring: false, sparks: 6, light: 3.2 },
+    dmr: { core: 0xeefcff, outer: 0x8ad8ff, size: 1.25, life: .06, vents: 3, ring: false, sparks: 6, light: 3.4 },
+    sniper: { core: 0xffffff, outer: 0x9fd8ff, size: 1.7, life: .09, vents: 2, ring: true, sparks: 10, light: 4.8 },
+    anti: { core: 0xffffff, outer: 0xffd080, size: 2.4, life: .12, vents: 2, ring: true, sparks: 18, light: 6 },
+    mg: { core: 0xffe6f6, outer: 0xff5ab8, size: 1.3, life: .05, vents: 4, ring: false, sparks: 7, light: 3.6 },
+    minigun: { core: 0xf2e6ff, outer: 0xa36bff, size: 1.2, life: .04, vents: 6, ring: false, sparks: 5, light: 3.4 },
+    launcher: { core: 0xfff3d0, outer: 0xff6a1a, size: 2.2, life: .14, vents: 0, ring: true, sparks: 16, light: 5.5 },
+  };
+  const muzzleStyle = i => MUZZLES[weaponClass(i)] || null;
+
+  /* a repeatable recoil pattern: the n-th shot of a string climbs, then sways left and right, scaled by the gun */
+  const KICK = { pistol: [.012, .004], magnum: [.03, .006], smg: [.006, .006], shotgun: [.035, .008], rifle: [.009, .005], dmr: [.016, .004], sniper: [.045, .004], anti: [.07, .01], mg: [.008, .009], minigun: [.004, .007], launcher: [.05, .01] };
+  function recoilKick(cls, n, aiming) {
+    const k = KICK[cls]; if (!k) return { pitch: 0, yaw: 0 };
+    const climb = k[0] * (1 + Math.min(n, 8) * .08), sway = k[1] * Math.sin(n * 1.7) * Math.min(1, n / 3);
+    const a = aiming ? .62 : 1;
+    return { pitch: climb * a, yaw: sway * a };
+  }
+
+  /* wall damage. The energy of one hit grows with damage and pellets; a spot that keeps getting hit heats up,
+     and a hot spot throws more pieces, bigger pieces and more dust, up to a cap */
+  const hitEnergy = (dmg, pellets = 1) => Math.max(.2, Math.min(6, (dmg * Math.sqrt(Math.max(1, pellets))) / 30));
+  const spotHeat = (heat, energy) => Math.min(12, heat + energy);
+  const coolSpot = (heat, dt) => Math.max(0, heat - dt * (.8 + heat * .22));
+  function spotEmission(heat) {
+    const h = Math.max(0, Math.min(12, heat));
+    return {
+      chunks: Math.round(2 + h * 2.4),          // pieces thrown per hit
+      size: .05 + h * .018,                     // piece size in metres
+      dust: Math.round(1 + h * .9),             // dust puffs per hit
+      drip: h > 2.5 ? (h - 2.5) * 5 : 0,        // pieces per second that keep falling out of a hot spot
+      crater: .35 + Math.min(1.6, h * .14),     // crater decal size
+    };
+  }
+  function blastDebris(radius, power) {
+    const e = Math.max(0, radius) * Math.max(.2, power || 1);
+    return { chunks: Math.min(90, Math.round(14 + e * 4.5)), size: Math.min(.9, .12 + e * .025), dust: Math.min(40, Math.round(6 + e * 1.6)), reach: 3 + e * .5 };
+  }
+
+  /* police waves. Every 5th wave upgrades the gear: 5 machine guns, 10 grenades, 15 rockets, 20 gunships */
+  const GEAR = ['pistol', 'mg', 'grenade', 'rocket', 'chopper'];
+  const gearTier = wave => Math.max(0, Math.min(4, Math.floor(Math.max(0, wave) / 5)));
+  function wavePlan(wave) {
+    const w = Math.max(1, wave | 0), tier = gearTier(w);
+    const gear = GEAR.slice(1, tier + 1);
+    return {
+      wave: w, tier, gear,
+      cars: Math.min(6, 1 + Math.floor((w + 1) / 2)),
+      footCops: Math.min(8, Math.floor(w / 2)),
+      /* of every ten officers, how many carry each upgrade */
+      mgShare: tier >= 1 ? Math.min(4, 2 + (w - 5) * .3) : 0,
+      grenadeShare: tier >= 2 ? Math.min(4, 1.5 + (w - 10) * .3) : 0,
+      rocketShare: tier >= 3 ? Math.min(3, 1 + (w - 15) * .25) : 0,
+      choppers: tier >= 4 ? Math.min(3, 1 + Math.floor((w - 20) / 5)) : 0,
+      barricades: Math.min(5, Math.floor(w / 2)),
+      breather: Math.max(2.2, 4.2 - w * .06),
+    };
+  }
+  /* which gear the n-th officer of a wave carries, spread evenly */
+  function officerGear(plan, n) {
+    const slot = n % 10;
+    const a = plan.rocketShare, b = a + plan.grenadeShare, c = b + plan.mgShare;
+    if (slot < Math.round(a)) return 'rocket';
+    if (slot < Math.round(b)) return 'grenade';
+    if (slot < Math.round(c)) return 'mg';
+    return 'pistol';
+  }
+
+  /* a car coming at a person on foot: how soon it reaches them (s) and which way to step, or null if it misses */
+  function dodge(px, pz, cx, cz, vx, vz, half = 1.6) {
+    const sp2 = vx * vx + vz * vz; if (sp2 < 9) return null;
+    const rx = px - cx, rz = pz - cz, t = (rx * vx + rz * vz) / sp2;
+    if (t < 0 || t > 2.2) return null;
+    const mx = rx - vx * t, mz = rz - vz * t, miss = Math.hypot(mx, mz);
+    if (miss > half + .9) return null;
+    const sp = Math.sqrt(sp2); let sx = -vz / sp, sz = vx / sp;
+    if (mx * sx + mz * sz < 0) { sx = -sx; sz = -sz; }
+    return { t, x: sx, z: sz, urgency: 1 - t / 2.2 };
+  }
+
+  /* home repair: glass costs by the pane, walls by how damaged they are; nothing to pay when nothing is broken */
+  function repairCost(panels) {
+    let cost = 0;
+    for (const p of panels) {
+      const d = Math.max(0, Math.min(1, 1 - p.hp / p.max));
+      if (d <= .02) continue;
+      cost += p.kind === 'glass' ? (p.hp <= 0 ? 120 : 45) : Math.round(30 + d * 110);
+    }
+    return Math.round(cost / 5) * 5;
+  }
+  /* damage state a panel shows: 0 fine, 1 chipped or cracked, 2 badly damaged, 3 broken through */
+  const panelStage = (hp, max) => hp <= 0 ? 3 : hp < max * .4 ? 2 : hp < max * .85 ? 1 : 0;
+
+  /* smooth paths. A quadratic Bezier and the corner it turns through */
+  function bez(p0, p1, p2, t) {
+    const u = 1 - t;
+    return { x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x, z: u * u * p0.z + 2 * u * t * p1.z + t * t * p2.z };
+  }
+  /* the corner of two lanes: lane A through a along (ax, az), lane B through b along (bx, bz); null when parallel */
+  function laneCorner(a, ax, az, b, bx, bz) {
+    const den = ax * bz - az * bx; if (Math.abs(den) < 1e-6) return null;
+    const t = ((b.x - a.x) * bz - (b.z - a.z) * bx) / den;
+    return { x: a.x + ax * t, z: a.z + az * t };
+  }
+  /* the nearest point on the curve to (x, z), as t, searched in steps */
+  function nearestT(p0, p1, p2, x, z, from = 0) {
+    let best = from, bd = Infinity;
+    for (let k = 0; k <= 16; k++) { const t = from + (1 - from) * k / 16, q = bez(p0, p1, p2, t), d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < bd) { bd = d; best = t; } }
+    return best;
+  }
+  /* a walker's target near a corner: blend the corner with the next one so they round it instead of pivoting */
+  function roundCorner(px, pz, c, next, r = 2.6) {
+    const d = Math.hypot(c.x - px, c.z - pz); if (d >= r) return c;
+    const k = 1 - d / r;
+    return { x: c.x + (next.x - c.x) * k * .55, z: c.z + (next.z - c.z) * k * .55 };
+  }
+  /* cruise speed for a turn of `angle` radians */
+  const turnSpeed = (angle, cruise = 11) => Math.max(4.2, cruise * (1 - Math.min(1, Math.abs(angle) / Math.PI) * .62));
+  /* a following speed that eases off with the gap instead of slamming to a stop */
+  const followSpeed = (gap, want, stop = 4.5) => gap <= stop ? 0 : Math.min(want, (gap - stop) * 1.3);
+
+  return {
+    weaponClass, tracerStyle, muzzleStyle, recoilKick, TRACERS, MUZZLES,
+    hitEnergy, spotHeat, coolSpot, spotEmission, blastDebris,
+    gearTier, wavePlan, officerGear, dodge,
+    repairCost, panelStage,
+    bez, laneCorner, nearestT, roundCorner, turnSpeed, followSpeed,
+  };
+})();
+/* =================================================================
    SURFACES: brick, stone, cracked paving and puddles, drawn in the
    shader from world position, so any wall or road can wear them
    ================================================================= */
@@ -5805,7 +5978,7 @@ const PAVE_FRAG = (slabs, puddle) => `{
 const WET_AFTER = 'roughnessFactor = mix(roughnessFactor, .04, wet_); metalnessFactor = mix(metalnessFactor, .78, wet_);';
 const roadify = m => worldShader(m, 'road', PAVE_FRAG(false, true), WET_AFTER);
 const walkify = m => worldShader(m, 'walk', PAVE_FRAG(true, true), WET_AFTER);
-await loadStep(0, 36, 'Building the city');
+await loadStep(0, 41, 'Building the city');
 const T = window.THREE;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -6413,20 +6586,28 @@ function updatePeds(dt) {
       p.aiming = hostile && see;
       if (p.aiming && state === 'play' && (p.cool -= dt) <= 0 && (!p.cop || wanted > 1 || P.weapon > 0)) {
         p.cool = rand(.8, 1.5); Audio_.noise(.12, clamp(.5 - d / 100, 0, .5), 2500);
-        const from = new T.Vector3(p.x, 1.45, p.z), to = new T.Vector3(P.x + rand(-.5, .5), P.y + 1.2, P.z + rand(-.5, .5)); tracer(from, to);
-        if (Math.random() < clamp(.6 - d / 90, .08, .55) * (P.car ? .35 : 1)) { if (P.car) npcCarHit(p, P.car), hurt(2); else hurt(7); }
+        /* a real round: walls, cars and glass between you and them stop it, so cover works */
+        const aimed = Math.random() < clamp(.6 - d / 90, .08, .55) * (P.car ? .35 : 1), miss = aimed ? .25 : 1.4 + d * .03;
+        const from = new T.Vector3(p.x + Math.sin(p.yaw) * .5, 1.45, p.z + Math.cos(p.yaw) * .5), to = new T.Vector3(P.x + rand(-miss, miss), P.y + 1.2 + rand(-.3, .3), P.z + rand(-miss, miss));
+        if (P.car) { if (aimed) { npcCarHit(p, P.car); hurt(2); } else tracer(from, to); }
+        else bullet(from, to.sub(from).normalize(), 95, 32, p);
       }
       if (p.cop && !P.car && d < 1.6 && state === 'play' && wanted && P.weapon === 0) { bustT += dt; if (bustT > 1.1) down('busted'); }
     } else if (p.flee > 0) {
       p.flee -= dt; speed = 5.2; tx = p.x * 2 - P.x; tz = p.z * 2 - P.z;
     } else {
-      const g = ringPoint(p.bi, p.bj, p.k); tx = g.x; tz = g.z;
-      if (Math.hypot(tx - p.x, tz - p.z) < 1) p.k = (p.k + 1) % 4;
+      /* round the block's corners instead of pivoting on them */
+      const g = ringPoint(p.bi, p.bj, p.k), r = FXM.roundCorner(p.x, p.z, g, ringPoint(p.bi, p.bj, (p.k + 1) % 4)); tx = r.x; tz = r.z;
+      if (Math.hypot(g.x - p.x, g.z - p.z) < 1.4) p.k = (p.k + 1) % 4;
       if (p.target) speed = 1.2;
     }
     const want = Math.atan2(tx - p.x, tz - p.z);
     p.yaw += angDiff(p.aiming && p.foe && p.yawLock !== undefined ? p.yawLock : want, p.yaw) * Math.min(1, dt * 8);
-    p.x += Math.sin(want) * speed * dt; p.z += Math.cos(want) * speed * dt;
+    /* heading and speed ease toward what they want, so walking paths curve and start and stop smoothly */
+    if (p.hd === undefined) p.hd = want;
+    p.hd += angDiff(want, p.hd) * Math.min(1, dt * (speed > 4 ? 9 : 6));
+    p.v = p.v === undefined ? speed : p.v + (speed - p.v) * Math.min(1, dt * 5);
+    p.x += Math.sin(p.hd) * p.v * dt; p.z += Math.cos(p.hd) * p.v * dt;
     collide(p, .4); p.x = clamp(p.x, -XW + 1, XW - 1); p.z = clamp(p.z, -EDGE + 1, EDGE + 40);
     /* hit by a car */
     for (const c of cars) {
@@ -6447,10 +6628,14 @@ function updatePeds(dt) {
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const nodeOk = (i, j) => i >= 0 && j >= 0 && i <= N && j <= N;
 function lanePoint(i, j, dir) { const [dx, dz] = DIRS[dir]; return { x: roadAt(i) - dz * 4, z: roadAt(j) + dx * 4 }; }
-function nextLeg(ai) {
+/* the way out of the next crossing, picked ahead of time so the car can plan the turn */
+function planLeg(ai) {
   const opts = [0, 1, 3].map(t => (ai.dir + t) % 4).filter(d => nodeOk(ai.i + DIRS[d][0], ai.j + DIRS[d][1]));
-  const dir = opts.length ? (opts.includes(ai.dir) && Math.random() < .55 ? ai.dir : pick(opts)) : (ai.dir + 2) % 4;
-  ai.dir = dir; ai.i += DIRS[dir][0]; ai.j += DIRS[dir][1];
+  return opts.length ? (opts.includes(ai.dir) && Math.random() < .55 ? ai.dir : pick(opts)) : (ai.dir + 2) % 4;
+}
+function nextLeg(ai) {
+  const dir = ai.nd !== undefined ? ai.nd : planLeg(ai);
+  ai.dir = dir; ai.i += DIRS[dir][0]; ai.j += DIRS[dir][1]; ai.nd = planLeg(ai); ai.turn = null;
 }
 function spawnTraffic(initial) {
   for (let n = 0; n < 20; n++) {
@@ -6461,21 +6646,46 @@ function spawnTraffic(initial) {
     const c = makeCar(pick(['sedan', 'sedan', 'hatch', 'hatch', 'truck', 'sport']), x, z, Math.atan2(dx, dz)); c.driver = 'ai'; c.ai = { i, j, dir, stuck: 0 }; return c;
   }
 }
+/* traffic follows its lane and rounds each crossing on a curve (FXM in fx-math.js), slowing for the turn
+   and easing off behind the car ahead instead of stopping dead */
+const TURN_R = 7;
 function trafficDrive(c, dt) {
-  const ai = c.ai; let t = lanePoint(ai.i, ai.j, ai.dir);
-  if (Math.hypot(t.x - c.x, t.z - c.z) < 8) { nextLeg(ai); t = lanePoint(ai.i, ai.j, ai.dir); }
-  const [dx, dz] = DIRS[ai.dir];
-  /* steer at a point a little way ahead in the lane */
-  const lane = lanePoint(ai.i, ai.j, ai.dir), along = (c.x - lane.x) * dx + (c.z - lane.z) * dz + 9;
-  const aim = { x: lane.x + dx * Math.min(along, 0), z: lane.z + dz * Math.min(along, 0) };
+  const ai = c.ai;
+  if (ai.nd === undefined) ai.nd = planLeg(ai);
+  const [dx, dz] = DIRS[ai.dir], [ex, ez] = DIRS[ai.nd], A = lanePoint(ai.i, ai.j, ai.dir), f = speedOf(c);
+  const along = (c.x - A.x) * dx + (c.z - A.z) * dz;           // negative before the crossing
+  const uturn = ai.nd === (ai.dir + 2) % 4, straight = ai.nd === ai.dir;
+  const corner = straight || uturn ? null : FXM.laneCorner(A, dx, dz, lanePoint(ai.i, ai.j, ai.nd), ex, ez);
+  let aim, want = 11;
+  if (corner) {
+    const p0 = { x: corner.x - dx * TURN_R, z: corner.z - dz * TURN_R }, p2 = { x: corner.x + ex * TURN_R, z: corner.z + ez * TURN_R };
+    const toP0 = (p0.x - c.x) * dx + (p0.z - c.z) * dz, slow = FXM.turnSpeed(Math.PI / 2);
+    if (!ai.turn && toP0 < 1) ai.turn = { u: 0 };
+    if (ai.turn) {
+      ai.turn.u = FXM.nearestT(p0, corner, p2, c.x, c.z, ai.turn.u);
+      aim = FXM.bez(p0, corner, p2, Math.min(1, ai.turn.u + .35));
+      want = slow;
+      if (ai.turn.u > .9) nextLeg(ai);
+    } else {
+      const ahead = Math.min(-toP0 + 7 + Math.max(0, f) * .4, 0);      // never aim past the start of the turn
+      aim = { x: p0.x + dx * ahead, z: p0.z + dz * ahead };
+      want = Math.min(11, slow + Math.max(0, toP0) * .45);
+    }
+  } else {
+    if (along > (uturn ? -8 : -1)) { nextLeg(ai); return; }
+    const la = Math.min(along + 9 + Math.max(0, f) * .3, 0);
+    aim = { x: A.x + dx * la, z: A.z + dz * la };
+    if (uturn) want = Math.min(11, 5 + Math.max(0, -along) * .4);
+  }
   const err = angDiff(Math.atan2(aim.x - c.x, aim.z - c.z), c.yaw);
-  let want = Math.abs(err) > .4 ? 6 : 11;
+  if (Math.abs(err) > .6) want = Math.min(want, 6);
   const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
-  const inFront = (o, range) => { const lz = (o.x - c.x) * fx + (o.z - c.z) * fz; return lz > 0 && lz < range && Math.abs((o.x - c.x) * fz - (o.z - c.z) * fx) < 2.2; };
-  if (cars.some(o => o !== c && inFront(o, 9)) || (!P.car && inFront(P, 8))) want = 0;
-  ai.stuck = Math.abs(speedOf(c)) < 1 ? ai.stuck + dt : 0;
+  let gap = 99;
+  for (const o of cars) { if (o === c) continue; const ox = o.x - c.x, oz = o.z - c.z; if (Math.abs(ox) > 16 || Math.abs(oz) > 16) continue; const lz = ox * fx + oz * fz; if (lz > 0 && lz < 16 && Math.abs(ox * fz - oz * fx) < 2.2) gap = Math.min(gap, lz); }
+  if (!P.car) { const ox = P.x - c.x, oz = P.z - c.z, lz = ox * fx + oz * fz; if (lz > 0 && lz < 10 && Math.abs(ox * fz - oz * fx) < 2.2) gap = Math.min(gap, lz); }
+  want = FXM.followSpeed(gap, want);
+  ai.stuck = Math.abs(f) < 1 ? ai.stuck + dt : 0;
   if (ai.stuck > 6) want = 5;
-  const f = speedOf(c);
   driveCar(c, dt, clamp((want - f) * .35, f > .3 ? -1 : 0, .8), clamp(err * 2.2, -1, 1), false);
 }
 function copDrive(c, dt) {
@@ -7439,7 +7649,7 @@ tick = rawDt => {
   updateRain(rawDt);
 };
 
-await loadStep(1, 36, 'Reflections and vehicles');
+await loadStep(1, 41, 'Reflections and vehicles');
 /* ================================================================================
    ENGINE 2: reflections, sparks, vehicle damage, motorcycle + helicopter
    ================================================================================ */
@@ -7952,7 +8162,7 @@ tick = raw => {
 };
 for (const c of cars) prepare(c);
 stock();
-await loadStep(2, 36, 'Sky, facades and weapons');
+await loadStep(2, 41, 'Sky, facades and weapons');
 /* ================================================================================
    ENGINE 3: sky, facades, car detail, weather audio, movement, guns, stores, partner
    ================================================================================ */
@@ -8608,7 +8818,7 @@ tick = raw => {
 const _frameAmb = updateRain;
 updateRain = dt => { _frameAmb(dt); Amb.update(dt); };
 updateSkyDome(0);
-await loadStep(3, 36, 'Controls');
+await loadStep(3, 41, 'Controls');
 /* ================================================================================
    ENGINE 4: black glass HUD and touch controls
    ================================================================================ */
@@ -8791,7 +9001,7 @@ if (TOUCH) {
   const _show = show;
   show = id => { if (id) { release.forEach(f => f()); firing = false; keys.Space = keys.KeyC = false; more.classList.remove('open'); moreBtn.classList.remove('on'); } _show(id); };
 }
-await loadStep(4, 36, 'Crews and venues');
+await loadStep(4, 41, 'Crews and venues');
 /* ================================================================================
    ENGINE 5: ballistics and glass, armed citizens, gangs and crews, big venues
    ================================================================================ */
@@ -9428,7 +9638,7 @@ tick = raw => {
   if (!INNER.on && Math.abs(P.x) > EDGE) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 2); }
   for (const p of peds) { p.mesh.visible = Math.abs(p.x - P.x) < 120 && Math.abs(p.z - P.z) < 120; if (p.swing > 0) { p.swing -= raw; p.mesh.arms[1].rotation.x = -1.6; } }
 };
-await loadStep(5, 36, 'The map');
+await loadStep(5, 41, 'The map');
 
 /* =================================================================
    ENGINE 6: map kernel (1 pixel = 1 metre) and working venue crews
@@ -9692,10 +9902,10 @@ panic = (x, z, r) => {
 };
 const _tick6 = tick;
 tick = dt => { _tick6(dt); if (state === 'play') updateCrews(dt); };
-await loadStep(6, 36, 'Pictures');
+await loadStep(6, 41, 'Pictures');
 /* the pictures are in assets/art.js, loaded by the page before this script */
 const ART = window.SALTLINE_ART || {};
-await loadStep(7, 36, 'Streets');
+await loadStep(7, 41, 'Streets');
 
 /* =================================================================
    ENGINE 7: one unified world from the supplied art, denser streets,
@@ -10012,7 +10222,7 @@ tick = dt => {
   for (let i = 0; i < shopSigns.length; i++) shopSigns[i].position.y = 8.4 + Math.sin(performance.now() / 600 + i) * .25;
 };
 daemon('load', 0, watchLoad);
-await loadStep(8, 36, 'Light and the beach');
+await loadStep(8, 41, 'Light and the beach');
 
 /* =================================================================
    ENGINE 8: richer light, walk-in places, daily life, the beach,
@@ -10399,7 +10609,7 @@ function clearLens() {
 const nightFill = new T.PointLight(0xc8d4ff, 0, 11, 1.4); scene.add(nightFill);
 const _tick8 = tick;
 tick = dt => { _tick8(dt); if (state !== 'play' && state !== 'down' && state !== 'title') return; nightFill.intensity = darkness() * 7; nightFill.position.set((P.x + camera.position.x) / 2, P.y + 3.4, (P.z + camera.position.z) / 2); clearLens(); updateContact(); updateUnits(); updateLife(dt); updateBeach(dt); };
-await loadStep(9, 36, 'Towers, crowds and music');
+await loadStep(9, 41, 'Towers, crowds and music');
 /* =================================================================
    ENGINE 9: towers, casino, outlets, posters, night spots, crowd,
    your own music, easing camera, finishing pass, frame budget
@@ -11079,7 +11289,7 @@ tick = raw => {
 };
 chip.hidden = true;
 for (const u of units) if (u.lid) fold(u.lid, 0);
-await loadStep(10, 36, 'Your home and the hills');
+await loadStep(10, 41, 'Your home and the hills');
 /* =================================================================
    ENGINE 10: your home, the hills, the west side, the long beach
    and waterpark, the Skyline train, flowing traffic, more of everyone
@@ -11292,7 +11502,7 @@ boxScatter10(byWhite10, white10, false);
 boxScatter10(byDark10, dark10, true);
 boxScatter10(byHedge10, cm(0x3a7a3e), true);
 boxScatter10(byFlower10, mat(0xffffff, { roughness: .8 }), false);
-for (const sh of byShed10) solid10(sh.x - sh.sx / 2, sh.x + sh.sx / 2, sh.z - sh.sz / 2, sh.z + sh.sz / 2, sh.y + sh.sy / 2);
+for (const sh of byShed10) { solid10(sh.x - sh.sx / 2, sh.x + sh.sx / 2, sh.z - sh.sz / 2, sh.z + sh.sz / 2, sh.y + sh.sy / 2); sh.col = colliders[colliders.length - 1]; }
 /* finished Calder Hills perimeter promenade, seawall curb & double-rail guardrail fence (east, north & south) */
 {
   const pCurb = [], pRail = [], pPost = [], pCap = [];
@@ -11332,7 +11542,9 @@ for (const sh of byShed10) solid10(sh.x - sh.sx / 2, sh.x + sh.sx / 2, sh.z - sh
   boxScatter10(pCap, lit(0xffd27a), false);
 }
 window.__houses10 = houses10;
-window.__destructData = { trees10, byFence10, mailboxes10 };
+window.__destructData = { trees10, byFence10, mailboxes10,
+  /* backyard furniture, for modules/yard-breakables.js */
+  yard: { wood: byWood10, white: byWhite10, dark: byDark10, red: byRed10, teal: byTeal10, shed: byShed10, roof: byRoof10, hedge: byHedge10, flower: byFlower10 } };
 
 /* ---------- your house: a square modern home, black stucco, timber, glass and gold ---------- */
 const HM = { cx: EW0 + 44, cz: 6, w: 18, d: 18, H1: 4, H2: 8 };
@@ -11867,7 +12079,7 @@ tick = raw => {
   winM.emissiveIntensity = darkness() * .9;
   if ((waveT -= raw) <= 0) { waveT = .1; }
 };
-await loadStep(11, 36, 'Indoors and radio');
+await loadStep(11, 41, 'Indoors and radio');
 /* =================================================================
    ENGINE 11: dry indoors, radio, solid people, street fights,
    a working casino, busy shops, shoppers, a bigger fleet, cyclists,
@@ -12606,7 +12818,7 @@ const dialog = (() => {
 const confirmBox = (title, text, yes, no = 'Cancel', style = 'main') => dialog.ask(title, text, [[no, false], [yes, true, style]]).then(v => v === true);
 /* a button on the Settings tab of the pause screen: label() is shown, fn() runs on click, then the game saves */
 const settingBtn = (label, fn) => { const b = menuBtn(label, fn); parked.appendChild(b); return b; };
-await loadStep(12, 36, 'Traffic');
+await loadStep(12, 41, 'Traffic');
 /* =================================================================
    ENGINE 12: solid traffic, carjacking, tills, five guns with blood
    and recoil, recorded-feel sound, two-floor buildings, a private
@@ -13331,7 +13543,7 @@ function feminine(m) {
 if (save.partner && !PARTNERS[save.partner]) save.partner = 'lucia';
 if (mate) feminine(mate.mesh);
 const hooks12 = ({ SFX, doors, flights, tills, goInside, goOut, rob, scare, inner12: () => inner, floor12: () => floor12, ctxNow: () => ctxNow, overlap, BLD, WEAPONS, save: () => save, enterCar: c => enterCar(c), jacked, lockDoor, P, peds, weaponSet: i => { P.weapon = i; }, shoot: () => fireGun() });
-await loadStep(13, 36, 'Residents and gardens');
+await loadStep(13, 41, 'Residents and gardens');
 
 /* ================= ENGINE 13: falls, residents, gardens, casino tables, fixtures, hunger ================= */
 
@@ -13806,7 +14018,7 @@ tick = dt => {
   updateRags(dt); updateParked(); updateCitizens(dt); updateOccupants(); updateCasino13(dt); updateStalls(); updateHunger(dt); updateLod(dt);
 };
 const hooks13 = ({ rags, citizens, parkedCars, stalls, casino13, occupants, feed: feed13, fixtureAt, hurtMe: n => hurt(n), killPed: (p, b) => killPed(p, b), stateNow: () => state, match13: () => match });
-await loadStep(14, 36, 'Homes, lots and garages');
+await loadStep(14, 41, 'Homes, lots and garages');
 
 /* =================================================================
    ENGINE 14: the residence grounds, movable belongings, the dog,
@@ -14856,7 +15068,7 @@ tick = dt => {
 };
 syncHome();
 const hooks14 = ({ lots, lotSlots, bays, job14: () => job14, nodes14, edges14, todo14, buildEdges, preload14, NAV, onLot, ST14, L14, POOL, dog14, editAct, placedG: () => placedG, ripples, puddleAt, cyclists14: () => cyclists, takeBike, freshCar, enterCar: c => enterCar(c), exitCar: () => exitCar(true), setWanted, setSave: () => save, inCrowd: () => crowd });
-await loadStep(15, 36, 'Birds and street life');
+await loadStep(15, 41, 'Birds and street life');
 /* =================================================================
    ENGINE 15: one car model everywhere, puddles that dry out, people
    who run from a drawn gun, birds, street planting, pay phones, and
@@ -18166,7 +18378,7 @@ const ACT_ONE_JOBS = MISSIONS.length;
     } else speedSig = '';
   };
 }
-await loadStep(16, 36, 'Upgrading Saltline');
+await loadStep(16, 41, 'Upgrading Saltline');
 /* ================================================================================
    WORLD UPGRADE:
    - Expanded parking lots around malls & painted empty parking lines in open areas
@@ -19823,7 +20035,7 @@ await loadStep(16, 36, 'Upgrading Saltline');
     playerPos: [P.x, P.y, P.z],
   });
 }
-await loadStep(17, 36, 'Ghost afterlife and hospital wake-up');
+await loadStep(17, 41, 'Ghost afterlife and hospital wake-up');
 /* =================================================================
    GHOST AFTERLIFE & CALDER GENERAL HOSPITAL RECOVERY
    After dying: player separates into a light-blue see-through ghost
@@ -20834,7 +21046,7 @@ await loadStep(17, 36, 'Ghost afterlife and hospital wake-up');
     skipWakeUp: () => { if (ghostPhase === 'wakeup') finishHospitalWakeUp(); },
   };
 }
-await loadStep(18, 36, 'Holiday lights and decor');
+await loadStep(18, 41, 'Holiday lights and decor');
 /* =================================================================
    HOLIDAY MODULE: indoor decorated Christmas tree (NO electric lights
    inside — lights exist strictly outside!), outdoor house/street/
@@ -22529,7 +22741,7 @@ await loadStep(18, 36, 'Holiday lights and decor');
     setMode: m => { if (H_MODES.includes(m)) { hCfg.mode = m; persist(); syncPanelUI(); } },
   };
 })();
-await loadStep(19, 36, 'Pool and ocean swimming');
+await loadStep(19, 41, 'Pool and ocean swimming');
 /* Improved swimming animations for Player, Lucia, Biscuit (dog14), and adopted pet
    in the home pool (POOL), waterpark pools (WP.pools), and the South Beach sea. */
 (() => {
@@ -22859,7 +23071,7 @@ await loadStep(19, 36, 'Pool and ocean swimming');
     petState,
   };
 })();
-await loadStep(20, 36, 'Gas stations and traffic');
+await loadStep(20, 41, 'Gas stations and traffic');
 /* Five full-service gas stations placed in verified open areas around Saltline City,
    complete with flush connecting asphalt roads, illuminated canopies, convenience marts,
    price pylons, interactive refuel/repair, and AI traffic visiting in and out. */
@@ -22998,7 +23210,6 @@ await loadStep(20, 36, 'Gas stations and traffic');
   const whiteM = mat(0xf1f5f9, { roughness: 0.65 });
   const steelM = mat(0x475569, { metalness: 0.65, roughness: 0.35 });
   const storeWallM = mat(0xd8d2c7, { roughness: 0.85 });
-  const glassStoreM = mat(0x38bdf8, { roughness: 0.12, metalness: 0.55, emissive: 0x0c4a6e, emissiveIntensity: 0.45 });
   const bowRedM = mat(0xdc2626, { roughness: 0.4 });
 
   function pickSite(regionCandidates) {
@@ -23137,17 +23348,54 @@ await loadStep(20, 36, 'Gas stations and traffic');
       addCollider(Math.min(p1.x, p2.x) - 0.85, Math.max(p1.x, p2.x) + 0.85, Math.min(p1.z, p2.z) - 0.85, Math.max(p1.z, p2.z) + 0.85, 2.2);
     }
 
-    /* 24/7 Convenience mini-mart behind the canopy */
-    const mW = 14, mD = 5.4, mH = 3.8, mZ = -hd + 3.2;
-    box(mW, mH, mD, storeWallM, 0, mH / 2, mZ, grp);
+    /* 24/7 walk-in mini-mart behind the canopy: open floor, glass front you can see (and shoot) through,
+       an attendant at the counter, a till with cash and shelves of snacks you can take */
+    const mW = 14, mD = 7, mH = 3.8, mZ = -hd + 3.6;
+    const wr = (lx0, lx1, lz0, lz1) => { const a = toWorld(lx0, lz0), b = toWorld(lx1, lz1); return [Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z)]; };
+    const wsolid = (lx0, lx1, lz0, lz1, h, m) => { const [x0, x1, z0, z1] = wr(lx0, lx1, lz0, lz1); return solid(x0, x1, z0, z1, h, m); };
+    const front = mZ + mD / 2, back = mZ - mD / 2, door = 2.6;
+    { const [x0, x1, z0, z1] = wr(-mW / 2, mW / 2, back, front); flat(x1 - x0, z1 - z0, mat(0xe9e4da, { roughness: 0.35, metalness: 0.08 }), (x0 + x1) / 2, 0.05, (z0 + z1) / 2); }
+    wsolid(-mW / 2, mW / 2, back, back + 0.3, mH, storeWallM);
+    wsolid(-mW / 2, -mW / 2 + 0.3, back, front, mH, storeWallM);
+    wsolid(mW / 2 - 0.3, mW / 2, back, front, mH, storeWallM);
+    /* glass front either side of the door, with a low kick plate, as breakable panes */
+    for (const sd of [-1, 1]) {
+      const a = sd < 0 ? -mW / 2 + 0.3 : door / 2, b = sd < 0 ? -door / 2 : mW / 2 - 0.3;
+      const [x0, x1, z0, z1] = wr(a, b, front - 0.1, front + 0.1);
+      if (x1 - x0 > z1 - z0) paneRun(x0, x1, (z0 + z1) / 2, true, mH - 0.4); else paneRun(z0, z1, (x0 + x1) / 2, false, mH - 0.4);
+    }
+    { const [x0, x1, z0, z1] = wr(-mW / 2, mW / 2, front - 0.15, front + 0.15); box(x1 - x0, 0.4, z1 - z0, brandM, (x0 + x1) / 2, mH - 0.2, (z0 + z1) / 2, scene); }
+    /* roof, fascia and a lit ceiling */
     box(mW + 0.4, 0.5, mD + 0.5, brandM, 0, mH + 0.22, mZ, grp);
-    box(mW - 2.4, 2.1, 0.14, glassStoreM, 0, 1.3, mZ + mD / 2 + 0.02, grp);
-    box(mW - 1.2, 0.18, 1.4, brandM, 0, 2.75, mZ + mD / 2 + 0.68, grp);
-    const ms = toWorld(0, mZ + mD / 2 + 0.4);
+    box(mW - 0.6, 0.06, mD - 0.6, new T.MeshBasicMaterial({ color: 0xfff6e0, toneMapped: false }), 0, mH - 0.04, mZ, grp);
+    box(mW - 1.2, 0.18, 1.4, brandM, 0, 2.75 + 0.9, front + 0.68, grp);
+    const ms = toWorld(0, front + 0.4);
     sign('24/7 MART · OPEN', '#fef08a', ms.x, mH + 0.72, ms.z, rotY, 7.2);
-
-    const sc1 = toWorld(-mW / 2, mZ - mD / 2), sc2 = toWorld(mW / 2, mZ + mD / 2);
-    addCollider(Math.min(sc1.x, sc2.x), Math.max(sc1.x, sc2.x), Math.min(sc1.z, sc2.z), Math.max(sc1.z, sc2.z), mH + 0.5);
+    /* shelves of snacks, drinks and car care */
+    const shelfM = mat(0x5b6270, { roughness: 0.5, metalness: 0.4 }), goods = [0xe11d48, 0xf59e0b, 0x22c55e, 0x3b82f6, 0xa855f7, 0xf97316, 0x14b8a6, 0xfde047];
+    const shelfSpots = [];
+    for (const lx of [-4.6, -1.4]) {
+      wsolid(lx - 0.5, lx + 0.5, back + 1.2, back + 4.4, 1.55, shelfM);
+      for (let k = 0; k < 8; k++) for (const y of [0.55, 1.05, 1.55]) {
+        const w = toWorld(lx + (k % 2 ? 0.28 : -0.28), back + 1.5 + (k >> 1) * 0.75);
+        box(0.3, 0.32, 0.3, cm(goods[(k + Math.round(y * 3) + Math.abs(Math.round(lx))) % goods.length]), w.x, y + 0.18, w.z, scene);
+      }
+      shelfSpots.push(toWorld(lx + 0.95, back + 2.8));
+    }
+    /* drinks fridge along the back wall, glowing */
+    { const [x0, x1, z0, z1] = wr(-6.4, -0.2, back + 0.3, back + 0.95); const f = box(x1 - x0, 2.2, z1 - z0, new T.MeshBasicMaterial({ color: 0xcfefff, toneMapped: false }), (x0 + x1) / 2, 1.1, (z0 + z1) / 2, scene); f.castShadow = false; addCollider(x0, x1, z0, z1, 2.2); }
+    /* counter with the till and the attendant behind it */
+    const cx0 = 2.2, cx1 = 5.8, kz = back + 3.2;
+    wsolid(cx0, cx1, kz - 0.45, kz + 0.45, 1.05, mat(0x3f3a36, { roughness: 0.6 }));
+    { const [x0, x1, z0, z1] = wr(cx0 - 0.05, cx1 + 0.05, kz - 0.5, kz + 0.5); box(x1 - x0, 0.06, z1 - z0, mat(0xe5e7eb, { roughness: 0.25, metalness: 0.2 }), (x0 + x1) / 2, 1.08, (z0 + z1) / 2, scene); }
+    const tillAt = toWorld(3.2, kz), staffAt = toWorld(4, kz - 1.3), facing = Math.atan2(toWorld(4, kz + 2).x - staffAt.x, toWorld(4, kz + 2).z - staffAt.z);
+    const unitLike = { name: brand.name + ' Mart', kind: 'gasmart', cx, f: kz };
+    if (typeof till === 'function') till(unitLike, tillAt.x, tillAt.z, 1.11, 180 + idx * 20, false);
+    if (typeof crew === 'function') {
+      const [vx0, vx1, vz0, vz1] = wr(-mW / 2, mW / 2, back, front);
+      crew({ venue: { x: (vx0 + vx1) / 2, z: (vz0 + vz1) / 2, x0: vx0, x1: vx1, z0: vz0, z1: vz1 }, jobs: [{ role: 'clerk2', at: [staffAt.x, staffAt.z], face: facing, act: 'work' }], near: 48, far: 70 });
+    }
+    martShelves.push(...shelfSpots.map(q => ({ x: q.x, z: q.z, name: brand.name, staff: staffAt })));
 
     /* Tall roadside price pylon */
     const pyLocalX = hw - 2.2, pyLocalZ = hd - 2.0;
@@ -23242,6 +23490,7 @@ await loadStep(20, 36, 'Gas stations and traffic');
   }
 
   /* Build all 5 verified gas stations */
+  const martShelves = window.__martShelves = [];
   for (let i = 0; i < 5; i++) {
     const site = pickSite(REGIONS[i], i);
     buildStation(site, BRANDS[i], i);
@@ -23453,7 +23702,7 @@ await loadStep(20, 36, 'Gas stations and traffic');
     roads: stationRoads,
   };
 })();
-await loadStep(21, 36, 'Beach holiday decor and fireworks');
+await loadStep(21, 41, 'Beach holiday decor and fireworks');
 /* Beach Christmas decorations (glowing trees, presents, pier festoon arches, candy-cane ramp posts,
    sandman, reindeer) plus huge 15-second aerial fireworks every night at 10pm (clock >= 1320). */
 (() => {
@@ -24198,7 +24447,7 @@ await loadStep(21, 36, 'Beach holiday decor and fireworks');
     mailboxesHit: mailboxes.filter(m => m.hit).length,
   });
 })();
-await loadStep(22, 36, 'Upgrading optics and weapons');
+await loadStep(22, 41, 'Upgrading optics and weapons');
 /* ================================================================================
    SCOPES, OPTICS, AIMING & FIRING UPGRADE:
    - Upgraded precision optics for scoped rifles (adjustable zoom via Q / mouse
@@ -24550,7 +24799,7 @@ await loadStep(22, 36, 'Upgrading optics and weapons');
     vapors: vaporTrails.length,
   });
 }
-await loadStep(23, 36, 'Adding biker ragdoll physics');
+await loadStep(23, 41, 'Adding biker ragdoll physics');
 /* ================================================================================
    BIKER & BIKE RAGDOLL PHYSICS:
    When a cyclist or motorcycle/bicycle rider is struck by a car, bullet, blast,
@@ -25005,7 +25254,7 @@ await loadStep(23, 36, 'Adding biker ragdoll physics');
     respawning: respawnQueue.length,
   });
 }
-await loadStep(24, 36, 'Adding bird hunting effects');
+await loadStep(24, 41, 'Adding bird hunting effects');
 /* ================================================================================
    SHOOTABLE BIRDS WITH 3 KILL ANIMATIONS, FEATHERS & FLYING PARTS:
    Lets players shoot pigeons, gulls, cardinals (birds15), and high sky gulls
@@ -25352,7 +25601,7 @@ await loadStep(24, 36, 'Adding bird hunting effects');
     spirals: spirals.length,
   });
 }
-await loadStep(25, 36, 'Adding map teleport and drop animations');
+await loadStep(25, 41, 'Adding map teleport and drop animations');
 /* =================================================================
    MAP TELEPORT, 3-FT DROP & 5 STUMBLE ANIMATIONS
    Tapping any location on the map (#bigmap) or location list moves
@@ -25730,7 +25979,7 @@ await loadStep(25, 36, 'Adding map teleport and drop animations');
     names: STUMBLE_NAMES,
   };
 })();
-await loadStep(26, 36, 'Upgrading home TV, bath, and lighting');
+await loadStep(26, 41, 'Upgrading home TV, bath, and lighting');
 /* =================================================================
    HOME EXPERIENCE UPGRADE
    - Live animated TV screen CanvasTexture (5 channels!) attached to
@@ -25761,7 +26010,9 @@ await loadStep(26, 36, 'Upgrading home TV, bath, and lighting');
       music.master.disconnect();
       music.master.connect(musicEnv);
       musicEnv.connect(musicLPF);
-      musicLPF.connect(ac.destination);
+      /* into the HD studio chain when it is there (modules/hd-audio.js) */
+      const hd = window.__hdAudio;
+      musicLPF.connect(hd && hd.musicIn ? hd.musicIn(ac) : ac.destination);
       musicWired = true;
     } catch {}
   };
@@ -25954,13 +26205,15 @@ await loadStep(26, 36, 'Upgrading home TV, bath, and lighting');
     const ac = music.ac;
     const ch = TV_CHANNELS[tvChan];
     const now = ac.currentTime;
+    /* through the TV speaker and the room when HD audio is on (modules/hd-audio.js) */
+    const hd = window.__hdAudio, out = hd && hd.tvDest ? hd.tvDest(ac) : ac.destination;
     const playTone = (freq, dur, vol, type = 'triangle') => {
       const o = ac.createOscillator(), g = ac.createGain();
       o.type = type; o.frequency.value = freq;
       g.gain.setValueAtTime(0.001, now);
       g.gain.linearRampToValueAtTime(vol, now + 0.02);
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      o.connect(g).connect(ac.destination);
+      o.connect(g).connect(out);
       o.start(now); o.stop(now + dur + 0.02);
     };
     const playNoise = (dur, vol, fc, type = 'bandpass') => {
@@ -25973,12 +26226,12 @@ await loadStep(26, 36, 'Upgrading home TV, bath, and lighting');
       const g = ac.createGain();
       g.gain.setValueAtTime(vol, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      s.connect(f).connect(g).connect(ac.destination);
+      s.connect(f).connect(g).connect(out);
       s.start(now);
     };
     if (ch.kind === 'news') {
       const notes = [290, 330, 260, 390, 220];
-      playTone(notes[Math.floor(Math.random() * notes.length)], 0.14, 0.045, 'sine');
+      if (hd && hd.tvTalk) hd.tvTalk(ac, out, 0.5); else playTone(notes[Math.floor(Math.random() * notes.length)], 0.14, 0.045, 'sine');
       playNoise(0.08, 0.02, 1100);
       tvSoundT = 0.24 + Math.random() * 0.28;
     } else if (ch.kind === 'sports') {
@@ -26213,7 +26466,7 @@ await loadStep(26, 36, 'Upgrading home TV, bath, and lighting');
     get bedBlend() { return bedBlend; },
   };
 })();
-await loadStep(27, 36, 'Adding Lucia touch and ragdoll physics');
+await loadStep(27, 41, 'Adding Lucia touch and ragdoll physics');
 /* =================================================================
    LUCIA SOLID TOUCH / BUMP & 3D RAGDOLL PHYSICS
    - Solid player-to-Lucia collision so you can walk into, touch, and
@@ -26338,39 +26591,44 @@ await loadStep(27, 36, 'Adding Lucia touch and ragdoll physics');
   /* Hook bullet() so shooting Lucia sends her tumbling in a realistic 3D ragdoll */
   if (typeof bullet === 'function') {
     const _origBulletLR = bullet;
-    bullet = (ox, oy, oz, dx, dy, dz, range, dmg, fromP) => {
-      if (mate && mate.mesh && !mate.ride && !rag && Math.hypot(mate.x - ox, mate.z - oz) < range) {
-        const px = mate.x - ox, pz = mate.z - oz;
-        const proj = px * dx + pz * dz;
+    /* bullet(o, d, range, dmg, from, visualFrom) takes vectors; an earlier version read it as nine numbers, so Lucia never reacted */
+    bullet = (o, d, range, dmg, fromP, visualFrom) => {
+      if (mate && mate.mesh && !mate.ride && !rag && o && d && Math.hypot(mate.x - o.x, mate.z - o.z) < range) {
+        const px = mate.x - o.x, pz = mate.z - o.z;
+        const proj = px * d.x + pz * d.z;
         if (proj > 0 && proj < range) {
-          const cx = ox + dx * proj, cz = oz + dz * proj;
-          const cy = oy + dy * proj;
+          const cx = o.x + d.x * proj, cz = o.z + d.z * proj;
+          const cy = o.y + d.y * proj;
           if (Math.hypot(mate.x - cx, mate.z - cz) < 0.58 && cy >= (mate.y || 0) && cy <= (mate.y || 0) + 1.85) {
-            launchLuciaRagdoll(dx * 8.5, 4.2, dz * 8.5, 9.0, true);
-            return;
+            const h = _origBulletLR(o, d, Math.max(0.5, proj - 0.6), dmg, fromP, visualFrom);
+            if (h && h.kind !== 'none' && h.t < proj - 0.7) return h;        /* something in front of her took the round */
+            launchLuciaRagdoll(d.x * 8.5, 4.2, d.z * 8.5, 9.0, true);
+            return h;
           }
         }
       }
-      return _origBulletLR(ox, oy, oz, dx, dy, dz, range, dmg, fromP);
+      return _origBulletLR(o, d, range, dmg, fromP, visualFrom);
     };
   }
 
-  /* Hook damageAt() so blasts / explosions launch Lucia in 3D ragdoll */
-  if (typeof damageAt === 'function') {
-    const _origDamageAtLR = damageAt;
-    damageAt = (x, z, r, dmg) => {
-      if (mate && mate.mesh && !mate.ride) {
+  /* Blasts and explosions launch Lucia in a 3D ragdoll */
+  if (typeof blast === 'function') {
+    /* an earlier version hooked damageAt(car, amount, wx, wz), which dents cars, as if it were a blast at (x, z),
+       so it never fired; blast(x, y, z, radius, power) is the real explosion */
+    const _blastLR = blast;
+    blast = (x, y, z, r, power) => {
+      _blastLR(x, y, z, r, power);
+      if (mate && mate.mesh && !mate.ride && !rag) {
         const dx = mate.x - x, dz = mate.z - z;
-        const d = Math.hypot(dx, dz);
-        if (d < r + 1.5) {
-          const k = clamp(1 - d / (r + 1.5), 0.25, 1);
-          const nx = d > 0.05 ? dx / d : Math.sin(mate.yaw || 0);
-          const nz = d > 0.05 ? dz / d : Math.cos(mate.yaw || 0);
+        const dd = Math.hypot(dx, dz);
+        if (dd < r + 1.5) {
+          const k = clamp(1 - dd / (r + 1.5), 0.25, 1);
+          const nx = dd > 0.05 ? dx / dd : Math.sin(mate.yaw || 0);
+          const nz = dd > 0.05 ? dz / dd : Math.cos(mate.yaw || 0);
           launchLuciaRagdoll(nx * (9 + k * 9), 5.2 + k * 4.5, nz * (9 + k * 9), 11, true);
           mate.hp = Math.max(35, mate.hp || 100);
         }
       }
-      return _origDamageAtLR(x, z, r, dmg);
     };
   }
 
@@ -26380,7 +26638,7 @@ await loadStep(27, 36, 'Adding Lucia touch and ragdoll physics');
     attack = () => {
       const res = _origAttackLR();
       try {
-        const unarmed = (save.gun || 0) === 0;
+        const unarmed = (P.weapon || 0) === 0;           /* the weapon in hand; save.gun was never set */
         if (unarmed && mate && mate.mesh && !mate.ride && !P.car) {
           const dx = mate.x - P.x, dz = mate.z - P.z;
           const d = Math.hypot(dx, dz);
@@ -26611,7 +26869,7 @@ await loadStep(27, 36, 'Adding Lucia touch and ragdoll physics');
     get lastPos() { return { x: lastMateX, z: lastMateZ }; },
   };
 })();
-await loadStep(28, 36, 'Upgrading vehicle entry, traffic flow, and crowds');
+await loadStep(28, 41, 'Upgrading vehicle entry, traffic flow, and crowds');
 /* ============================================================================
    ENTRY CINEMATICS, COLLISION-AVOIDANCE TRAFFIC, 30s TOWING & PED REACTIONS
    1. Lucia always sits inside the cabin passenger seat next to the driver,
@@ -27458,7 +27716,7 @@ await loadStep(28, 36, 'Upgrading vehicle entry, traffic flow, and crowds');
     triggerTowNow: c => { if (c) { c.abandonedT = TOW_DELAY_SEC; startTowJob(c); } },
   };
 })();
-await loadStep(29, 36, 'Optimizing render pipeline');
+await loadStep(29, 41, 'Optimizing render pipeline');
 /* ================================================================================
    PIPELINE: Streaming, light-pooling, reflection-gating, spatial chunk culling,
    and frame-budget controller so Saltline runs smoothly while flying AND at home
@@ -27973,7 +28231,7 @@ await loadStep(29, 36, 'Optimizing render pipeline');
     totalChunks: streamList.length,
   });
 })();
-await loadStep(30, 36, 'Upgrading police pursuit & heavy arsenal');
+await loadStep(30, 41, 'Upgrading police pursuit & heavy arsenal');
 /* =====================================================================
    LAW ENFORCEMENT OVERHAUL, TRAFFIC YIELDING, TRACK-AND-FIND RADAR,
    IMPROVED POLICE CARS, HEAVY ARSENAL (MG / MINIGUN / BAZOOKA / GRENADE),
@@ -29889,7 +30147,7 @@ await loadStep(30, 36, 'Upgrading police pursuit & heavy arsenal');
     get maxHp() { return TARGET_HP; },
   };
 }
-await loadStep(31, 36, 'Adding blast ragdoll & vehicle impact physics');
+await loadStep(31, 41, 'Adding blast ragdoll & vehicle impact physics');
 /* =====================================================================
    SUPER UNIQUE RAGDOLL EXPLOSION & VEHICLE BLAST PHYSICS SYSTEM
    - Every explosion computes a blast profile scaled by size, power, and
@@ -30603,7 +30861,7 @@ await loadStep(31, 36, 'Adding blast ragdoll & vehicle impact physics');
     trigger: (x, y, z, r = 10, p = 320) => triggerBlastPhysics(x, y, z, r, p, null),
   };
 }
-await loadStep(32, 36, 'Syncing weapon ammo & gunplay FX');
+await loadStep(32, 41, 'Syncing weapon ammo & gunplay FX');
 /* =====================================================================
    WEAPON AMMO INTEGRITY + GUNPLAY VFX & ANIMATION UPGRADE
    - Canonical mag/reserve ammo table for ALL weapons (0..16), fixing
@@ -30731,7 +30989,9 @@ await loadStep(32, 36, 'Syncing weapon ammo & gunplay FX');
   const muzzleLight = new T.PointLight(0xffb85c, 0, 12, 1.8);
   scene.add(muzzleLight);
 
-  let flash3DT = 0;
+  /* other modules add to the muzzle blast here (modules/gun-visuals.js) */
+  const shotHooks = [];
+  let flash3DT = 0, flashPeak = 4;
   let flash3DDur = 0.06;
 
   /* Curling smoke wisps pool */
@@ -30845,7 +31105,9 @@ await loadStep(32, 36, 'Syncing weapon ammo & gunplay FX');
     const isSniper = wIdx === 6 || wIdx === 14 || wIdx === 15;
     const isHeavy = wIdx === 8 || wIdx === 9 || wIdx === 16;
 
-    const scale = isSniper ? 1.55 : isHeavy ? 1.45 : isShot ? 1.35 : (wIdx === 5 ? 1.25 : 0.92);
+    /* each class has its own blast colour, size and length (FXM.muzzleStyle in fx-math.js) */
+    const style = FXM.muzzleStyle(wIdx);
+    const scale = style ? style.size : isSniper ? 1.55 : isHeavy ? 1.45 : isShot ? 1.35 : (wIdx === 5 ? 1.25 : 0.92);
     const barrelLen = isSniper ? 1.72 : isHeavy ? 1.55 : isShot ? 1.35 : 1.08;
     const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
     const rx = -Math.cos(P.yaw), rz = Math.sin(P.yaw);
@@ -30859,9 +31121,16 @@ await loadStep(32, 36, 'Syncing weapon ammo & gunplay FX');
     flashGroup.rotation.z = rand(0, Math.PI * 2);
     flashGroup.visible = true;
     muzzleLight.position.copy(tip);
-    muzzleLight.intensity = isSniper || isHeavy || isShot ? 4.2 : 2.6;
-    flash3DDur = isSniper || isShot ? 0.085 : 0.055;
+    muzzleLight.intensity = style ? style.light : isSniper || isHeavy || isShot ? 4.2 : 2.6;
+    flash3DDur = style ? style.life : isSniper || isShot ? 0.085 : 0.055;
     flash3DT = flash3DDur;
+    if (style) {
+      flashCoreMat.color.setHex(style.core);
+      flashOuterMat.color.setHex(style.outer);
+      muzzleLight.color.setHex(style.outer);
+    }
+    flashPeak = muzzleLight.intensity;
+    for (const f of shotHooks) f(tip, dir, wIdx, scale);
 
     /* Curling barrel gunsmoke */
     const smokeAmt = isHeavy ? 1.5 : isShot ? 1.45 : isSniper ? 1.3 : (wIdx === 5 ? 1.1 : 0.65);
@@ -30949,7 +31218,7 @@ await loadStep(32, 36, 'Syncing weapon ammo & gunplay FX');
     if (flash3DT > 0) {
       flash3DT = Math.max(0, flash3DT - dt);
       const k = flash3DT / Math.max(0.01, flash3DDur);
-      muzzleLight.intensity = k * 4.0;
+      muzzleLight.intensity = k * flashPeak;
       flashCoreMat.opacity = k;
       flashOuterMat.opacity = k * 0.85;
       if (flash3DT <= 0) {
@@ -31077,7 +31346,11 @@ await loadStep(32, 36, 'Syncing weapon ammo & gunplay FX');
       s.m.position.z += s.vz * dt;
       if (s.m.position.y <= (P.y || 0) + 0.03) {
         s.m.position.y = (P.y || 0) + 0.03;
-        if (s.vy < -1.4) { s.vy = -s.vy * 0.42; s.vx *= 0.68; s.vz *= 0.68; }
+        if (s.vy < -1.4) {
+          /* the casing rings as it bounces: brass high, shotgun hulls a dull tap */
+          if (s.vy < -2.2 && typeof SFX !== 'undefined') { const hull = s.m.material === hullMat, f = hull ? rand(500, 700) : rand(3400, 5200); SFX.osc(hull ? .05 : .045, hull ? .05 : .12, hull ? 'sine' : 'triangle', f, f * .98); if (!hull) SFX.osc(.025, .09, 'sine', f * 1.51, f * 1.5, 0, .01); }
+          s.vy = -s.vy * 0.42; s.vx *= 0.68; s.vz *= 0.68;
+        }
         else { s.vy = 0; s.vx *= 0.8; s.vz *= 0.8; s.rx *= 0.78; s.ry *= 0.78; s.rz *= 0.78; }
       }
       s.m.rotation.x += s.rx * dt;
@@ -31098,9 +31371,10 @@ await loadStep(32, 36, 'Syncing weapon ammo & gunplay FX');
     get smokeCount() { return smokeWisps.length; },
     get shellCount() { return fxShells.length; },
     get kick() { return wepKick; },
+    onShot: f => shotHooks.push(f),
   };
 }
-await loadStep(33, 36, 'Adding Lucia commands & parkour moves');
+await loadStep(33, 41, 'Adding Lucia commands & parkour moves');
 /* =====================================================================
    LUCIA ACTION BAR (Stay / Follow / Attack) + JUMP & ROLL ANIMATIONS
    - Separate 3-button strip positioned just above the bottom bar.
@@ -31511,7 +31785,7 @@ await loadStep(33, 36, 'Adding Lucia commands & parkour moves');
   /* Initial sync */
   syncLuciaBar();
 })();
-await loadStep(34, 36, 'Setting up drone chase camera');
+await loadStep(34, 41, 'Setting up drone chase camera');
 /* =====================================================================
    CINEMATIC DRONE CHASING CAMERA FOR DRIVING
    - Smooth aerial drone follow that breathes organically closer and
@@ -31681,7 +31955,7 @@ await loadStep(34, 36, 'Setting up drone chase camera');
 
   window.__droneCam = dc;
 })();
-await loadStep(35, 36, 'Connecting Saltline Online');
+await loadStep(35, 41, 'Connecting Saltline Online');
 /* ================================================================================
    SALTLINE ONLINE — FIREBASE AUTH, PERSISTENT ACCOUNTS (AI STUDIO + NETLIFY),
    LIVE MULTIPLAYER MAP & 3D AVATARS, PHONE COMMUNICATION & LARGE SPEECH BUBBLES
@@ -31690,7 +31964,7 @@ await loadStep(35, 36, 'Connecting Saltline Online');
   const FB_VER = '11.4.0';
   const AVATAR_COLORS = ['#3fe0c5', '#ff5d8f', '#ffb347', '#8ff0a4', '#b36bff', '#58b8ff'];
   const STALE_MS = 120000;         // hide presence older than 2 min
-  const PRESENCE_INTERVAL_MS = 2000;
+  const PRESENCE_INTERVAL_MS = 5000;  // at most one position write every 5 s (was 2 s), to stay inside the Firestore free daily writes
   const HEARTBEAT_MS = 25000;
   const SAVE_DEBOUNCE_MS = 15000;
 
@@ -32538,7 +32812,7 @@ await loadStep(35, 36, 'Connecting Saltline Online');
     const inCar = !!P.car;
     const inBed = !!(typeof me15 !== 'undefined' && me15 && me15.spec && me15.spec.mode === 'cuddle');
     const inH = typeof inHouse === 'function' ? !!inHouse() : false;
-    const spd = inCar && typeof speedOf === 'function' ? Math.round(clamp(Math.abs(speedOf(P.car)), 0, 140)) : 0;
+    const spd = inCar && typeof speedOf === 'function' ? Math.round(clamp(Math.abs(speedOf(P.car)), 0, 140)) : Math.round(clamp(Math.hypot(move.vx || 0, move.vz || 0), 0, 12));
     const carType = inCar && P.car.def && P.car.def.name ? String(P.car.def.name).slice(0, 24) : '';
     const hp = Math.round(clamp(P.hp || 100, 0, 200));
 
@@ -32694,6 +32968,7 @@ await loadStep(35, 36, 'Connecting Saltline Online');
       const prevState = e.lastState;
       const nextState = data.inCar ? 'DRIVING' : data.inBed ? 'RESTING' : '';
       e.data = data;
+      e.gotAt = performance.now();
       e.seenLocalAt = Date.now();
       if (name !== e.lastName || colHex !== e.lastCol || nextState !== prevState) {
         disposeSprite(e.tag);
@@ -33274,9 +33549,11 @@ await loadStep(35, 36, 'Connecting Saltline Online');
       if (!e.data) continue;
       const prevX = e.rx, prevZ = e.rz;
       const k = Math.min(1, dt * 6);
-      e.rx = lerp(e.rx, e.data.x || 0, k);
+      /* positions arrive at most every 5 s, so keep a moving player moving along their heading until the next one */
+      const ahead = Math.min(PRESENCE_INTERVAL_MS / 1000, (performance.now() - (e.gotAt || 0)) / 1000) * Math.min(40, e.data.speed || 0);
+      e.rx = lerp(e.rx, (e.data.x || 0) + Math.sin(e.data.yaw || 0) * ahead, k);
       e.ry = lerp(e.ry, e.data.y || 0, k);
-      e.rz = lerp(e.rz, e.data.z || 0, k);
+      e.rz = lerp(e.rz, (e.data.z || 0) + Math.cos(e.data.yaw || 0) * ahead, k);
       e.ryaw = e.ryaw + angDiff(e.data.yaw || 0, e.ryaw) * k;
 
       const moved = Math.hypot(e.rx - prevX, e.rz - prevZ) / dt;
@@ -33321,6 +33598,1922 @@ await loadStep(35, 36, 'Connecting Saltline Online');
     sendBubble: (text, toUid = 'all') => sendChatMessage(text, toUid, toUid === 'all' ? 'All Players' : 'Player'),
   };
 })();
+await loadStep(36, 41, 'Tracers and muzzle blasts');
+/* =====================================================================
+   GUN VISUALS AND HANDLING
+   - Every gun class leaves its own tracer colour, thickness, speed and
+     a glowing head (pistol gold, SMG orange, shotgun red, rifle green,
+     DMR cyan, sniper ice blue, .50 white, MG magenta, minigun violet).
+     Police fire is blue, other shooters use their gun's colour.
+   - Distinct muzzle blasts: side vents on rifles and MGs, a shock ring
+     on shotguns, snipers and launchers, sparks and heat haze.
+   - People who shoot back get a muzzle flash too.
+   - Guns look better: polished metal, a coloured class stripe,
+     glowing sights and a muzzle device.
+   - Handling: a repeatable recoil pattern per class, a steady first
+     shot after a short pause, and a calmer pattern while aiming.
+   Numbers live in fx-math.js (FXM) and are tested there.
+   ===================================================================== */
+{
+  const lowFx = () => !high() || (save.vfxQ || 'auto') === 'low';
+
+  /* ---------- 1. coloured, glowing tracers ---------- */
+  const COP_TRACER = { color: 0x6ab8ff, width: .9, speed: 230, head: 7 };
+  const NPC_DEFAULT = { color: 0xffc06a, width: .8, speed: 210, head: 6 };
+  let shotStyle = null;
+  tracerPool.im.material.color.setHex(0xffffff);
+  const tc = new T.Color(0xffd58a);
+  for (let i = 0; i < tracerPool.n; i++) tracerPool.im.setColorAt(i, tc);
+  tracerPool.im.instanceColor.needsUpdate = true;
+  tracerPool.im.material.needsUpdate = true;
+  const glowPool = pool(new T.BoxGeometry(.16, .16, 1), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), tracerPool.n);
+  for (let i = 0; i < glowPool.n; i++) glowPool.im.setColorAt(i, tc);
+  glowPool.im.instanceColor.needsUpdate = true;
+
+  streak = (a, b) => {
+    const d = b.clone().sub(a), len = d.length(); if (len < .5) return;
+    const st = shotStyle || NPC_DEFAULT, i = tracerPool.put(HIDE);
+    streaks[i] = { a: a.clone(), d: d.divideScalar(len), len, at: 0, w: st.width * Math.max(.8, roundW), sp: st.speed, hl: st.head };
+    tc.setHex(st.color);
+    tracerPool.im.setColorAt(i, tc); tracerPool.im.instanceColor.needsUpdate = true;
+    glowPool.im.setColorAt(i, tc); glowPool.im.instanceColor.needsUpdate = true;
+  };
+  const GV = new T.Vector3(), GS = new T.Vector3();
+  updateStreaks = dt => {
+    streaks.forEach((s, i) => {
+      if (!s) return;
+      s.at += (s.sp || 200) * dt;
+      const hl = s.hl || 7, head = Math.min(s.at, s.len), tail = Math.max(0, s.at - hl - 4 * s.w);
+      if (tail >= s.len) { streaks[i] = null; tracerPool.set(i, HIDE); glowPool.set(i, HIDE); return; }
+      Q.setFromUnitVectors(FWD, s.d);
+      V.copy(s.a).addScaledVector(s.d, (head + tail) / 2);
+      tracerPool.set(i, M4.compose(V, Q, S.set(s.w, s.w, Math.max(.1, head - tail))));
+      /* the bright head of the round, a little wider and short */
+      const gl = Math.min(head - tail, hl * .35);
+      GV.copy(s.a).addScaledVector(s.d, head - gl / 2);
+      glowPool.set(i, M4.compose(GV, Q, GS.set(s.w * 1.6, s.w * 1.6, Math.max(.1, gl))));
+    });
+  };
+
+  /* ---------- 2. muzzle flashes for everyone else who shoots ---------- */
+  const flareM = new T.SpriteMaterial({ map: Sprites.tex('flare', 7), color: 0xffd9a0, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const npcFlash = Array.from({ length: 14 }, () => { const s = new T.Sprite(flareM.clone()); s.visible = false; scene.add(s); return { s, t: 0 }; });
+  let npcNext = 0;
+  function npcMuzzle(x, y, z, color, size = 1) {
+    if (Math.abs(x - P.x) > 90 || Math.abs(z - P.z) > 90) return;
+    const f = npcFlash[npcNext]; npcNext = (npcNext + 1) % npcFlash.length;
+    f.s.position.set(x, y, z); f.s.scale.setScalar(size * rand(.8, 1.2)); f.s.material.color.setHex(color); f.s.material.rotation = rand(6.3); f.s.visible = true; f.t = .06;
+  }
+
+  const _tracerGV = tracer;
+  tracer = (a, b) => {
+    const mine = !!shotStyle;
+    if (!mine) shotStyle = COP_TRACER;
+    _tracerGV(a, b);
+    if (!mine) { npcMuzzle(a.x, a.y, a.z, COP_TRACER.color, .9); shotStyle = null; }
+  };
+  /* police rounds are blue, a gunner's MG magenta, a gunship's minigun violet */
+  const _bulletGV = bullet;
+  bullet = (o, d, range, dmg, from, visualFrom) => {
+    if (shotStyle || !from || from === 'me' || !from.cop) return _bulletGV(o, d, range, dmg, from, visualFrom);
+    shotStyle = from.gear === 'mg' ? FXM.tracerStyle(8) : from.gear === 'minigun' ? FXM.tracerStyle(16) : COP_TRACER;
+    const h = _bulletGV(o, d, range, dmg, from, visualFrom);
+    shotStyle = null;
+    return h;
+  };
+  const _shootFromGV = shootFrom;
+  shootFrom = (p, tx, ty, tz) => {
+    const st = FXM.tracerStyle(p.weapon) || NPC_DEFAULT;
+    shotStyle = p.cop ? COP_TRACER : st;
+    _shootFromGV(p, tx, ty, tz);
+    shotStyle = null;
+    const m = FXM.muzzleStyle(p.weapon);
+    npcMuzzle(p.x + Math.sin(p.yaw) * .95, 1.45, p.z + Math.cos(p.yaw) * .95, m ? m.outer : 0xffb040, m ? m.size * .8 : .8);
+  };
+
+  /* ---------- 3. the player's muzzle blast gets vents, a shock ring, sparks and haze ---------- */
+  const ventG = new T.PlaneGeometry(.5, .16).translate(.25, 0, 0);
+  const ventM = new T.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false });
+  const vents = new T.Group(); vents.visible = false; scene.add(vents);
+  const ventMeshes = Array.from({ length: 6 }, () => { const m = new T.Mesh(ventG, ventM); vents.add(m); return m; });
+  const ringM = new T.MeshBasicMaterial({ color: 0xffe0b0, transparent: true, opacity: .7, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, toneMapped: false });
+  const ring = new T.Mesh(new T.RingGeometry(.2, .32, 24), ringM); ring.visible = false; scene.add(ring);
+  const hazeM = new T.SpriteMaterial({ map: Sprites.tex('flare', 2), color: 0x8090a0, transparent: true, opacity: .0, depthWrite: false });
+  const haze = new T.Sprite(hazeM); haze.visible = false; scene.add(haze);
+  let ventT = 0, ventLife = .05, ringT = 0, hazeT = 0;
+  const RD = new T.Vector3();
+  window.__gunFX && window.__gunFX.onShot((tip, dir, wIdx, scale) => {
+    const st = FXM.muzzleStyle(wIdx); if (!st) return;
+    if (st.vents && !lowFx()) {
+      vents.position.copy(tip).addScaledVector(dir, -.08); vents.lookAt(RD.copy(tip).add(dir));
+      ventM.color.setHex(st.outer);
+      ventMeshes.forEach((m, k) => { m.visible = k < st.vents; m.rotation.set(0, Math.PI / 2, (k / st.vents) * Math.PI * 2 + rand(-.2, .2)); m.scale.setScalar(scale * rand(.8, 1.15)); });
+      vents.visible = true; ventT = ventLife = st.life * 1.1;
+    }
+    if (st.ring) {
+      ring.position.copy(tip).addScaledVector(dir, .12); ring.lookAt(RD.copy(ring.position).add(dir));
+      ringM.color.setHex(st.core); ring.scale.setScalar(scale * .6); ring.visible = true; ringT = .16;
+    }
+    if (typeof sparks === 'function' && st.sparks && !P.car) sparks(tip.x, tip.y, tip.z, lowFx() ? st.sparks >> 1 : st.sparks, dir.x * 6, dir.z * 6, 5);
+    if (!lowFx()) { haze.position.copy(tip).addScaledVector(dir, .3); haze.scale.setScalar(scale * .9); haze.visible = true; hazeT = .35; }
+  });
+
+  /* ---------- 4. better looking guns ---------- */
+  const polish = m => { if (typeof cubeRT !== 'undefined') { m.envMap = cubeRT.texture; m.envMapIntensity = 1.1; } m.needsUpdate = true; };
+  Object.assign(gunM, { roughness: .28, metalness: .82 }); polish(gunM);
+  Object.assign(gunOlive, { roughness: .5, metalness: .25 }); polish(gunOlive);
+  Object.assign(steelM, { roughness: .18 }); polish(steelM);
+  const stripeMats = new Map(), sightM = new T.MeshBasicMaterial({ color: 0xff2a3a, toneMapped: false });
+  const stripeOf = c => stripeMats.get(c) || (stripeMats.set(c, new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .6, roughness: .4, metalness: .3 })), stripeMats.get(c));
+  const stripeG = new T.BoxGeometry(.012, .018, .3), sightG = new T.BoxGeometry(.02, .02, .02), brakeG = new T.CylinderGeometry(.03, .03, .09, 8).rotateX(Math.PI / 2);
+  const brakeM = mat(0x2a2c33, { roughness: .3, metalness: .9 }); polish(brakeM);
+  const LEN = { pistol: .34, magnum: .4, smg: .5, shotgun: .78, rifle: .8, dmr: .9, sniper: 1.05, anti: 1.2, mg: .85, minigun: .9, launcher: .6 };
+  const _armGV = arm;
+  arm = (mesh, w) => {
+    _armGV(mesh, w);
+    if (!mesh.model) return;
+    if (!mesh.trim) {
+      const g = new T.Group();
+      g.stripeL = new T.Mesh(stripeG, stripeOf(0xffffff)); g.stripeR = new T.Mesh(stripeG, stripeOf(0xffffff));
+      g.sight = new T.Mesh(sightG, sightM); g.brake = new T.Mesh(brakeG, brakeM);
+      g.add(g.stripeL, g.stripeR, g.sight, g.brake); mesh.model.add(g); mesh.trim = g;
+    }
+    const cls = FXM.weaponClass(w), t = FXM.tracerStyle(w), L = LEN[cls] || .4, g = mesh.trim;
+    g.visible = w > 0 && w !== 10;
+    if (!g.visible) return;
+    const col = t ? t.color : 0xffffff;
+    g.stripeL.material = g.stripeR.material = stripeOf(col);
+    g.stripeL.position.set(-.05, .06, L * .2); g.stripeR.position.set(.05, .06, L * .2);
+    g.stripeL.scale.z = g.stripeR.scale.z = L * 1.4;
+    g.sight.position.set(0, .12, -L * .1);
+    g.brake.position.set(0, .07, L * .72); g.brake.visible = cls !== 'launcher';
+  };
+
+  /* ---------- 5. handling: recoil pattern and a steady first shot ---------- */
+  let string = 0, sinceShot = 9;
+  const _fireGunGV = fireGun;
+  fireGun = () => {
+    const i = P.weapon, w = WEAPONS[i];
+    if (!w || !i) return _fireGunGV();
+    const before = save.ammo[i], spread = w.spread, steady = sinceShot > .55;
+    if (steady) w.spread = spread * .45;
+    shotStyle = FXM.tracerStyle(i) || NPC_DEFAULT;
+    _fireGunGV();
+    shotStyle = null;
+    w.spread = spread;
+    if (save.ammo[i] >= before) return;
+    string = sinceShot > .35 ? 0 : string + 1; sinceShot = 0;
+    const k = FXM.recoilKick(FXM.weaponClass(i), string, aimAmt > .45);
+    camPitch = clamp(camPitch - k.pitch, -.38, 1.15);
+    camYaw += k.yaw;
+  };
+
+  /* ---------- 6. per-frame fades ---------- */
+  function stepGunVisuals(dt) {
+    sinceShot += dt;
+    for (const f of npcFlash) if (f.t > 0 && (f.t -= dt) <= 0) f.s.visible = false;
+    if (ventT > 0) { ventT -= dt; ventM.opacity = Math.max(0, ventT / ventLife) * .9; if (ventT <= 0) vents.visible = false; }
+    if (ringT > 0) { ringT -= dt; const u = 1 - ringT / .16; ring.scale.setScalar(.4 + u * 2.6); ringM.opacity = (1 - u) * .7; if (ringT <= 0) ring.visible = false; }
+    if (hazeT > 0) { hazeT -= dt; haze.position.y += dt * .6; hazeM.opacity = Math.max(0, hazeT / .35) * .22; if (hazeT <= 0) haze.visible = false; }
+  }
+  const _tickGV = tick;
+  tick = raw => { _tickGV(raw); stepGunVisuals(Math.min(.05, Math.max(.001, raw || .016))); };
+
+  window.__gunVisuals = { get string() { return string; }, npcMuzzle };
+}
+/* =====================================================================
+   WALL DAMAGE, LOBBY-SHOOTOUT STYLE
+   Bullets and blasts chew walls apart. Every hit heats up a spot on the
+   wall; a hot spot throws more pieces, bigger pieces and thicker dust,
+   leaves a growing crater, and keeps shedding debris for a while after
+   the shooting stops. Explosions blow out chunks by the dozen, scaled by
+   radius and power. Everything is pooled, so a long firefight costs the
+   same as a short one, and phones get smaller pools.
+   Growth curves: FXM.hitEnergy / spotEmission / blastDebris (fx-math.js).
+   ===================================================================== */
+{
+  const LOW = () => !high() || (save.vfxQ || 'auto') === 'low';
+  const CHUNKS = TOUCH ? 220 : 420, DUSTS = TOUCH ? 180 : 320;
+
+  /* ---------- pooled wall chunks (instanced boxes with their own colour) ---------- */
+  const chunkG = new T.BoxGeometry(1, 1, 1);
+  const chunkIM = new T.InstancedMesh(chunkG, new T.MeshStandardMaterial({ color: 0xffffff, roughness: .92 }), CHUNKS);
+  chunkIM.frustumCulled = false; chunkIM.castShadow = false; chunkIM.userData.dyn = true;
+  const hideM = new T.Matrix4().makeScale(0, 0, 0), cc = new T.Color();
+  for (let i = 0; i < CHUNKS; i++) { chunkIM.setMatrixAt(i, hideM); chunkIM.setColorAt(i, cc.setHex(0x9a9288)); }
+  scene.add(chunkIM);
+  const chunks = Array.from({ length: CHUNKS }, () => ({ t: 0 }));
+  let chunkNext = 0, chunksMoving = false;
+  const CO = new T.Object3D();
+  function chunk(x, y, z, vx, vy, vz, s, color, floor = 0) {
+    const i = chunkNext; chunkNext = (chunkNext + 1) % CHUNKS;
+    Object.assign(chunks[i], { t: rand(1.6, 2.8), x, y, z, vx, vy, vz, rx: rand(6), ry: rand(6), rz: rand(6), wx: rand(-14, 14), wy: rand(-10, 10), wz: rand(-14, 14), s: s * rand(.6, 1.3), sy: rand(.45, 1), floor, rest: false });
+    chunkIM.setColorAt(i, cc.setHex(color).offsetHSL(0, 0, rand(-.06, .05))); chunkIM.instanceColor.needsUpdate = true;
+  }
+
+  /* ---------- pooled dust: one Points cloud with its own size, alpha and colour per puff ---------- */
+  const dPos = new Float32Array(DUSTS * 3), dSize = new Float32Array(DUSTS), dAlpha = new Float32Array(DUSTS), dCol = new Float32Array(DUSTS * 3);
+  const dustG = new T.BufferGeometry();
+  dustG.setAttribute('position', new T.BufferAttribute(dPos, 3).setUsage(T.DynamicDrawUsage));
+  dustG.setAttribute('size', new T.BufferAttribute(dSize, 1).setUsage(T.DynamicDrawUsage));
+  dustG.setAttribute('alpha', new T.BufferAttribute(dAlpha, 1).setUsage(T.DynamicDrawUsage));
+  dustG.setAttribute('col', new T.BufferAttribute(dCol, 3).setUsage(T.DynamicDrawUsage));
+  const dustM = new T.ShaderMaterial({
+    uniforms: { uScale: { value: innerHeight * .5 * renderer.getPixelRatio() } },
+    vertexShader: 'attribute float size; attribute float alpha; attribute vec3 col; uniform float uScale; varying float vA; varying vec3 vC;'
+      + 'void main(){ vA = alpha; vC = col; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = size * uScale / max(.5, -mv.z); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying float vA; varying vec3 vC; void main(){ vec2 q = gl_PointCoord - .5; float r = dot(q, q) * 4.0; if (r > 1.0) discard; gl_FragColor = vec4(vC, vA * (1.0 - r) * (1.0 - r)); }',
+    transparent: true, depthWrite: false,
+  });
+  const dust = new T.Points(dustG, dustM); dust.frustumCulled = false; scene.add(dust);
+  addEventListener('resize', () => { dustM.uniforms.uScale.value = innerHeight * .5 * renderer.getPixelRatio(); });
+  const dusts = Array.from({ length: DUSTS }, () => ({ t: 0 }));
+  let dustNext = 0, dustLive = false;
+  function puffDust(x, y, z, vx, vy, vz, size, color, life = 1.6) {
+    const i = dustNext; dustNext = (dustNext + 1) % DUSTS;
+    Object.assign(dusts[i], { t: life * rand(.8, 1.2), life, x, y, z, vx, vy, vz, s0: size, grow: size * rand(1.4, 2.4) });
+    cc.setHex(color); dCol[i * 3] = cc.r; dCol[i * 3 + 1] = cc.g; dCol[i * 3 + 2] = cc.b; dustG.attributes.col.needsUpdate = true;
+  }
+
+  /* ---------- craters that grow with the damage ---------- */
+  const craterTex = canvasTex(128, 128, g => {
+    const r = g.createRadialGradient(64, 64, 6, 64, 64, 62); r.addColorStop(0, 'rgba(18,16,14,.95)'); r.addColorStop(.35, 'rgba(50,46,42,.8)'); r.addColorStop(.7, 'rgba(90,86,80,.35)'); r.addColorStop(1, 'rgba(90,86,80,0)');
+    g.fillStyle = r; g.beginPath(); for (let k = 0; k < 22; k++) { const a = k / 22 * 6.283, rr = 40 + Math.sin(k * 3.7) * 12 + (k % 3) * 6; k ? g.lineTo(64 + Math.cos(a) * rr, 64 + Math.sin(a) * rr) : g.moveTo(64 + Math.cos(a) * rr, 64 + Math.sin(a) * rr); } g.fill();
+    g.strokeStyle = 'rgba(20,18,16,.7)'; g.lineWidth = 1.6;
+    for (let k = 0; k < 9; k++) { let a = k / 9 * 6.283, x = 64 + Math.cos(a) * 26, y = 64 + Math.sin(a) * 26; g.beginPath(); g.moveTo(x, y); for (let s = 0; s < 4; s++) { a += (Math.random() - .5) * .7; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y); } g.stroke(); }
+  });
+  craterTex.wrapS = craterTex.wrapT = T.ClampToEdgeWrapping;
+  const craters = pool(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: craterTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6 }), 90);
+
+  /* ---------- hot spots on walls ---------- */
+  const spots = new Map();
+  const PALETTE = [0x9a9288, 0xb8afa2, 0xa0563a, 0x8d857a, 0xd0c6b6, 0x6f6a64];
+  const colourOf = col => col ? PALETTE[Math.abs(Math.round(col.x0 * 3 + col.z0 * 7)) % PALETTE.length] : PALETTE[0];
+  const keyOf = (pt, n) => `${Math.round(pt.x / .7)},${Math.round(pt.y / .7)},${Math.round(pt.z / .7)},${n.x},${n.z}`;
+  const floorAt = y => y > 3.6 && P.y > 3 ? P.y : 0;
+
+  function burst(pt, n, em, color, scale = 1) {
+    const low = LOW(), k = low ? .5 : 1;
+    const nc = Math.max(1, Math.round(em.chunks * k * scale));
+    for (let c = 0; c < nc; c++) {
+      const out = rand(2, 7) * (1 + em.size * 4), side = rand(-2.6, 2.6);
+      chunk(pt.x + n.x * .12 + rand(-.1, .1), pt.y + rand(-.1, .1), pt.z + n.z * .12 + rand(-.1, .1),
+        n.x * out + (n.x ? 0 : side), rand(.5, 5), n.z * out + (n.z ? 0 : side), em.size * rand(.7, 1.4), color, floorAt(pt.y));
+    }
+    const nd = Math.max(1, Math.round(em.dust * k * scale));
+    for (let c = 0; c < nd; c++) puffDust(pt.x + n.x * .25, pt.y + rand(-.15, .15), pt.z + n.z * .25, n.x * rand(.6, 2.4) + rand(-.4, .4), rand(.1, .8), n.z * rand(.6, 2.4) + rand(-.4, .4), .5 + em.size * 5, 0xcfc6b8, rand(1.2, 2.2));
+  }
+
+  function wallHit(pt, n, dmg, col) {
+    if (Math.abs(pt.x - P.x) > 120 || Math.abs(pt.z - P.z) > 120 || n.y) return;
+    const key = keyOf(pt, n);
+    let s = spots.get(key);
+    if (!s) {
+      if (spots.size > 48) { const oldest = spots.keys().next().value; spots.delete(oldest); }
+      s = { heat: 0, x: pt.x, y: pt.y, z: pt.z, nx: n.x, nz: n.z, color: colourOf(col), drip: 0, crater: -1, craterS: 0 };
+      spots.set(key, s);
+    }
+    s.heat = FXM.spotHeat(s.heat, FXM.hitEnergy(dmg));
+    const em = FXM.spotEmission(s.heat);
+    burst(pt, n, em, s.color);
+    /* the crater grows with the spot, reusing its own decal */
+    if (em.crater > s.craterS + .08) {
+      s.craterS = em.crater;
+      Q.setFromUnitVectors(FWD, n); V.set(s.x + n.x * .1, s.y, s.z + n.z * .1);
+      const m = M4.compose(V, Q, S.setScalar(em.crater));
+      if (s.crater < 0) s.crater = craters.put(m); else craters.set(s.crater, m);
+    }
+  }
+
+  function blastWalls(x, y, z, radius, power) {
+    const deb = FXM.blastDebris(radius, power), reach = radius + deb.reach;
+    let faces = 0;
+    for (const c of colliders) {
+      if (c.pane || faces >= 4) continue;
+      const cx = clamp(x, c.x0, c.x1), cz = clamp(z, c.z0, c.z1), d = Math.hypot(x - cx, z - cz); if (d > reach || d < .01) continue;
+      const n = new T.Vector3(x - cx, 0, z - cz); if (Math.abs(n.x) > Math.abs(n.z)) n.set(Math.sign(n.x), 0, 0); else n.set(0, 0, Math.sign(n.z));
+      const k = 1 - d / reach, color = colourOf(c), em = { chunks: deb.chunks * k / 3, size: deb.size * (.5 + k * .5), dust: deb.dust * k / 3 };
+      for (let h = 0; h < 3; h++) {
+        const pt = new T.Vector3(cx + Math.abs(n.z) * rand(-2, 2), clamp(y + rand(.4, 2.4), .4, Math.max(.6, (c.h || 3) - .3)), cz + Math.abs(n.x) * rand(-2, 2));
+        burst(pt, n, em, color, 1);
+        wallHit(pt, n, 60 * power * k, c);
+      }
+      faces++;
+    }
+    /* the blast itself throws a dust cloud and ground rubble even in the open */
+    const low = LOW(), nd = Math.round(deb.dust * (low ? .4 : .8));
+    for (let i = 0; i < nd; i++) { const a = rand(6.3), r = rand(.2, radius * .6); puffDust(x + Math.cos(a) * r, y + rand(.2, 1.6), z + Math.sin(a) * r, Math.cos(a) * rand(1, 5), rand(.6, 3), Math.sin(a) * rand(1, 5), 1.2 + deb.size * 4, 0x8a8278, rand(1.8, 3)); }
+    const nc = Math.round(deb.chunks * (low ? .25 : .5));
+    for (let i = 0; i < nc; i++) { const a = rand(6.3), sp = rand(3, 11); chunk(x, y + .4, z, Math.cos(a) * sp, rand(4, 11), Math.sin(a) * sp, deb.size * rand(.4, 1), 0x6f6a64, 0); }
+  }
+
+  /* ---------- hooks ---------- */
+  const _bulletWD = bullet;
+  bullet = (o, d, range, dmg, from, visualFrom) => {
+    const h = _bulletWD(o, d, range, dmg, from, visualFrom);
+    if (h && h.point) {
+      if (h.kind === 'wall' && h.axis !== undefined) wallHit(h.point, normalOf(h, d), dmg, h.col);
+      else if (h.kind === 'ground' && !LOW() && Math.abs(h.point.x - P.x) < 60 && Math.abs(h.point.z - P.z) < 60) {
+        for (let k = 0; k < 4; k++) chunk(h.point.x, .05, h.point.z, rand(-1.5, 1.5), rand(1.5, 4), rand(-1.5, 1.5), .04, 0x5a5048, 0);
+        puffDust(h.point.x, .2, h.point.z, 0, .5, 0, .7, 0xb8ae9e, 1.2);
+      }
+    }
+    return h;
+  };
+  const _blastWD = blast;
+  blast = (x, y, z, radius, power) => { _blastWD(x, y, z, radius, power); if (Math.abs(x - P.x) < 140 && Math.abs(z - P.z) < 140) blastWalls(x, y, z, radius, power || 1); };
+
+  /* ---------- per frame ---------- */
+  function step(dt) {
+    /* hot spots cool down and keep shedding bits while hot */
+    for (const [k, s] of spots) {
+      s.heat = FXM.coolSpot(s.heat, dt);
+      const em = FXM.spotEmission(s.heat);
+      if (em.drip > 0) {
+        s.drip += em.drip * dt * (LOW() ? .4 : 1);
+        while (s.drip >= 1) {
+          s.drip -= 1;
+          chunk(s.x + s.nx * .15 + rand(-.2, .2), s.y + rand(-.2, .1), s.z + s.nz * .15 + rand(-.2, .2), s.nx * rand(.3, 1.6), rand(-.5, 1), s.nz * rand(.3, 1.6), em.size * rand(.4, .9), s.color, floorAt(s.y));
+          if (Math.random() < .45) puffDust(s.x + s.nx * .2, s.y, s.z + s.nz * .2, s.nx * .5, -.2, s.nz * .5, .5 + em.size * 3, 0xcfc6b8, 1.4);
+        }
+      }
+      if (s.heat <= 0) spots.delete(k);
+    }
+    /* chunks: gravity, bounce, tumble, then settle and shrink away */
+    let any = false;
+    for (let i = 0; i < CHUNKS; i++) {
+      const c = chunks[i]; if (c.t <= 0) continue;
+      any = true; c.t -= dt;
+      if (c.t <= 0) { chunkIM.setMatrixAt(i, hideM); continue; }
+      if (!c.rest) {
+        c.vy -= 18 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+        c.rx += c.wx * dt; c.ry += c.wy * dt; c.rz += c.wz * dt;
+        if (c.y < c.floor + c.s * .3) {
+          c.y = c.floor + c.s * .3;
+          if (c.vy < -2) { c.vy *= -.32; c.vx *= .55; c.vz *= .55; c.wx *= .6; c.wz *= .6; } else { c.rest = true; c.vx = c.vz = c.vy = 0; }
+        }
+      }
+      const shrink = Math.min(1, c.t / .5);
+      CO.position.set(c.x, c.y, c.z); CO.rotation.set(c.rx, c.ry, c.rz); CO.scale.set(c.s * shrink, c.s * c.sy * shrink, c.s * shrink); CO.updateMatrix();
+      chunkIM.setMatrixAt(i, CO.matrix);
+    }
+    if (any || chunksMoving) chunkIM.instanceMatrix.needsUpdate = true;
+    chunksMoving = any;
+    /* dust: drift, slow, rise, grow, fade */
+    let live = false;
+    for (let i = 0; i < DUSTS; i++) {
+      const p = dusts[i];
+      if (p.t <= 0) { if (dAlpha[i]) { dAlpha[i] = 0; live = true; } continue; }
+      live = true; p.t -= dt;
+      const u = 1 - Math.max(0, p.t) / p.life, damp = Math.exp(-dt * 2.2);
+      p.vx *= damp; p.vz *= damp; p.vy = p.vy * damp + dt * .35;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      dPos[i * 3] = p.x; dPos[i * 3 + 1] = p.y; dPos[i * 3 + 2] = p.z;
+      dSize[i] = p.s0 + p.grow * u; dAlpha[i] = Math.max(0, (1 - u) * .55 * Math.min(1, u * 8));
+    }
+    if (live || dustLive) { dustG.attributes.position.needsUpdate = dustG.attributes.size.needsUpdate = dustG.attributes.alpha.needsUpdate = true; }
+    dustLive = live;
+  }
+  const _tickWD = tick;
+  tick = raw => { _tickWD(raw); step(Math.min(.05, Math.max(.001, raw || .016))); };
+
+  window.__wallDamage = { get spots() { return spots.size; }, wallHit, blastWalls, chunk, puffDust };
+}
+await loadStep(37, 41, 'HD sound');
+/* =====================================================================
+   HD AUDIO
+   Every sound in the game is made in code, so "HD" here means better
+   synthesis, not recordings (no sound files, nothing to license):
+   - A studio chain on both audio contexts: a low cut, a glue
+     compressor, a limiter and a generated stereo reverb, so sounds sit
+     in a space instead of beeping in a void.
+   - Audio_.tone and Audio_.noise, used by about 160 places, now have
+     clean attacks (no clicks), softened square and saw waves, a
+     second detuned voice, stereo pink noise and a touch of reverb.
+   - Gunshots per gun class, explosions, glass and body thuds are
+     rendered once at start-up in an OfflineAudioContext with layered
+     transients, bodies, sub drops, mechanics and street echoes, then
+     played back with small random pitch changes.
+   - Screams and crowds use a formant voice (vocal tract filters on a
+     glottal buzz with breath, vibrato and jitter) instead of a filtered
+     saw wave.
+   - The built-in music is re-voiced: sampled-style drums, a filtered
+     bass, detuned pads and an echoing lead, through the same studio.
+   - The home TV gets a speaker and room sound and a talking voice.
+   ===================================================================== */
+{
+  const HD = { ready: false, bufs: {}, live: 0 };
+  const MAX_LIVE = TOUCH ? 36 : 56;
+
+  /* ---------- shared pieces ---------- */
+  function pinkNoise(ac, secs = 2) {
+    const n = Math.floor(ac.sampleRate * secs), buf = ac.createBuffer(2, n, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch); let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < n; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = .99886 * b0 + w * .0555179; b1 = .99332 * b1 + w * .0750759; b2 = .969 * b2 + w * .153852; b3 = .8665 * b3 + w * .3104856; b4 = .55 * b4 + w * .5329522; b5 = -.7616 * b5 - w * .016898;
+        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * .5362) * .11; b6 = w * .115926;
+      }
+    }
+    return buf;
+  }
+  function whiteNoise(ac, secs = 1) {
+    const n = Math.floor(ac.sampleRate * secs), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    return buf;
+  }
+  /* a stereo room: early reflections then a darkening exponential tail */
+  function impulse(ac, secs = 2.2, decay = 3.2, early = [[.011, .5], [.019, .35], [.027, .3], [.041, .22], [.063, .16]]) {
+    const n = Math.floor(ac.sampleRate * secs), buf = ac.createBuffer(2, n, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch); let lp = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / n, k = .25 + t * .7;           /* the tail gets darker as it fades */
+        lp = lp + (Math.random() * 2 - 1 - lp) * (1 - k);
+        d[i] = lp * Math.pow(1 - t, decay) * .6;
+      }
+      for (const [at, g] of early) { const i = Math.floor((at + ch * .0037) * ac.sampleRate); if (i < n) d[i] += g * (ch ? .9 : 1); }
+    }
+    return buf;
+  }
+  function studio(ac, dest, wetLevel = .2) {
+    const bus = ac.createGain(), hp = ac.createBiquadFilter(), comp = ac.createDynamicsCompressor(), lim = ac.createDynamicsCompressor(), send = ac.createGain(), verb = ac.createConvolver(), wet = ac.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 26; hp.Q.value = .6;
+    comp.threshold.value = -18; comp.knee.value = 14; comp.ratio.value = 3; comp.attack.value = .008; comp.release.value = .24;
+    lim.threshold.value = -2.5; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .09;
+    verb.buffer = impulse(ac); wet.gain.value = wetLevel;
+    bus.connect(hp).connect(comp).connect(lim).connect(dest);
+    send.connect(verb).connect(wet).connect(comp);
+    return { bus, send, wet, comp };
+  }
+
+  /* ---------- the game context (effects and the car radio) ---------- */
+  let G = null, pink = null;
+  function setup() {
+    const ac = Audio_.ctx; if (!ac || G) return;
+    G = HD.G = studio(ac, ac.destination, .18);
+    pink = pinkNoise(ac);
+    /* effects and music now go through the studio instead of straight out */
+    try { Audio_.out.disconnect(); Audio_.out.connect(G.bus); const s = ac.createGain(); s.gain.value = .35; Audio_.out.connect(s); s.connect(G.send); } catch (e) { G = null; return; }
+    if (Audio_.musicOut) { try { const eq = ac.createBiquadFilter(); eq.type = 'lowshelf'; eq.frequency.value = 160; eq.gain.value = 2.5; Audio_.musicOut.disconnect(); Audio_.musicOut.connect(eq).connect(G.bus); } catch (e) {} }
+    renderAll(ac.sampleRate);
+  }
+  const _initHD = Audio_.init;
+  Audio_.init = () => { _initHD(); setup(); };
+
+  /* ---------- HD tone and noise for the whole game ---------- */
+  const _toneLQ = Audio_.tone, _noiseLQ = Audio_.noise;
+  const soft = { square: 7, sawtooth: 9 };
+  Audio_.tone = (f, dur, vol, type, t, dest) => {
+    const ac = Audio_.ctx; if (!ac || !G || dest) return _toneLQ(f, dur, vol, type, t, dest);
+    if (!(vol > .003) || HD.live > MAX_LIVE) return;
+    t = t || ac.currentTime; type = type || 'square'; dur = Math.max(.02, dur);
+    const g = ac.createGain(), o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = rand(-4, 4);
+    let head = o;
+    if (soft[type]) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(14000, f * soft[type]); lp.Q.value = .5; o.connect(lp); head = lp; }
+    const a = Math.min(.006, dur * .15);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    head.connect(g).connect(Audio_.out);
+    o.start(t); o.stop(t + dur + .03); HD.live++; o.onended = () => HD.live--;
+    if (type !== 'sine' && dur > .05) {
+      const o2 = ac.createOscillator(), g2 = ac.createGain(); o2.type = type === 'square' ? 'triangle' : type; o2.frequency.setValueAtTime(f, t); o2.detune.value = 7;
+      g2.gain.setValueAtTime(.0001, t); g2.gain.linearRampToValueAtTime(vol * .3, t + a); g2.gain.exponentialRampToValueAtTime(.0001, t + dur);
+      o2.connect(g2).connect(head === o ? g : head); o2.start(t); o2.stop(t + dur + .03);
+    }
+  };
+  Audio_.noise = (dur, vol, freq, t, dest) => {
+    const ac = Audio_.ctx; if (!ac || !G || dest) return _noiseLQ(dur, vol, freq, t, dest);
+    if (!(vol > .005)) return;
+    /* the old code plays gunfire and explosions as plain noise; those get the rendered sounds instead */
+    if (!t && dur >= .1 && dur <= .13 && (freq === 2400 || freq === 2500) && HD.bufs.pistol) return playBuf(HD.bufs[pick(['pistol', 'pistol', 'smg', 'rifle'])], vol * 1.15, rand(-.5, .5), rand(.93, 1.05), .5);
+    if (!t && dur >= .45 && freq <= 620 && HD.bufs.boom0) return playBuf(HD.bufs['boom' + (Math.random() * 3 | 0)], Math.min(1.2, vol * 1.25), 0, rand(.9, 1.06), .7);
+    if (HD.live > MAX_LIVE) return;
+    t = t || ac.currentTime;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = pink; f.type = 'lowpass'; f.frequency.value = Math.min(16000, freq * 1.25); f.Q.value = .7;
+    const a = Math.min(.004, dur * .2);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol * 1.6, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    let out = g;
+    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = rand(-.2, .2); g.connect(p); out = p; }
+    s.connect(f).connect(g); out.connect(Audio_.out);
+    s.start(t, rand(0, 1.5)); s.stop(t + dur + .03); HD.live++; s.onended = () => HD.live--;
+  };
+
+  function playBuf(buf, vol, pan = 0, rate = 1, wet = .3, at = 0) {
+    const ac = Audio_.ctx; if (!ac || !G || !buf || !(vol > .004) || HD.live > MAX_LIVE) return;
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol;
+    let out = g;
+    if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p); out = p; }
+    s.connect(g); out.connect(G.bus);
+    if (wet > 0) { const w = ac.createGain(); w.gain.value = wet; out.connect(w).connect(G.send); }
+    const t = ac.currentTime + at; s.start(t); HD.live++; s.onended = () => HD.live--;
+  }
+
+  /* ---------- rendered sounds (gunshots, explosions, glass, thuds) ---------- */
+  const GUNS = {
+    pistol: { body: 2600, sub: 150, len: .14, mech: 'slide', act: .09, tail: .9, crack: .7 },
+    magnum: { body: 1800, sub: 95, len: .22, mech: 'revolver', act: .2, tail: 1.2, crack: .9 },
+    smg: { body: 3300, sub: 180, len: .1, mech: 'bolt', act: .05, tail: .7, crack: .55 },
+    shotgun: { body: 1200, sub: 70, len: .3, mech: 'pump', act: .32, tail: 1.5, crack: .8 },
+    rifle: { body: 2400, sub: 120, len: .15, mech: 'bolt', act: .07, tail: 1.2, crack: 1 },
+    dmr: { body: 2000, sub: 100, len: .19, mech: 'bolt', act: .1, tail: 1.4, crack: 1.1 },
+    sniper: { body: 1500, sub: 60, len: .3, mech: 'cycle', act: .42, tail: 2, crack: 1.3 },
+    anti: { body: 900, sub: 38, len: .45, mech: 'heavy', act: .5, tail: 2.4, crack: 1.5 },
+    mg: { body: 2100, sub: 100, len: .13, mech: 'belt', act: .06, tail: 1.1, crack: .9 },
+    minigun: { body: 2600, sub: 130, len: .08, mech: 'none', act: 0, tail: .6, crack: .6 },
+    launcher: { body: 700, sub: 55, len: .5, mech: 'none', act: 0, tail: 1.6, crack: .5 },
+  };
+  function offline(sr, secs, draw) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return Promise.resolve(null);
+    const ac = new OAC(2, Math.floor(sr * secs), sr), out = ac.createGain(); out.connect(ac.destination);
+    draw(ac, out);
+    return ac.startRendering ? ac.startRendering() : Promise.resolve(null);
+  }
+  /* small building blocks inside an offline render */
+  function nz(ac, dest, buf, t, dur, vol, type, f0, f1, q = .8, attack = .002) {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; s.loop = true;
+    f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(f).connect(g).connect(dest); s.start(t, Math.random()); s.stop(t + dur + .02);
+  }
+  function os(ac, dest, t, dur, vol, type, f0, f1, attack = .002) {
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(dest); o.start(t); o.stop(t + dur + .02);
+  }
+  /* an outdoor street: slap-back echoes off buildings and a long soft tail */
+  function street(ac, secs) {
+    return impulse(ac, secs, 2.4, [[.0, 1], [.058, .42], [.097, .3], [.151, .22], [.236, .16], [.33, .1]]);
+  }
+  function renderGun(sr, cls) {
+    const g = GUNS[cls];
+    return offline(sr, g.tail + .6, (ac, out) => {
+      const wn = whiteNoise(ac, 1), dry = ac.createGain(), rv = ac.createConvolver(), wet = ac.createGain();
+      dry.gain.value = .9; rv.buffer = street(ac, g.tail); wet.gain.value = .45;
+      dry.connect(out); dry.connect(rv).connect(wet).connect(out);
+      nz(ac, dry, wn, 0, .018, .9 * g.crack, 'highpass', 5200, 2600, .9, .0008);          /* supersonic crack */
+      nz(ac, dry, wn, .001, g.len, 1, 'lowpass', g.body * 2, g.body * .16, .7, .0015);     /* muzzle blast body */
+      nz(ac, dry, wn, .003, g.len * .7, .45, 'bandpass', g.body * .7, g.body * .3, 1.2);   /* mid crunch */
+      os(ac, dry, 0, g.len * 1.2, .9, 'sine', g.sub * 2.4, g.sub * .45);                   /* chest punch */
+      os(ac, dry, 0, g.len * .6, .35, 'triangle', g.sub * 4, g.sub);
+      const a = g.act;
+      if (g.mech === 'pump') { nz(ac, dry, wn, a, .07, .28, 'bandpass', 2400, 1200, 2.5); nz(ac, dry, wn, a + .15, .07, .26, 'bandpass', 1700, 3000, 2.5); os(ac, dry, a + .16, .04, .1, 'square', 900, 500); }
+      else if (g.mech === 'cycle' || g.mech === 'heavy') { os(ac, dry, a, .05, .16, 'square', 820, 440); nz(ac, dry, wn, a + .06, .09, .22, 'bandpass', 2700, 1200, 2.5); os(ac, dry, a + .19, .05, .18, 'triangle', 540, 280); }
+      else if (g.mech === 'revolver') { os(ac, dry, a, .03, .14, 'square', 1400, 900); os(ac, dry, a + .02, .05, .1, 'triangle', 700, 400); }
+      else if (g.mech === 'slide' || g.mech === 'bolt') { nz(ac, dry, wn, a, .035, .16, 'highpass', 4200, 2600, 1.4); os(ac, dry, a, .02, .06, 'square', 2200, 1400); }
+      else if (g.mech === 'belt') { os(ac, dry, a, .03, .12, 'triangle', 1500, 900); nz(ac, dry, wn, a, .03, .08, 'highpass', 5000, 3000, 1); }
+    });
+  }
+  function renderBoom(sr, v) {
+    return offline(sr, 3.4, (ac, out) => {
+      const wn = whiteNoise(ac, 2), pn = pinkNoise(ac, 2), dry = ac.createGain(), rv = ac.createConvolver(), wet = ac.createGain();
+      rv.buffer = street(ac, 2.6); wet.gain.value = .5; dry.connect(out); dry.connect(rv).connect(wet).connect(out);
+      nz(ac, dry, wn, 0, .05, .9, 'highpass', 3000, 1200, .8, .001);                     /* the crack */
+      nz(ac, dry, pn, 0, 1.6 + v * .3, 1.2, 'lowpass', 1800 - v * 300, 90, .8, .004);     /* the blast */
+      os(ac, dry, 0, 1.1, 1.1, 'sine', 70 - v * 8, 24, .004);                             /* sub thump */
+      os(ac, dry, .02, .6, .5, 'triangle', 120, 40);
+      nz(ac, dry, pn, .2, 2.4, .5, 'lowpass', 500, 60, .6, .3);                          /* rolling rumble */
+      for (let k = 0; k < 26 + v * 8; k++) { const t = .08 + Math.random() * 1.5; nz(ac, dry, wn, t, rand(.01, .04), rand(.05, .22) * (1 - t / 1.7), 'bandpass', rand(1500, 6000), rand(800, 3000), 2); } /* debris */
+    });
+  }
+  function renderGlass(sr) {
+    return offline(sr, 1.4, (ac, out) => {
+      const wn = whiteNoise(ac, 1), rv = ac.createConvolver(), wet = ac.createGain(), dry = ac.createGain();
+      rv.buffer = impulse(ac, 1.1, 3); wet.gain.value = .4; dry.connect(out); dry.connect(rv).connect(wet).connect(out);
+      nz(ac, dry, wn, 0, .03, .8, 'highpass', 6000, 3500, .9, .0008);
+      nz(ac, dry, wn, 0, .45, .35, 'highpass', 4200, 2400, .7);
+      for (let k = 0; k < 34; k++) { const t = Math.random() * .6; os(ac, dry, t, rand(.04, .35), rand(.04, .16) * (1 - t), 'sine', rand(2600, 9500), rand(2200, 8000)); }
+    });
+  }
+  function renderThud(sr) {
+    return offline(sr, .5, (ac, out) => {
+      const pn = pinkNoise(ac, .5);
+      os(ac, out, 0, .22, .9, 'sine', 110, 38, .003); nz(ac, out, pn, 0, .14, .6, 'lowpass', 500, 120, .8);
+      nz(ac, out, pn, .0, .04, .3, 'bandpass', 1400, 700, 1.5);
+    });
+  }
+  function renderDrums(sr) {
+    const kick = offline(sr, .5, (ac, out) => { os(ac, out, 0, .42, 1, 'sine', 160, 42, .001); os(ac, out, 0, .012, .5, 'square', 1800, 900, .0005); });
+    const snare = offline(sr, .4, (ac, out) => { const wn = whiteNoise(ac, .5); nz(ac, out, wn, 0, .22, .7, 'bandpass', 3800, 1800, .7, .001); os(ac, out, 0, .12, .5, 'triangle', 240, 160); nz(ac, out, wn, 0, .3, .25, 'highpass', 7000, 5000, .6); });
+    const hat = offline(sr, .12, (ac, out) => { const wn = whiteNoise(ac, .2); nz(ac, out, wn, 0, .07, .6, 'highpass', 9000, 7000, .8, .0005); });
+    const clap = offline(sr, .4, (ac, out) => { const wn = whiteNoise(ac, .5); for (const t of [0, .011, .023, .036]) nz(ac, out, wn, t, t === .036 ? .25 : .02, .6, 'bandpass', 1500, 1100, 1.6, .0008); });
+    return Promise.all([kick, snare, hat, clap]).then(([k, s, h, c]) => ({ kick: k, snare: s, hat: h, clap: c }));
+  }
+  function renderAll(sr) {
+    if (HD.rendering) return; HD.rendering = true;
+    const jobs = Object.keys(GUNS).map(cls => renderGun(sr, cls).then(b => { if (b) HD.bufs[cls] = b; }));
+    for (let v = 0; v < 3; v++) jobs.push(renderBoom(sr, v).then(b => { if (b) HD.bufs['boom' + v] = b; }));
+    jobs.push(renderGlass(sr).then(b => { if (b) HD.bufs.glass = b; }), renderThud(sr).then(b => { if (b) HD.bufs.thud = b; }));
+    jobs.push(renderDrums(sr).then(d => { HD.drums = d; }));
+    Promise.all(jobs).then(() => { HD.ready = true; }).catch(() => {});
+  }
+
+  /* ---------- the formant voice for screams ---------- */
+  const VOWELS = { ah: [[850, 1], [1220, .55], [2810, .3]], ee: [[310, 1], [2300, .6], [3000, .32]], oh: [[500, 1], [900, .5], [2600, .2]] };
+  let voices = 0;
+  function voice(vol, pan, at, female, dur, vowel = 'ah', toVowel = 'ee') {
+    const ac = Audio_.ctx; if (!ac || !G || voices > 6 || HD.live > MAX_LIVE) return false;
+    const t = ac.currentTime + at, base = female ? rand(420, 640) : rand(230, 360);
+    const src = ac.createOscillator(), vib = ac.createOscillator(), vibG = ac.createGain(), jit = ac.createOscillator(), jitG = ac.createGain(), mix = ac.createGain(), env = ac.createGain();
+    src.type = 'sawtooth';
+    src.frequency.setValueAtTime(base * .85, t); src.frequency.linearRampToValueAtTime(base * rand(1.35, 1.75), t + dur * .25); src.frequency.linearRampToValueAtTime(base * rand(1.1, 1.3), t + dur * .7); src.frequency.linearRampToValueAtTime(base * .7, t + dur);
+    vib.frequency.value = rand(5.2, 7.2); vibG.gain.value = base * .03; vib.connect(vibG).connect(src.frequency);
+    jit.type = 'square'; jit.frequency.value = rand(11, 17); jitG.gain.value = base * .012; jit.connect(jitG).connect(src.frequency);
+    const shift = female ? 1.12 : 1;
+    for (let k = 0; k < 3; k++) {
+      const b = ac.createBiquadFilter(), bg = ac.createGain(), [f0, g0] = VOWELS[vowel][k], [f1] = VOWELS[toVowel][k];
+      b.type = 'bandpass'; b.Q.value = 7 + k * 3; b.frequency.setValueAtTime(f0 * shift, t); b.frequency.linearRampToValueAtTime(f1 * shift, t + dur * .4); b.frequency.linearRampToValueAtTime(f0 * shift, t + dur);
+      bg.gain.value = g0 * 3.2; src.connect(b).connect(bg).connect(mix);
+    }
+    /* breath: noise through the top formant */
+    const br = ac.createBufferSource(), bf = ac.createBiquadFilter(), bgain = ac.createGain(); br.buffer = pink; br.loop = true; bf.type = 'bandpass'; bf.frequency.value = 2600; bf.Q.value = 1.2; bgain.gain.value = .5;
+    br.connect(bf).connect(bgain).connect(mix);
+    env.gain.setValueAtTime(.0001, t); env.gain.linearRampToValueAtTime(vol, t + .05); env.gain.setValueAtTime(vol * .9, t + dur * .7); env.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    let out = env;
+    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan || 0, -1, 1); env.connect(p); out = p; }
+    mix.connect(env); out.connect(G.bus); const w = ac.createGain(); w.gain.value = .35; out.connect(w).connect(G.send);
+    for (const o of [src, vib, jit]) { o.start(t); o.stop(t + dur + .05); }
+    br.start(t, Math.random()); br.stop(t + dur + .05);
+    voices++; HD.live++; src.onended = () => { voices--; HD.live--; };
+    return true;
+  }
+
+  /* ---------- SFX in HD ---------- */
+  const LQ = { ...SFX };
+  SFX.gun = (i, vol) => { const b = HD.bufs[FXM.weaponClass(i)]; if (!b) return LQ.gun(i, vol); playBuf(b, 1.05 * vol, rand(-.06, .06), rand(.97, 1.03), .45); };
+  SFX.scream = (vol, pan, at = 0) => { if (!(vol > .01)) return; if (!voice(vol * 1.4, pan, at, Math.random() < .55, rand(.6, 1.15), pick(['ah', 'ah', 'oh']), pick(['ee', 'ah']))) LQ.scream(vol, pan, at); };
+  SFX.crowd = (vol, n = 4) => {
+    if (!SFX.gate('crowdHD', 1400) || !(vol > .01)) return;
+    for (let i = 0; i < n; i++) SFX.scream(vol * rand(.5, 1), rand(-.9, .9), i * rand(.08, .3));
+    Audio_.noise(1.4, vol * .25, 900);
+  };
+  SFX.glass = vol => { if (!SFX.gate('glassHD', 90)) return; if (!HD.bufs.glass) return LQ.glass(vol); playBuf(HD.bufs.glass, vol * 1.1, rand(-.3, .3), rand(.85, 1.2), .35); };
+  SFX.thud = vol => { if (!SFX.gate('thudHD', 90)) return; if (!HD.bufs.thud) return LQ.thud(vol); playBuf(HD.bufs.thud, vol, 0, rand(.85, 1.15), .2); };
+  SFX.splat = vol => { if (!SFX.gate('splatHD', 80)) return; SFX.hiss(vol * .9, .16, 'bandpass', 1700, 280, 1.3); SFX.hiss(vol * .4, .09, 'lowpass', 600, 150, .7); };
+  SFX.horn = (vol, pan) => { if (!SFX.gate('horn', 2200)) return; const f = rand(340, 410); for (const k of [1, 1.26]) SFX.osc(vol * .22, .55, 'sawtooth', f * k, f * k * .995, pan, 0, .025); SFX.hiss(vol * .06, .5, 'bandpass', 420, 400, 4, pan, 0, .03); };
+  SFX.alarm = () => { for (let i = 0; i < 8; i++) { const f = i % 2 ? 1180 : 880; SFX.osc(.1, .16, 'triangle', f, f, 0, i * .17); SFX.osc(.05, .16, 'sine', f * 2.01, f * 2, 0, i * .17); } };
+  SFX.boom = (vol, pan = 0) => { const b = HD.bufs['boom' + (Math.random() * 3 | 0)]; if (b) playBuf(b, vol, pan, rand(.9, 1.06), .7); else Audio_.noise(1.2, vol, 420); };
+
+  /* ---------- HD built-in music (engine9's moods) ---------- */
+  let M = null, musicStudio = null;
+  /* the music context's studio; the home's indoor filter feeds it (modules/home-experience.js) */
+  HD.musicIn = ac => {
+    if (!musicStudio || musicStudio.ac !== ac) { const st = studio(ac, ac.destination, .24); musicStudio = { ac, st }; }
+    return musicStudio.st.bus;
+  };
+  function musicSetup() {
+    const ac = music.ac; if (!ac || M || !music.synthG) return;
+    HD.musicIn(ac);
+    const st = musicStudio.st;
+    const delay = ac.createDelay(1), fb = ac.createGain(), dl = ac.createGain(); delay.delayTime.value = .36; fb.gain.value = .32; dl.gain.value = .22;
+    delay.connect(fb).connect(delay); delay.connect(dl).connect(music.synthG);
+    const inst = ac.createGain(); inst.connect(music.synthG);
+    const s = ac.createGain(); s.gain.value = .5; music.synthG.connect(s).connect(st.send);
+    M = { ac, delay, inst };
+  }
+  const _unlockHD = unlockMusic;
+  unlockMusic = () => { _unlockHD(); musicSetup(); };
+  function drum(buf, vol, at, rate = 1) { if (!buf) return; const s = M.ac.createBufferSource(), g = M.ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(M.inst); s.start(at); }
+  function synth(f, dur, vol, at, wave, cut, res = 1, voicesN = 2, send = 0) {
+    const ac = M.ac, g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = res;
+    lp.frequency.setValueAtTime(cut * 2.2, at); lp.frequency.exponentialRampToValueAtTime(Math.max(120, cut * .5), at + dur);
+    g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + Math.min(.02, dur * .2)); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+    lp.connect(g).connect(M.inst); if (send) { const w = ac.createGain(); w.gain.value = send; g.connect(w).connect(M.delay); }
+    for (let v = 0; v < voicesN; v++) { const o = ac.createOscillator(); o.type = wave; o.frequency.value = f; o.detune.value = (v - (voicesN - 1) / 2) * 9; o.connect(lp); o.start(at); o.stop(at + dur + .05); }
+  }
+  function pad(freqs, dur, vol, at) {
+    const ac = M.ac, g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.Q.value = .4;
+    g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(vol, at + dur * .3); g.gain.linearRampToValueAtTime(vol * .8, at + dur * .8); g.gain.linearRampToValueAtTime(.0001, at + dur);
+    lp.connect(g).connect(M.inst);
+    for (const f of freqs) for (const dt of [-11, 0, 11]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt; o.connect(lp); o.start(at); o.stop(at + dur + .05); }
+  }
+  const _updateMusicHD = updateMusic;
+  updateMusic = dt => {
+    if (!music.ac) return;
+    if (!M) musicSetup();
+    if (!M || !HD.drums) return _updateMusicHD(dt);
+    /* same mood rules as engine9, with the built-in station re-voiced */
+    const m = moodNow(), dark = darkness();
+    let near = 0; if (dark > .45 && !P.car && !wanted) for (const [, x, z] of nightSpots) near = Math.max(near, clamp(1 - (Math.hypot(P.x - x, P.z - z) - 8) / 30, 0, 1));
+    const club = near > .15, key = club ? 'dance' : m;
+    if (m !== music.want) { music.want = m; music.hold = .7; }
+    if ((music.hold -= dt) <= 0 && music.want !== music.mood) { music.mood = music.want; music.started = false; }
+    const audible = music.on && soundOn;
+    if (!music.started) { music.started = true; playMood(audible ? music.mood : null); }
+    const d = music.decks[music.live]; if (d.mood) fadeTo(d, audible ? (club ? .75 * (1 - near) : .75) : 0);
+    const own = !club && music.lists[music.mood].length, t = music.ac.currentTime, s = SYNTH[key];
+    music.synthG.gain.setTargetAtTime(!audible || own ? 0 : club ? .5 * near : music.mood === 'chase' ? .3 : .18, t, .5);
+    if (!audible || own) { music.next = t; return; }
+    if (music.next < t - .2) music.next = t;
+    const D = HD.drums;
+    while (music.next < t + .2) {
+      const sd = 60 / s.bpm / 4, i = music.step, root = s.root + s.prog[(i >> 4) % 4], at = music.next, swing = i % 2 ? sd * .08 : 0;
+      if (i % s.kick === 0) drum(D.kick, .9, at);
+      if (i % 8 === 4 && s.kick <= 8) drum(key === 'dance' || key === 'drive' ? D.clap : D.snare, .5, at);
+      if (i % s.hat === s.hat >> 1) drum(D.hat, .22 + (i % 4 === 2 ? .1 : 0), at + swing, rand(.95, 1.05));
+      if (i % 16 === 0) pad([0, 3, 7, 10].map(k => hz9(root + 12 + k)), sd * 16, .05, at);
+      if (i % (key === 'fly' || key === 'indoor' ? 4 : 2) === 0) synth(hz9(root - 12 + (i % 8 === 6 ? 12 : 0)), sd * 1.7, .22, at, s.wave === 'sine' ? 'triangle' : 'sawtooth', 700 + (i % 16) * 40, 4, 2);
+      if ((i >> 6) % 2 && i % 3 === 0) synth(hz9(root + 24 + [0, 3, 7, 10, 12, 7][i % 6]), sd * 2.4, .07, at + swing, 'triangle', 3200, .7, 2, .6);
+      music.next += sd; music.step++;
+    }
+  };
+
+  /* ---------- the home TV: a speaker in a room, and a voice on the news ---------- */
+  let tvOut = null;
+  HD.tvDest = ac => {
+    if (tvOut && tvOut.ac === ac) return tvOut.node;
+    const hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), room = ac.createConvolver(), wet = ac.createGain(), dry = ac.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 140; lp.type = 'lowpass'; lp.frequency.value = 7800; room.buffer = impulse(ac, .8, 3.5); wet.gain.value = .3; dry.gain.value = 1;
+    hp.connect(lp); lp.connect(dry).connect(ac.destination); lp.connect(room).connect(wet).connect(ac.destination);
+    tvOut = { ac, node: hp }; return hp;
+  };
+  HD.tvTalk = (ac, dest, dur) => {
+    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), base = rand(110, 190);
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(base, t);
+    const syl = Math.max(2, Math.round(dur * 7));
+    g.gain.setValueAtTime(.0001, t);
+    for (let k = 0; k < syl; k++) { const a = t + k * dur / syl; o.frequency.linearRampToValueAtTime(base * rand(.85, 1.3), a + .03); g.gain.linearRampToValueAtTime(rand(.02, .05), a + .02); g.gain.linearRampToValueAtTime(.004, a + dur / syl * .9); }
+    g.gain.linearRampToValueAtTime(.0001, t + dur);
+    const fs = [[rand(500, 800), 1], [rand(1000, 1800), .5], [2600, .2]], mix = ac.createGain();
+    for (const [f, k] of fs) { const b = ac.createBiquadFilter(), bg = ac.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 6; bg.gain.value = k * 2.5; o.connect(b).connect(bg).connect(mix); }
+    mix.connect(g).connect(dest); o.start(t); o.stop(t + dur + .05);
+  };
+
+  window.__hdAudio = HD;
+  setup();
+  HD.playBuf = playBuf;
+}
+await loadStep(38, 41, 'Police waves and barricades');
+/* =====================================================================
+   POLICE UPGRADE
+   Builds on law-arsenal.js (its waves, tracking and property siege):
+   - Waves follow FXM.wavePlan: more cars, foot squads that flank from
+     several sides, barricades, and a gear upgrade on every 5th wave:
+     wave 5 machine guns, 10 grenades, 15 rocket launchers, 20 police
+     gunship helicopters. Officers show the gun they carry.
+   - Tracking anywhere: when no car can reach you (beach, hills, yards,
+     indoors, off the road grid), foot officers are sent straight to
+     your last known position, and a gunship keeps you in its light.
+   - Barricades: striped barriers, cones and a spike strip across the
+     road ahead of you, with officers behind them. Ram them and they
+     break; drive over the strip and your tyres go.
+   - House siege: barricades go up around your home's lot while you are
+     wanted inside it, and officers fire at the house itself (walls and
+     glass take damage, see home-damage.js), with grenades and rockets
+     from the upgraded waves.
+   - Officers on foot see cars coming and jump out of the way.
+   ===================================================================== */
+{
+  const LA = window.__lawArsenal; if (!LA) { console.warn('police upgrade: law arsenal missing'); }
+  const track = LA ? LA.track : { tdWave: 0, lkp: { x: 0, z: 0 } };
+  const near = (o, r) => Math.abs(o.x - P.x) < r && Math.abs(o.z - P.z) < r;
+  const vol = (x, z, range = 110) => clamp(1 - Math.hypot(x - P.x, z - P.z) / range, 0, 1);
+  let plan = FXM.wavePlan(1), lastWave = 0, officerN = 0;
+
+  /* ---------- police explosions: hurt you, your car and your house, not their own ---------- */
+  function copBlast(x, y, z, r, power) {
+    puff('fire', x, y + .5, z, 26, r * 1.1, .8, .6); puff('smoke', x, y + 1, z, 12, r * .5, 1.3, 1.8); sparks(x, y + .4, z, 90, 0, 0, 12); flashAt(x, y + 1, z, 220);
+    if (y < 1.5) scorch(x, z);
+    shockwave(x, y, z, r);
+    SFX.boom(clamp(1.1 - Math.hypot(x - P.x, z - P.z) / 120, 0, 1.1), panOf(x, z));
+    shake = Math.max(shake, clamp(1.2 - Math.hypot(x - P.x, z - P.z) / 30, 0, 1));
+    const d0 = Math.hypot(x - P.x, z - P.z);
+    if (P.car) { if (Math.hypot(P.car.x - x, P.car.z - z) < r + 1.5) { hurtCar(P.car, power * .8); damageAt(P.car, .5, x, z); } }
+    else if (d0 < r && Math.abs(P.y - y) < 4) hurt(power * .55 * (1 - d0 / r));
+    for (const c of cars) if (c !== P.car && !c.dead && c.type !== 'police' && Math.hypot(c.x - x, c.z - z) < r) hurtCar(c, power * .6);
+    panic(x, z, 40);
+    if (window.__wallDamage) window.__wallDamage.blastWalls(x, y, z, r, power / 60);
+    if (window.__homeDamage) window.__homeDamage.blast(x, y, z, r, power);
+  }
+
+  /* ---------- projectiles: grenades lob, rockets fly straight ---------- */
+  const shots = [];
+  const grenadeG = new T.SphereGeometry(.13, 8, 6), rocketG = gbox(.14, .14, .7);
+  const olive = mat(0x3f4a34, { roughness: .6 }), flameM = new T.MeshBasicMaterial({ color: 0xffb040, toneMapped: false });
+  function lob(from, tx, ty, tz) {
+    const m = new T.Mesh(grenadeG, olive); m.position.copy(from); scene.add(m);
+    const dx = tx - from.x, dz = tz - from.z, d = Math.hypot(dx, dz), tFly = clamp(d / 14, .6, 1.5);
+    shots.push({ kind: 'grenade', m, vx: dx / tFly, vy: (ty - from.y) / tFly + 9 * tFly * .5 * 1.1, vz: dz / tFly, fuse: tFly + .7 });
+    SFX.osc(.12 * vol(from.x, from.z), .12, 'triangle', 900, 500);
+  }
+  function rocket(from, tx, ty, tz) {
+    const m = new T.Mesh(rocketG, olive); m.position.copy(from); scene.add(m);
+    const f = new T.Mesh(new T.SphereGeometry(.14, 6, 4), flameM); f.position.z = -.4; m.add(f);
+    const d = new T.Vector3(tx - from.x, ty - from.y, tz - from.z).normalize();
+    m.lookAt(from.clone().add(d));
+    shots.push({ kind: 'rocket', m, vx: d.x * 46, vy: d.y * 46, vz: d.z * 46, fuse: 4 });
+    SFX.gun(9, .7 * vol(from.x, from.z));
+  }
+  function stepShots(dt) {
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const s = shots[i], p = s.m.position;
+      s.fuse -= dt;
+      if (s.kind === 'grenade') {
+        s.vy -= 16 * dt; p.x += s.vx * dt; p.y += s.vy * dt; p.z += s.vz * dt;
+        if (p.y < .15) { p.y = .15; s.vy = -s.vy * .3; s.vx *= .5; s.vz *= .5; }
+        if (collide(p, .15)) { s.vx *= -.4; s.vz *= -.4; }
+        if (s.fuse <= 0) { copBlast(p.x, p.y, p.z, 6.5, 70); scene.remove(s.m); shots.splice(i, 1); }
+      } else {
+        const step = Math.hypot(s.vx, s.vy, s.vz) * dt, dir = { x: s.vx * dt / step, y: s.vy * dt / step, z: s.vz * dt / step };
+        const hit = rayWorld(p, dir, step);
+        p.x += s.vx * dt; p.y += s.vy * dt; p.z += s.vz * dt;
+        if (Math.random() < .8) puff('smoke', p.x, p.y, p.z, 1, .15, .25, .7, .2);
+        const meHit = Math.hypot(p.x - P.x, p.z - P.z) < (P.car ? 2.4 : 1.2) && Math.abs(p.y - (P.y + 1)) < 2;
+        if (hit < step || p.y < .2 || meHit || s.fuse <= 0) { copBlast(p.x, Math.max(.3, p.y), p.z, 7.5, 95); scene.remove(s.m); shots.splice(i, 1); }
+      }
+    }
+  }
+
+  /* ---------- geared officers ---------- */
+  const GEAR_GUN = { mg: 8, grenade: 1, rocket: 9 };
+  function equip(p) {
+    p.gearSet = true;
+    const g = FXM.officerGear(plan, officerN++);
+    p.gear = g;
+    if (g !== 'pistol') { p.weapon = GEAR_GUN[g]; if (p.mesh && typeof arm === 'function') arm(p.mesh, GEAR_GUN[g]); }
+    if (g === 'mg') p.hp += 40;
+    p.gearCool = rand(1.5, 3);
+  }
+  function officerFire(p, dt) {
+    if (!p.gear || p.gear === 'pistol' || !wanted || state !== 'play') return;
+    const d = dist(p, P);
+    if (d > 70) return;
+    if (p.gear === 'mg') p.cool = Math.max(p.cool, .5);          /* the gunner does not fire the pistol as well */
+    if (p.burst > 0) {
+      if ((p.burstT -= dt) > 0) return;
+      p.burstT = .085; p.burst--;
+      const o = new T.Vector3(p.x + Math.sin(p.yaw) * .9, 1.4, p.z + Math.cos(p.yaw) * .9), spread = .03 + d * .0012;
+      const to = new T.Vector3(P.x + rand(-spread, spread) * d, (P.y || 0) + 1.1 + rand(-.3, .3), P.z + rand(-spread, spread) * d);
+      bullet(o, to.sub(o).normalize(), 90, 11, p);
+      SFX.gun(8, .85 * vol(p.x, p.z));
+      if (window.__gunVisuals) window.__gunVisuals.npcMuzzle(o.x, o.y, o.z, 0xff5ab8, 1);
+      return;
+    }
+    if ((p.gearCool -= dt) > 0) return;
+    const see = d < 2 || rayWorld({ x: p.x, y: 1.5, z: p.z }, { x: (P.x - p.x) / d, y: 0, z: (P.z - p.z) / d }, d) >= d - .8;
+    const at = new T.Vector3(p.x, 1.6, p.z);
+    if (p.gear === 'mg' && see) { p.burst = 6 + (Math.random() * 4 | 0); p.burstT = 0; p.gearCool = rand(1.4, 2.4); }
+    else if (p.gear === 'grenade' && d > 7 && d < 32) { lob(at, P.x + rand(-1.5, 1.5), 0, P.z + rand(-1.5, 1.5)); p.gearCool = rand(6, 9); say('Officer', pick(['Frag out!', 'Grenade!'])); }
+    else if (p.gear === 'rocket' && see && d > 10) { rocket(at, P.x, (P.y || 0) + 1, P.z); p.gearCool = rand(8, 12); }
+    else p.gearCool = rand(.8, 1.6);
+  }
+
+  /* ---------- officers jump out of the way of cars ---------- */
+  function dodgeCars(p, dt) {
+    if (p.dodgeT > 0) {
+      p.dodgeT -= dt;
+      p.x += p.dodgeX * 7.5 * dt; p.z += p.dodgeZ * 7.5 * dt; collide(p, .4);
+      if (p.mesh) { p.mesh.position.x = p.x; p.mesh.position.z = p.z; p.mesh.rotation.z = Math.sin((1 - p.dodgeT / .45) * Math.PI) * .9 * (p.dodgeSide || 1); }
+      if (p.dodgeT <= 0 && p.mesh) p.mesh.rotation.z = 0;
+      return;
+    }
+    for (const c of cars) {
+      if (c.dead || (c.y || 0) > 1.5 || Math.abs(c.x - p.x) > 30 || Math.abs(c.z - p.z) > 30) continue;
+      const dg = FXM.dodge(p.x, p.z, c.x, c.z, c.vx, c.vz, c.def.w / 2 + .4);
+      if (dg && dg.t < .9) {
+        p.dodgeT = .45; p.dodgeX = dg.x; p.dodgeZ = dg.z; p.dodgeSide = Math.sign(dg.x * Math.cos(p.yaw || 0) - dg.z * Math.sin(p.yaw || 0)) || 1;
+        if (Math.random() < .3) say('Officer', pick(['Whoa!', 'Look out!', 'He is trying to run us down!']));
+        break;
+      }
+    }
+  }
+
+  /* ---------- barricades ---------- */
+  const stripeTex = canvasTex(128, 32, g => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f4f4f4' : '#d7263d'; g.beginPath(); g.moveTo(i * 20 - 10, 32); g.lineTo(i * 20 + 10, 0); g.lineTo(i * 20 + 30, 0); g.lineTo(i * 20 + 10, 32); g.fill(); } });
+  stripeTex.wrapS = T.RepeatWrapping;
+  const boardM = new T.MeshStandardMaterial({ map: stripeTex, roughness: .6 }), legM = mat(0xe8e8e8, { roughness: .7 }), coneM = mat(0xff6a1a, { roughness: .55 }), spikeM = mat(0x2a2c30, { roughness: .4, metalness: .7 });
+  const lampM = new T.MeshBasicMaterial({ color: 0xffb020, toneMapped: false });
+  const coneG = new T.ConeGeometry(.22, .7, 10).translate(0, .35, 0);
+  const barricades = [];
+  function buildBarrier(x, z, yaw, width) {
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = yaw; scene.add(g);
+    const b = box(width, .32, .08, boardM, 0, .9, 0, g); b.material = boardM;
+    box(width, .2, .06, boardM, 0, .45, 0, g);
+    for (const s of [-1, 1]) { const l = box(.07, 1.1, .5, legM, s * (width / 2 - .2), .55, 0, g); l.rotation.x = .12; }
+    const lamps = [-1, 1].map(s => box(.14, .14, .14, lampM, s * (width / 2 - .25), 1.15, 0, g));
+    return { g, lamps };
+  }
+  /* a barricade across a road at (x, z), facing yaw (the way traffic arrives) */
+  function placeBarricade(x, z, yaw, opts = {}) {
+    const across = yaw + Math.PI / 2, w = opts.width || 9, parts = [];
+    const segs = Math.max(2, Math.round(w / 3));
+    for (let k = 0; k < segs; k++) {
+      const u = (k - (segs - 1) / 2) * (w / segs), bx = x + Math.sin(across) * u, bz = z + Math.cos(across) * u;
+      const v = buildBarrier(bx, bz, yaw + Math.PI / 2, w / segs - .3);
+      addCollider(bx - .8, bx + .8, bz - .8, bz + .8, 1.2);
+      parts.push({ ...v, x: bx, z: bz, col: colliders[colliders.length - 1], hp: 1 });
+    }
+    const cones = [];
+    for (let k = 0; k < 4; k++) { const u = (k - 1.5) * (w / 4), m = new T.Mesh(coneG, coneM); m.position.set(x + Math.sin(across) * u - Math.sin(yaw) * 2.2, 0, z + Math.cos(across) * u - Math.cos(yaw) * 2.2); scene.add(m); cones.push(m); }
+    let strip = null;
+    if (opts.spikes !== false) {
+      strip = new T.Group(); strip.position.set(x - Math.sin(yaw) * 7, .03, z - Math.cos(yaw) * 7); strip.rotation.y = yaw + Math.PI / 2; scene.add(strip);
+      box(w * .7, .04, .35, spikeM, 0, 0, 0, strip);
+      for (let k = 0; k < 14; k++) box(.05, .12, .05, spikeM, (k / 13 - .5) * w * .68, .07, 0, strip);
+    }
+    const bar = { x, z, yaw, w, parts, cones, strip, t: 0, home: !!opts.home };
+    barricades.push(bar);
+    if (!opts.home) for (let k = 0; k < 2; k++) { const s = spawnCop(x - Math.sin(yaw) * 1.6 + Math.sin(across) * (k ? 2 : -2), z - Math.cos(yaw) * 1.6 + Math.cos(across) * (k ? 2 : -2)); if (s) s.barricade = bar; }
+    return bar;
+  }
+  function removeBarricade(bar) {
+    for (const p of bar.parts) { scene.remove(p.g); if (p.col) removeCollider(p.col); }
+    for (const m of bar.cones) scene.remove(m);
+    if (bar.strip) scene.remove(bar.strip);
+    barricades.splice(barricades.indexOf(bar), 1);
+  }
+  function smashPart(p, vx, vz) {
+    p.hp = 0; scene.remove(p.g); if (p.col) { removeCollider(p.col); p.col = null; }
+    const W = window.__wallDamage;
+    if (W) for (let k = 0; k < 10; k++) W.chunk(p.x, rand(.4, 1.1), p.z, vx * rand(.3, .8) + rand(-3, 3), rand(2, 6), vz * rand(.3, .8) + rand(-3, 3), rand(.1, .3), k % 2 ? 0xf4f4f4 : 0xd7263d, 0);
+    SFX.thud(.6 * vol(p.x, p.z)); Audio_.noise(.25, .4 * vol(p.x, p.z), 1200);
+  }
+  function stepBarricades(dt) {
+    const blink = Math.sin(performance.now() * .012) > 0;
+    for (let i = barricades.length - 1; i >= 0; i--) {
+      const bar = barricades[i];
+      bar.t += dt;
+      for (const p of bar.parts) for (const l of p.lamps) l.visible = blink;
+      /* any car that rams a barrier breaks it */
+      for (const c of cars) {
+        const sp = Math.hypot(c.vx, c.vz); if (sp < 6 || c.dead) continue;
+        for (const p of bar.parts) if (p.hp > 0 && Math.abs(c.x - p.x) < 2.4 && Math.abs(c.z - p.z) < 2.4) { smashPart(p, c.vx, c.vz); c.vx *= .82; c.vz *= .82; hurtCar(c, 4); }
+      }
+      /* the spike strip takes your tyres */
+      if (bar.strip && P.car && !P.car.def.air) {
+        const lx = (P.car.x - bar.strip.position.x) * Math.cos(bar.yaw) - (P.car.z - bar.strip.position.z) * Math.sin(bar.yaw), lz = (P.car.x - bar.strip.position.x) * Math.sin(bar.yaw) + (P.car.z - bar.strip.position.z) * Math.cos(bar.yaw);
+        if (Math.abs(lx) < bar.w * .36 && Math.abs(lz) < 1.2 && !bar.spiked) { bar.spiked = true; for (let k = 0; k < 4; k++) blowTyre(P.car, k); banner('SPIKE STRIP', 'Your tyres are shredded', '#ff6b7a', 2); }
+      }
+      const far = Math.hypot(bar.x - P.x, bar.z - P.z) > 170;
+      if (!wanted || (far && !bar.home) || (bar.home && !siege) || bar.t > 150) removeBarricade(bar);
+    }
+  }
+  function roadblockAhead() {
+    if (!LA || !P.car || P.car.def.air || Math.abs(speedOf(P.car)) < 9) return false;
+    if (barricades.filter(b => !b.home).length >= plan.barricades) return false;
+    const sp = LA.findCopSpawn(60, 115);
+    if (!sp) return false;
+    const fx = Math.sin(P.car.yaw), fz = Math.cos(P.car.yaw), ahead = ((sp.x - P.x) * fx + (sp.z - P.z) * fz) / Math.max(1, Math.hypot(sp.x - P.x, sp.z - P.z));
+    if (ahead < .5) return false;
+    placeBarricade(sp.x, sp.z, sp.yaw, { width: 10 });
+    say('Dispatch', pick(['Roadblock is up ahead of the suspect.', 'Spike strip deployed. Box them in.']));
+    return true;
+  }
+
+  /* ---------- house siege: barricades around the lot and fire at the house ---------- */
+  let siege = false;
+  const homeSpots = () => {
+    if (typeof HM === 'undefined' || !HM.lot) return [];
+    const L = HM.lot;
+    return [
+      [HM.cx - 6, L.z0 - 6.5, 0], [HM.cx + 6, L.z0 - 6.5, 0], [HM.cx + 18, L.z0 - 6.5, 0],
+      [L.x0 - 4, HM.cz - 6, Math.PI / 2], [L.x0 - 4, HM.cz + 8, Math.PI / 2],
+      [L.x1 + 4, HM.cz - 6, -Math.PI / 2], [L.x1 + 4, HM.cz + 8, -Math.PI / 2],
+    ];
+  };
+  function startSiege() {
+    siege = true;
+    for (const [x, z, yaw] of homeSpots()) if (!collide({ x, z }, 1.2)) placeBarricade(x, z, yaw, { width: 6, spikes: false, home: true });
+    banner('HOUSE SURROUNDED', 'Police barricades around your home', '#ff6b7a', 2.6);
+    say('Dispatch', 'All units: suspect is inside the residence. Barricades up, open fire on the house.');
+  }
+  function siegeFire(dt) {
+    if (!siege || typeof HM === 'undefined') return;
+    const spots = homeSpots();
+    let k = 0;
+    for (const p of peds) {
+      if (!p.cop || p.dead) continue;
+      k++;
+      /* the extra officers take the side barricades, so the house is surrounded */
+      if (k > 4 && !p.sideCover && spots.length > 3) { const s = spots[3 + (k % 4)]; p.siegeCover = { x: s[0] + (s[2] > 0 ? -1.8 : 1.8), z: s[1], role: 'fence' }; p.sideCover = true; }
+      if ((p.houseCool = (p.houseCool ?? rand(.5, 1.5)) - dt) > 0) continue;
+      p.houseCool = p.gear === 'mg' ? rand(.15, .3) : rand(.9, 1.6);
+      if (Math.hypot(p.x - HM.cx, p.z - HM.cz) > 70) continue;
+      /* aim at the wall or window nearest the player, at the player's floor */
+      const tx = clamp(P.x + rand(-3, 3), HM.x0, HM.x1), tz = clamp(P.z + rand(-3, 3), HM.z0, HM.z1), ty = (P.y > 3 ? 5.5 : 1.6) + rand(-.6, .8);
+      const o = new T.Vector3(p.x + Math.sin(p.yaw) * .6, 1.35, p.z + Math.cos(p.yaw) * .6), d = new T.Vector3(tx, ty, tz).sub(o).normalize();
+      bullet(o, d, 80, p.gear === 'mg' ? 14 : 24, p);
+      SFX.gun(p.gear === 'mg' ? 8 : 1, .8 * vol(p.x, p.z));
+      if (window.__gunVisuals) window.__gunVisuals.npcMuzzle(o.x, o.y, o.z, 0x6ab8ff, .9);
+      if (p.gear === 'grenade' && Math.random() < .12) lob(new T.Vector3(p.x, 1.6, p.z), tx, 0, tz);
+      if (p.gear === 'rocket' && Math.random() < .08) rocket(new T.Vector3(p.x, 1.6, p.z), tx, ty, tz);
+    }
+  }
+
+  /* ---------- gunships ---------- */
+  const choppers = [];
+  const shipM = mat(0x141a2a, { roughness: .35, metalness: .5 }), whiteM = mat(0xf2f2f2, { roughness: .5 }), glassM2 = mat(0x2a3a4a, { roughness: .1, metalness: .6 });
+  const redL = new T.MeshBasicMaterial({ color: 0xff2020, toneMapped: false }), blueL = new T.MeshBasicMaterial({ color: 0x2050ff, toneMapped: false });
+  const beamM = new T.MeshBasicMaterial({ color: 0xdfeaff, transparent: true, opacity: .09, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending });
+  function gunship() {
+    const g = new T.Group();
+    box(1.8, 1.5, 3.8, shipM, 0, 0, 0, g); box(1.82, .3, 3.2, whiteM, 0, -.2, 0, g); box(1.5, .9, 1.2, glassM2, 0, .1, 1.9, g);
+    box(.4, .4, 3.4, shipM, 0, .25, -3.3, g); box(.1, 1, .8, shipM, 0, .7, -4.9, g);
+    for (const s of [-1, 1]) { box(.12, .12, 3.2, shipM, s * .95, -1.05, 0, g); box(.9, .12, .4, shipM, s * 1.3, -.2, .2, g); box(.2, .2, .9, shipM, s * 1.7, -.3, .4, g); }
+    const rotor = box(9.5, .06, .32, mat(0x0c0d10), 0, 1.05, 0, g), rotor2 = box(9.5, .06, .32, mat(0x0c0d10), 0, 1.05, 0, g); rotor2.rotation.y = Math.PI / 2;
+    const tail = box(.06, 1.6, .2, mat(0x0c0d10), .2, .7, -4.9, g);
+    const lr = box(.2, .12, .2, redL, -.5, .8, 0, g), lb = box(.2, .12, .2, blueL, .5, .8, 0, g);
+    const cone = new T.Mesh(new T.ConeGeometry(4.5, 30, 16, 1, true), beamM); cone.position.y = -15.5; g.add(cone);
+    const light = choppers.length === 0 && high() ? new T.SpotLight(0xe8f0ff, 60, 60, .22, .5, 1.2) : null;
+    if (light) { g.add(light); light.position.set(0, -1, .5); light.target.position.set(0, -30, 0); g.add(light.target); }
+    scene.add(g);
+    return { g, rotor, rotor2, tail, lr, lb, cone };
+  }
+  function launchChopper() {
+    const a = rand(6.3), s = gunship();
+    s.g.position.set(P.x + Math.cos(a) * 160, 45, P.z + Math.sin(a) * 160);
+    const c = { ...s, cop: true, gear: 'minigun', hp: 420, ang: a, r: rand(22, 30), h: rand(26, 34), cool: rand(2, 3), burst: 0, burstT: 0, rk: rand(6, 9), dying: 0, vy: 0, spin: 0 };
+    choppers.push(c);
+    banner('POLICE GUNSHIP', 'Air unit with a machine gun is on you', '#ff6b7a', 2.4);
+    say('Air unit', 'Gunship on station. Engaging suspect.');
+  }
+  function killChopper(c) {
+    c.dying = 4; c.vy = 0; c.spin = rand(2, 4) * (Math.random() < .5 ? -1 : 1);
+    SFX.boom(.8 * vol(c.g.position.x, c.g.position.z), panOf(c.g.position.x, c.g.position.z));
+    puff('fire', c.g.position.x, c.g.position.y, c.g.position.z, 20, 2, .8, .6);
+    track.tdWaveKills = (track.tdWaveKills || 0) + 2;
+    addHeat(1.2);
+    banner('GUNSHIP DOWN', '', '#3fe0c5', 2);
+  }
+  function stepChoppers(dt) {
+    for (let i = choppers.length - 1; i >= 0; i--) {
+      const c = choppers[i], g = c.g, p = g.position;
+      c.rotor.rotation.y += dt * 30; c.rotor2.rotation.y += dt * 30; c.tail.rotation.x += dt * 40;
+      const blink = Math.sin(performance.now() * .014) > 0; c.lr.visible = blink; c.lb.visible = !blink;
+      if (c.dying > 0) {
+        c.dying -= dt; c.vy -= 14 * dt; p.y += c.vy * dt; g.rotation.y += c.spin * dt; g.rotation.z += dt * .6;
+        if (Math.random() < .9) puff('smoke', p.x, p.y, p.z, 1, .8, 1, 1.6);
+        if (p.y < 1 || c.dying <= 0) { copBlast(p.x, 0, p.z, 9, 90); scene.remove(g); choppers.splice(i, 1); }
+        continue;
+      }
+      if (!wanted) { p.y += dt * 8; p.x += dt * 20; if (p.y > 80) { scene.remove(g); choppers.splice(i, 1); } continue; }
+      c.ang += dt * .22;
+      const tx = P.x + Math.cos(c.ang) * c.r, tz = P.z + Math.sin(c.ang) * c.r, k = Math.min(1, dt * .8);
+      p.x += (tx - p.x) * k; p.z += (tz - p.z) * k; p.y += (c.h + Math.sin(performance.now() / 900) - p.y) * k;
+      g.rotation.y = Math.atan2(P.x - p.x, P.z - p.z); g.rotation.x = .12;
+      c.cone.lookAt(P.x, 0, P.z); c.cone.rotateX(-Math.PI / 2);
+      if (Math.hypot(p.x - P.x, p.z - P.z) < 45) { unseen = 0; track.lkp.x = P.x; track.lkp.z = P.z; }
+      if (state !== 'play') continue;
+      if (c.burst > 0) {
+        if ((c.burstT -= dt) <= 0) {
+          c.burstT = .07; c.burst--;
+          const o = new T.Vector3(p.x, p.y - 1.2, p.z), to = new T.Vector3(P.x + rand(-1.6, 1.6), (P.y || 0) + 1, P.z + rand(-1.6, 1.6));
+          bullet(o, to.sub(o).normalize(), 140, 10, c);
+          SFX.gun(16, .9 * vol(p.x, p.z, 140));
+        }
+      } else if ((c.cool -= dt) <= 0) { c.burst = 10; c.cool = rand(2.6, 3.8); }
+      if ((c.rk -= dt) <= 0 && plan.wave >= 25) { c.rk = rand(7, 10); rocket(new T.Vector3(p.x, p.y - 1.5, p.z), P.x, (P.y || 0) + .5, P.z); }
+    }
+  }
+  /* your bullets can bring a gunship down */
+  const _bulletPU = bullet;
+  bullet = (o, d, range, dmg, from, visualFrom) => {
+    const h = _bulletPU(o, d, range, dmg, from, visualFrom);
+    if (from === 'me' && choppers.length) {
+      const reach = h ? h.t : range;
+      for (const c of choppers) {
+        if (c.dying > 0) continue;
+        const p = c.g.position, vx = p.x - o.x, vy = p.y - o.y, vz = p.z - o.z, along = vx * d.x + vy * d.y + vz * d.z;
+        if (along < 0 || along > reach + 3) continue;
+        if (vx * vx + vy * vy + vz * vz - along * along < 2.6 * 2.6) {
+          c.hp -= dmg; sparks(p.x, p.y, p.z, 10, -d.x * 4, -d.z * 4, 4); SFX.osc(.2, .05, 'square', 1800, 900);
+          if (c.hp <= 0) killChopper(c);
+          break;
+        }
+      }
+    }
+    return h;
+  };
+
+  /* ---------- tracking anywhere: foot officers go where cars cannot ---------- */
+  let footT = 0, noCarT = 0;
+  function footSquad(n) {
+    let made = 0;
+    for (let k = 0; k < 24 && made < n; k++) {
+      const a = (k / n) * Math.PI * 2 + rand(-.4, .4), r = rand(28, 44), x = track.lkp.x + Math.cos(a) * r, z = track.lkp.z + Math.sin(a) * r;
+      if (z > EDGE + 36 || Math.abs(x) > XW - 4 || collide({ x, z }, .6)) continue;
+      const p = spawnCop(x, z); if (p) { p.life = 60; p.hunter = true; made++; }
+    }
+    return made;
+  }
+  function stepTracking(dt) {
+    const police = cars.filter(c => c.type === 'police' && c.ai && !c.dead && Math.hypot(c.x - P.x, c.z - P.z) < 120);
+    noCarT = police.length ? 0 : noCarT + dt;
+    const offRoad = typeof onRoad === 'function' && !onRoad(P.x, P.z) && (typeof onAnyRoad10 !== 'function' || !onAnyRoad10(P.x, P.z, 8));
+    const hunters = peds.filter(p => p.cop && !p.dead && p.hunter).length;
+    if ((footT -= dt) <= 0 && (noCarT > 5 || (offRoad && !P.car)) && hunters < plan.footCops + 2) {
+      footT = 9;
+      if (footSquad(Math.max(2, Math.min(4, plan.footCops))) && unseen < 20) say('Dispatch', 'Units on foot, converging on the last known position.');
+    }
+    /* foot hunters keep moving on the last known position even when they lose sight */
+    for (const p of peds) if (p.hunter && !p.dead && unseen > 2) {
+      const dx = track.lkp.x - p.x, dz = track.lkp.z - p.z, d = Math.hypot(dx, dz);
+      if (d > 3) { p.x += dx / d * 3.8 * dt; p.z += dz / d * 3.8 * dt; collide(p, .4); }
+    }
+  }
+
+  /* ---------- wave changes ---------- */
+  function onWave(w) {
+    const prevTier = plan.tier;
+    plan = FXM.wavePlan(w); officerN = 0;
+    if (plan.tier > prevTier && plan.tier > 0) {
+      const what = ['', 'Officers now carry machine guns', 'Grenades are in play', 'Rocket launchers are out', 'Police gunships are in the air'][plan.tier];
+      banner(`WAVE ${w} · GEAR UPGRADE`, what, '#ff6b7a', 3);
+      say('Dispatch', `Wave ${w}: authorising heavier weapons.`);
+    }
+    if (plan.footCops && w > 1) footSquad(Math.min(4, plan.footCops));
+    for (let k = choppers.filter(c => !c.dying).length; k < plan.choppers; k++) launchChopper();
+  }
+
+  /* ---------- wiring ---------- */
+  const _updatePedsPU = updatePeds;
+  updatePeds = dt => {
+    _updatePedsPU(dt);
+    if (state !== 'play') return;
+    for (const p of peds) {
+      if (!p.cop || p.dead) continue;
+      if (!p.gearSet) equip(p);
+      officerFire(p, dt);
+      dodgeCars(p, dt);
+    }
+  };
+  let blockT = 0;
+  const _tickPU = tick;
+  tick = raw => {
+    _tickPU(raw);
+    const dt = Math.min(.05, Math.max(.001, raw || .016));
+    if (state !== 'play' && state !== 'down') return;
+    const w = wanted ? Math.max(1, track.tdWave || 1) : 0;
+    if (w && w !== lastWave) onWave(w);
+    lastWave = w;
+    if (!wanted) { plan = FXM.wavePlan(1); if (siege) siege = false; }
+    stepShots(dt); stepBarricades(dt); stepChoppers(dt);
+    if (!wanted) return;
+    const home = typeof inHouse === 'function' && inHouse();
+    if (home && !siege) startSiege(); else if (!home && siege && !(LA && near({ x: HM.cx, z: HM.cz }, 30))) siege = false;
+    siegeFire(dt);
+    stepTracking(dt);
+    if ((blockT -= dt) <= 0) { blockT = roadblockAhead() ? 14 : 3; }
+  };
+
+  window.__policeUpgrade = { get plan() { return plan; }, barricades, choppers, placeBarricade, launchChopper, copBlast, get siege() { return siege; } };
+}
+/* ---------- Lucia's three buttons sit in the bottom HUD, left of the pad's top row (JUMP), at the same height ---------- */
+{
+  const bar = $('lucia-bar'), app = $('app');
+  if (bar && app) {
+    bar.classList.add('docked');
+    let key = '';
+    const place = () => {
+      const first = document.querySelector('#pad .gb-jump');
+      const r = first && first.getBoundingClientRect();
+      const ok = app.classList.contains('istouch') && r && r.width > 0 && bar.classList.contains('show');
+      document.body.classList.toggle('lucia-docked', !!ok);
+      if (!ok) { if (key) { bar.style.left = bar.style.right = bar.style.bottom = bar.style.height = bar.style.transform = ''; key = ''; } return; }
+      const right = Math.round(innerWidth - r.left + 6), bottom = Math.round(innerHeight - r.bottom), h = Math.round(r.height), k = `${right},${bottom},${h}`;
+      if (k === key) return;
+      key = k;
+      Object.assign(bar.style, { left: 'auto', transform: 'none', right: right + 'px', bottom: bottom + 'px', height: h + 'px' });
+      bar.classList.toggle('narrow', r.left < 360);
+    };
+    addEventListener('resize', () => { key = ''; place(); });
+    addEventListener('orientationchange', () => { key = ''; setTimeout(place, 250); });
+    let t = 0;
+    const _tickLD = tick;
+    tick = dt => { _tickLD(dt); if ((t -= dt) <= 0) { t = .4; place(); } };
+  }
+}
+/* =====================================================================
+   SHOPS: take items off the shelves
+   Gas station marts (built in gas-stations.js) and the walk-in shops
+   with shelves, racks, flowers or screens get a spot by the shelves
+   where you can pay for something or just take it. Taking it while the
+   attendant is there and watching is shoplifting: they shout, the
+   alarm goes and the police are called.
+   ===================================================================== */
+{
+  const GOODS = {
+    mart: [['Energy drink', 18, 25], ['Chips and a soda', 20, 30], ['Sandwich', 35, 40], ['First aid spray', 60, 10], ['Coffee', 12, 15]],
+    shelves: [['Snacks', 15, 25], ['A bottle of water', 10, 12], ['Bread and cheese', 25, 35]],
+    flowers: [['A bouquet', 5, 0]],
+    racks: [['A jacket', 0, 0], ['A cap', 0, 0]],
+    screens: [['Headphones', 0, 0], ['A phone charger', 0, 0]],
+  };
+  const PRICE = { mart: 12, shelves: 10, flowers: 10, racks: 45, screens: 60 };
+  function give(kind) {
+    const [name, hp, food] = pick(GOODS[kind] || GOODS.mart);
+    if (hp) P.hp = Math.min(MAX_HP, P.hp + hp);
+    if (food && typeof feed13 === 'function') feed13(food);
+    if (kind === 'racks' && typeof outfit === 'function') outfit('New look');
+    return name;
+  }
+  function watcher(x, z) {
+    return peds.find(p => p.staff && !p.dead && !p.flee && !p.foe && Math.hypot(p.x - x, p.z - z) < 12);
+  }
+  function take(spot) {
+    if (spot.cool > performance.now()) return banner('', 'The shelf here is empty for now', '#ffb347', 1.4);
+    spot.cool = performance.now() + 45000;
+    const name = give(spot.kind), seen = watcher(spot.x, spot.z);
+    SFX.hiss(.18, .2, 'bandpass', 2400, 1600, 1.2);
+    if (seen) {
+      say(spot.kind === 'mart' ? 'Attendant' : 'Clerk', pick(['Hey! You have to pay for that!', 'Shoplifter!', 'Put that back!']));
+      SFX.alarm(); setWanted(Math.max(wanted, 1)); scare(spot.x, spot.z, 14);
+      banner('Shoplifting', name + ' taken · the police are called', '#ff6b7a', 2.2);
+    } else banner(name, 'Taken without paying · nobody saw', '#8ff0a4', 1.8);
+  }
+  function buy(spot) { const name = give(spot.kind); SFX.till(); banner(name, 'Bought · $' + spot.price, '#8ff0a4', 1.6); }
+  const spotsMade = [];
+  function addShelf(x, z, kind, name) {
+    const s = { x, z, kind, name, cool: 0, price: PRICE[kind] || 10 };
+    spotsMade.push(s);
+    activity(x, z, `Buy ${kind === 'mart' ? 'snacks' : 'something'} · ${name}`, s.price, () => buy(s), 1.4);
+    activity(x + .9, z + .9, `Take it without paying · ${name}`, 0, () => take(s), 1.1);
+  }
+  for (const m of window.__martShelves || []) addShelf(m.x, m.z, 'mart', m.name + ' Mart');
+  for (const u of units) {
+    const style = KIND[u.kind] && KIND[u.kind][8];
+    if (!GOODS[style] || style === 'mart') continue;
+    const x = u.cx - 3.8 + .95, z = u.f + u.s * 8;
+    if (!collide({ x, z }, .5)) addShelf(x, z, style, u.name);
+  }
+  window.__shopItems = spotsMade;
+}
+/* =====================================================================
+   BREAKABLE BACKYARDS
+   destructibles.js lets a car smash a backyard fence. Now every
+   backyard fence panel and every piece of yard furniture (loungers,
+   picnic tables, grills, umbrellas, trampolines, swings, planters,
+   hedges, flower beds and garden sheds) can be broken by bullets,
+   blasts, fists and cars. Damage builds up: each hit knocks splinters
+   off, and at zero the piece breaks apart and its collider goes.
+   ===================================================================== */
+{
+  const data = window.__destructData;
+  if (data) {
+    const W = () => window.__wallDamage;
+    const items = [];
+    const add = (list, kind, color, hp) => { for (const t of list || []) { if (t.__im === undefined) continue; t.kind = kind; t.color = t.c !== undefined ? t.c : color; t.hp = t.max = hp * Math.max(.6, Math.min(2.5, (t.sx || 1) * (t.sy || 1) * (t.sz || 1))); items.push(t); } };
+    add(data.byFence10, 'fence', 0x8e6b4a, 60);
+    const Y = data.yard || {};
+    add(Y.wood, 'wood', 0x9b6e42, 35); add(Y.white, 'white', 0xeef0f2, 30); add(Y.dark, 'dark', 0x23262e, 40); add(Y.red, 'cloth', 0xd4464e, 20);
+    add(Y.teal, 'cloth', 0x2fa8b8, 20); add(Y.shed, 'shed', 0xc8c0b0, 70); add(Y.roof, 'roof', 0x4a3a2e, 50); add(Y.hedge, 'hedge', 0x3a7a3e, 45); add(Y.flower, 'flower', 0xe85d75, 12);
+    /* the ground-level lawn, deck and stepping stones are not in the lists above, so they never break */
+    const grid = new Map(), G = 16, gk = (x, z) => `${Math.floor(x / G)},${Math.floor(z / G)}`;
+    for (const t of items) { const k = gk(t.x, t.z); (grid.get(k) || grid.set(k, []).get(k)).push(t); }
+    const around = (x, z, r) => { const out = []; for (let i = Math.floor((x - r) / G); i <= Math.floor((x + r) / G); i++) for (let j = Math.floor((z - r) / G); j <= Math.floor((z + r) / G); j++) for (const t of grid.get(`${i},${j}`) || []) if (!t.broken) out.push(t); return out; };
+    const zero = new T.Matrix4().makeScale(0, 0, 0);
+    const byCol = new Map(); for (const t of items) if (t.col) byCol.set(t.col, t);
+
+    function splinter(t, n, vx = 0, vz = 0, big = false) {
+      const w = W(); if (!w) return;
+      for (let k = 0; k < n; k++) w.chunk(t.x + rand(-(t.sx || 1) / 2, (t.sx || 1) / 2), (t.y || .5) + rand(-.2, .4), t.z + rand(-(t.sz || 1) / 2, (t.sz || 1) / 2), vx + rand(-3, 3), rand(1.5, 5.5), vz + rand(-3, 3), big ? rand(.12, .3) : rand(.05, .12), t.color, 0);
+      if (t.kind === 'hedge' || t.kind === 'flower') for (let k = 0; k < n >> 1; k++) w.puffDust(t.x, (t.y || .5) + .3, t.z, rand(-1, 1), .6, rand(-1, 1), .5, 0x4a8a3a, 1.2);
+    }
+    function breakItem(t, vx = 0, vz = 0) {
+      if (t.broken) return;
+      t.broken = true; t.hp = 0;
+      t.__im.setMatrixAt(t.__i, zero); t.__im.instanceMatrix.needsUpdate = true;
+      if (t.col) { removeCollider(t.col); t.col = null; }
+      if (t.hit !== undefined) t.hit = true;          /* destructibles.js skips fences that are already down */
+      splinter(t, t.kind === 'shed' ? 26 : t.kind === 'fence' ? 14 : 9, vx * .5, vz * .5, true);
+      const v = clamp(1 - Math.hypot(t.x - P.x, t.z - P.z) / 60, 0, 1);
+      if (t.kind === 'white' || t.kind === 'dark') { SFX.osc(.18 * v, .08, 'square', 700, 300); Audio_.noise(.12, .3 * v, 2600); }
+      else Audio_.noise(.24, .4 * v, t.kind === 'hedge' || t.kind === 'flower' ? 3000 : 950);
+      /* a shed takes its roof down with it */
+      if (t.kind === 'shed') for (const r of around(t.x, t.z, 3)) if (r.kind === 'roof' && Math.hypot(r.x - t.x, r.z - t.z) < 1) breakItem(r, vx, vz);
+    }
+    function damage(t, n, vx, vz) {
+      if (t.broken) return;
+      t.hp -= n;
+      if (t.hp <= 0) breakItem(t, vx, vz); else splinter(t, 3, vx * .2, vz * .2);
+    }
+
+    /* bullets: fences stop them (they have colliders); furniture is tested along the shot */
+    const slabHit = (o, d, t, max) => {
+      const hx = (t.sx || 1) / 2 + .05, hy = (t.sy || 1) / 2 + .05, hz = (t.sz || 1) / 2 + .05, y = t.y || .5;
+      let t0 = 0, t1 = max;
+      for (const [oo, dd, lo, hi] of [[o.x, d.x, t.x - hx, t.x + hx], [o.y, d.y, y - hy, y + hy], [o.z, d.z, t.z - hz, t.z + hz]]) {
+        if (Math.abs(dd) < 1e-9) { if (oo < lo || oo > hi) return -1; continue; }
+        let u = (lo - oo) / dd, v = (hi - oo) / dd; if (u > v) [u, v] = [v, u];
+        t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return -1;
+      }
+      return t0;
+    };
+    const _bulletYB = bullet;
+    bullet = (o, d, range, dmg, from, visualFrom) => {
+      const h = _bulletYB(o, d, range, dmg, from, visualFrom);
+      if (!h || !h.point) return h;
+      if (h.kind === 'wall' && h.col && byCol.has(h.col)) damage(byCol.get(h.col), dmg, d.x * 4, d.z * 4);
+      else if (Math.abs(o.x - P.x) < 80 && Math.abs(o.z - P.z) < 80) {
+        const mid = { x: (o.x + h.point.x) / 2, z: (o.z + h.point.z) / 2 }, r = Math.min(60, (h.t || range) / 2 + 2);
+        let best = null, bt = h.t || range;
+        for (const t of around(mid.x, mid.z, r)) { if (t.col) continue; const u = slabHit(o, d, t, bt); if (u >= 0 && u < bt) { bt = u; best = t; } }
+        if (best) damage(best, dmg * .8, d.x * 4, d.z * 4);
+      }
+      return h;
+    };
+    /* blasts break everything close and damage what is further */
+    const _blastYB = blast;
+    blast = (x, y, z, radius, power) => {
+      _blastYB(x, y, z, radius, power);
+      for (const t of around(x, z, radius + 2)) { const dd = Math.hypot(t.x - x, t.z - z); if (dd < radius + 1) damage(t, (power || 60) * 1.6 * (1 - dd / (radius + 2)), (t.x - x) * 3, (t.z - z) * 3); }
+    };
+    /* fists and kicks: a punch near a fence or a piece of furniture hurts it */
+    const _attackYB = attack;
+    attack = () => {
+      const cool = P.cool;
+      _attackYB();
+      if (P.weapon || P.car || cool > 0 || P.cool <= 0) return;
+      const fx = P.x + Math.sin(P.yaw) * 1, fz = P.z + Math.cos(P.yaw) * 1;
+      for (const t of around(fx, fz, 2)) if (Math.abs(t.x - fx) < (t.sx || 1) / 2 + .6 && Math.abs(t.z - fz) < (t.sz || 1) / 2 + .6) { damage(t, 14, Math.sin(P.yaw) * 3, Math.cos(P.yaw) * 3); break; }
+    };
+    /* cars plough through furniture (fences are handled by destructibles.js) */
+    let carT = 0;
+    const _tickYB = tick;
+    tick = raw => {
+      _tickYB(raw);
+      if ((carT -= Math.min(.05, raw || .016)) > 0 || state !== 'play') return;
+      carT = .05;
+      const c = P.car; if (!c || c.def.air || c.dead) return;
+      const sp = Math.hypot(c.vx, c.vz); if (sp < 3) return;
+      const r = Math.max(1.3, c.def.w * .7);
+      for (const t of around(c.x, c.z, r + 3)) {
+        if (t.kind === 'fence' && sp > 2.8) continue;
+        if (Math.abs(t.x - c.x) < (t.sx || 1) / 2 + r && Math.abs(t.z - c.z) < (t.sz || 1) / 2 + r) { damage(t, sp * (t.kind === 'shed' ? 6 : 12), c.vx, c.vz); if (t.broken) { c.vx *= .93; c.vz *= .93; } }
+      }
+    };
+    window.__yardBreakables = { count: items.length, get broken() { return items.filter(t => t.broken).length; }, breakItem };
+  }
+}
+/* =====================================================================
+   REALISTIC HEADLIGHTS
+   On top of car-lights.js (lit lenses, brake and reverse lights and a
+   spotlight for your own car):
+   - Soft volumetric beams from each headlight of the nearest cars at
+     night, bright at the lamp and fading out down the road, and
+     stronger in rain and fog.
+   - Elongated pools of light on the road ahead of each lit car.
+   - Glare: a lamp pointing at the camera blooms into a flare.
+   - High beams on your own car with L (further, brighter, wider).
+   Pooled for the ten nearest cars, and left out on low quality.
+   ===================================================================== */
+{
+  const MAX = TOUCH ? 6 : 10, LEN = 15;
+  const beamG = new T.ConeGeometry(2.3, LEN, 18, 1, true).translate(0, -LEN / 2, 0).rotateX(-Math.PI / 2).rotateX(.07);
+  const beamM = new T.ShaderMaterial({
+    uniforms: { uOp: { value: 0 }, uCol: { value: new T.Color(0xfff1d6) } },
+    vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform float uOp; uniform vec3 uCol; varying vec2 vUv; varying vec3 vN; varying vec3 vV; void main(){ float along = pow(clamp(vUv.y, 0.0, 1.0), 1.6); float edge = pow(abs(dot(normalize(vN), normalize(vV))), 1.4); gl_FragColor = vec4(uCol, uOp * along * edge); }',
+    transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+  });
+  const poolTex = canvasTex(64, 128, g => {
+    const r = g.createRadialGradient(32, 96, 2, 32, 80, 64); r.addColorStop(0, 'rgba(255,240,210,.9)'); r.addColorStop(.5, 'rgba(255,230,190,.35)'); r.addColorStop(1, 'rgba(255,230,190,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 64, 128);
+  });
+  poolTex.wrapS = poolTex.wrapT = T.ClampToEdgeWrapping;
+  const poolM = new T.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const poolG = new T.PlaneGeometry(4.6, 13).rotateX(-Math.PI / 2).translate(0, 0, 8.5);
+  const flareM = new T.SpriteMaterial({ map: Sprites.tex('flare', 7), color: 0xfff4dc, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, opacity: 0 });
+  const slots = Array.from({ length: MAX }, () => {
+    const g = new T.Group(), beams = [new T.Mesh(beamG, beamM), new T.Mesh(beamG, beamM)], flares = [new T.Sprite(flareM), new T.Sprite(flareM)], pool_ = new T.Mesh(poolG, poolM);
+    for (const b of beams) { b.frustumCulled = false; g.add(b); }
+    for (const f of flares) g.add(f);
+    g.add(pool_); g.visible = false;
+    return { g, beams, flares, pool: pool_, car: null };
+  });
+  /* your own high beams */
+  let highBeam = false;
+  const hb = new T.SpotLight(0xfff6e6, 0, 95, .5, .6, 1.2), hbAim = new T.Object3D(); hb.target = hbAim; scene.add(hb, hbAim);
+  addEventListener('keydown', e => {
+    if (e.code !== 'KeyL' || state !== 'play' || !P.car || e.repeat) return;
+    highBeam = !highBeam; banner('', highBeam ? 'High beams on' : 'High beams off', '#ffe9a8', 1.1); SFX.osc(.08, .04, 'square', 1400, 1400);
+  });
+  /* touch players get a HIGH BEAM button in the pad's MORE fly-out */
+  const moreEl = $('more');
+  if (moreEl && moreEl.firstElementChild) {
+    const b = moreEl.firstElementChild.cloneNode(false); b.textContent = 'BEAMS'; b.classList.remove('on');
+    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (P.car) { highBeam = !highBeam; banner('', highBeam ? 'High beams on' : 'High beams off', '#ffe9a8', 1.1); } });
+    moreEl.appendChild(b);
+  }
+  const lit = c => !!c.driver && !c.dead && !c.def.air && !c.def.boat && c.def.l > 2 && !(c.dm && c.dm.f > .3);
+  function fit(s, c) {
+    if (s.car === c) return;
+    if (s.g.parent) s.g.parent.remove(s.g);
+    s.car = c;
+    if (!c) { s.g.visible = false; return; }
+    const d = c.def, y = .45 + d.h * .65, x = d.w * .32, z = d.l / 2 + .05, single = d.w < 1.2;
+    s.beams[0].position.set(single ? 0 : -x, y, z); s.beams[1].position.set(x, y, z); s.beams[1].visible = !single;
+    s.flares[0].position.set(single ? 0 : -x, y, z + .05); s.flares[1].position.set(x, y, z + .05); s.flares[1].visible = !single;
+    s.pool.position.set(0, .07, z);
+    c.mesh.add(s.g); s.g.visible = true;
+  }
+  let pickT = 0;
+  const camPos = new T.Vector3();
+  function update(dt) {
+    const low = (save.vfxQ || 'auto') === 'low' || !high(), dark = darkness(), night = dark > .3 || (weather.rain > .6 && dark > .1);
+    const k = night ? Math.min(1, (dark - .2) * 1.6) : 0;
+    beamM.uniforms.uOp.value = (low ? 0 : .085 + weather.rain * .07) * k;
+    poolM.opacity = .55 * k; flareM.opacity = k;
+    if ((pickT -= dt) <= 0) {
+      pickT = .3;
+      const list = night ? cars.filter(c => lit(c) && Math.abs(c.x - P.x) < 80 && Math.abs(c.z - P.z) < 80).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)).slice(0, MAX) : [];
+      for (const s of slots) if (s.car && !list.includes(s.car)) fit(s, null);
+      for (const c of list) if (!slots.some(s => s.car === c)) { const free = slots.find(s => !s.car); if (free) fit(free, c); }
+    }
+    camera.getWorldPosition(camPos);
+    for (const s of slots) {
+      const c = s.car; if (!c) continue;
+      if (c.gone || !lit(c)) { fit(s, null); continue; }
+      /* glare grows as the lamp turns toward the camera */
+      const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), tx = camPos.x - c.x, tz = camPos.z - c.z, dl = Math.hypot(tx, tz) || 1, face = Math.max(0, (tx * fx + tz * fz) / dl);
+      const size = .4 + Math.pow(face, 4) * 2.2 * Math.min(1, 30 / dl + .3);
+      for (const f of s.flares) f.scale.setScalar(size);
+      const mine = c === P.car && highBeam;
+      for (const b of s.beams) b.scale.set(mine ? 1.25 : 1, mine ? 1.1 : 1, mine ? 1.8 : 1);
+      s.pool.scale.set(mine ? 1.3 : 1, 1, mine ? 1.7 : 1);
+    }
+    const c = P.car, on = highBeam && c && lit(c) && night;
+    hb.intensity = on ? 140 * k : 0;
+    if (on) {
+      const s = Math.sin(c.yaw), co = Math.cos(c.yaw), y = (c.y || 0) + 1.1;
+      hb.position.set(c.x + s * c.def.l * .5, y, c.z + co * c.def.l * .5);
+      hbAim.position.set(c.x + s * 40, (c.y || 0), c.z + co * 40); hbAim.updateMatrixWorld();
+    }
+  }
+  const _tickHL = tick;
+  tick = dt => { _tickHL(dt); if (state === 'play' || state === 'down') update(Math.min(.05, Math.max(.001, dt || .016))); };
+  window.__headlights = { get highBeam() { return highBeam; }, slots };
+}
+await loadStep(39, 41, 'Home damage and repair');
+/* =====================================================================
+   HOME DAMAGE AND REPAIR
+   Your house (engine10's Residence) now takes damage piece by piece:
+   - Every glass wall is split into its framed panes, floor by floor.
+     A pane cracks, then cracks badly, then shatters; bullets fly
+     through a broken pane into the house.
+   - The solid walls are split into 2 m panels that chip, crack and
+     finally break open, with debris and dust (wall-damage.js).
+   - Bullets, police fire and explosions all count, and the damage is
+     saved with your game.
+   - Near or inside your home, a repair card shows what is broken and
+     what it costs: fix the damaged part nearest to you, or everything.
+   Costs and damage stages: FXM.repairCost / panelStage (fx-math.js).
+   ===================================================================== */
+{
+  if (typeof HM !== 'undefined') {
+    const GLASS_HP = 100, WALL_HP = 220;
+    const inside = (m, pad = 1) => m.position.x > HM.x0 - pad && m.position.x < HM.g1 + pad && m.position.z > HM.z0 - pad && m.position.z < HM.z1 + pad;
+    const panels = [];
+    /* ---------- glass walls: one pane per frame bay and floor ---------- */
+    const crackTex2 = Sprites.tex('crack', 11).clone(); crackTex2.wrapS = crackTex2.wrapT = T.RepeatWrapping; crackTex2.needsUpdate = true;
+    const glassStates = [homeGlass, (() => { const m = homeGlass.clone(); m.map = crackTex2; m.opacity = .42; m.color.setHex(0xcfe8f4); return m; })(), (() => { const m = homeGlass.clone(); m.map = crackTex2; m.opacity = .62; m.color.setHex(0xe4eef2); return m; })()];
+    const glassMeshes = [];
+    scene.traverse(o => { if (o.isMesh && o.material === homeGlass && inside(o) && o.scale.y > 6) glassMeshes.push(o); });
+    for (const g of glassMeshes) {
+      const alongX = g.scale.x > g.scale.z, len = alongX ? g.scale.x : g.scale.z, n = Math.max(1, Math.round(len / 2.2));
+      const x0 = g.position.x - g.scale.x / 2, z0 = g.position.z - g.scale.z / 2, y0 = g.position.y - g.scale.y / 2, y1 = g.position.y + g.scale.y / 2;
+      for (let i = 0; i < n; i++) for (const [fy0, fy1] of [[y0, 3.86], [4, y1]]) {
+        const m = new T.Mesh(BOX, homeGlass); m.castShadow = false;
+        const a = i / n, b = (i + 1) / n;
+        if (alongX) { m.scale.set(len / n - .1, fy1 - fy0, g.scale.z); m.position.set(x0 + len * (a + b) / 2, (fy0 + fy1) / 2, g.position.z); }
+        else { m.scale.set(g.scale.x, fy1 - fy0, len / n - .1); m.position.set(g.position.x, (fy0 + fy1) / 2, z0 + len * (a + b) / 2); }
+        g.parent.add(m);
+        panels.push({ kind: 'glass', mesh: m, hp: GLASS_HP, max: GLASS_HP, alongX, x: m.position.x, y: m.position.y, z: m.position.z, hw: m.scale.x / 2, hh: m.scale.y / 2, hd: m.scale.z / 2, stage: 0 });
+      }
+      g.visible = false;
+    }
+    /* ---------- solid walls: 2 m panels on both floors ---------- */
+    const wallMeshes = [];
+    scene.traverse(o => { if (o.isMesh && (o.material === stucco || o.material === timber) && o.parent === scene && inside(o, .2) && o.scale.y > 2.5 && Math.min(o.scale.x, o.scale.z) < .5) wallMeshes.push(o); });
+    const decalTex = canvasTex(128, 128, g => {
+      g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, 128, 128);
+      const r = g.createRadialGradient(64, 64, 4, 64, 64, 60); r.addColorStop(0, 'rgba(12,10,9,.95)'); r.addColorStop(.4, 'rgba(40,36,32,.75)'); r.addColorStop(1, 'rgba(60,56,52,0)');
+      g.fillStyle = r; g.beginPath(); for (let k = 0; k < 20; k++) { const a = k / 20 * 6.283, rr = 30 + Math.sin(k * 4.1) * 14 + (k % 3) * 7; k ? g.lineTo(64 + Math.cos(a) * rr, 64 + Math.sin(a) * rr) : g.moveTo(64 + Math.cos(a) * rr, 64 + Math.sin(a) * rr); } g.fill();
+      g.strokeStyle = 'rgba(15,13,12,.8)'; g.lineWidth = 2;
+      for (let k = 0; k < 10; k++) { let a = k / 10 * 6.283, x = 64 + Math.cos(a) * 20, y = 64 + Math.sin(a) * 20; g.beginPath(); g.moveTo(x, y); for (let s = 0; s < 5; s++) { a += (Math.random() - .5) * .8; x += Math.cos(a) * 8; y += Math.sin(a) * 8; g.lineTo(x, y); } g.stroke(); }
+    });
+    decalTex.wrapS = decalTex.wrapT = T.ClampToEdgeWrapping;
+    const decals = pool(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: decalTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6 }), 140);
+    for (const w of wallMeshes) {
+      const alongX = w.scale.x > w.scale.z, len = alongX ? w.scale.x : w.scale.z, n = Math.max(1, Math.round(len / 2)), y0 = w.position.y - w.scale.y / 2, y1 = w.position.y + w.scale.y / 2;
+      const floors = y1 - y0 > 5 ? [[y0, (y0 + y1) / 2], [(y0 + y1) / 2, y1]] : [[y0, y1]];
+      for (let i = 0; i < n; i++) for (const [fy0, fy1] of floors) {
+        const u = (alongX ? w.position.x - len / 2 : w.position.z - len / 2) + len * (i + .5) / n;
+        panels.push({ kind: 'wall', hp: WALL_HP, max: WALL_HP, alongX, x: alongX ? u : w.position.x, y: (fy0 + fy1) / 2, z: alongX ? w.position.z : u, hw: alongX ? len / n / 2 : w.scale.x / 2, hh: (fy1 - fy0) / 2, hd: alongX ? w.scale.z / 2 : len / n / 2, stage: 0, decal: -1 });
+      }
+    }
+    panels.forEach((p, i) => { p.id = i; });
+
+    /* ---------- showing damage ---------- */
+    const faceN = (p, from) => p.alongX ? new T.Vector3(0, 0, Math.sign(from.z - p.z) || -1) : new T.Vector3(Math.sign(from.x - p.x) || -1, 0, 0);
+    function show(p, from, fresh) {
+      const st = FXM.panelStage(p.hp, p.max), was = p.stage; p.stage = st;
+      if (p.kind === 'glass') {
+        p.mesh.visible = st < 3;
+        if (st < 3) p.mesh.material = glassStates[Math.min(2, st)];
+        if (fresh && st === 3 && was < 3) {
+          const d = from ? new T.Vector3(p.x - from.x, 0, p.z - from.z).normalize() : new T.Vector3();
+          shatter(p.x, p.y, p.z, 40, d.x * 4, d.z * 4); SFX.glass(.7 * loud(p.x, p.z, 70));
+        }
+      } else {
+        if (st === 0) { if (p.decal >= 0) decals.set(p.decal, HIDE); return; }
+        const n = from ? faceN(p, from) : (p.n || new T.Vector3(0, 0, -1)); p.n = n;
+        const size = [0, .8, 1.6, 2.4][st];
+        const jitter = st === 3 ? 0 : rand(-.3, .3);
+        Q.setFromUnitVectors(FWD, n);
+        if (p.alongX) V.set(p.x + jitter, p.y + jitter, p.z + n.z * (p.hd + .03)); else V.set(p.x + n.x * (p.hw + .03), p.y + jitter, p.z + jitter);
+        const m = M4.compose(V, Q, S.set(size, Math.min(size, p.hh * 2), 1));
+        if (p.decal < 0) p.decal = decals.put(m); else decals.set(p.decal, m);
+        if (fresh && st > was && window.__wallDamage) { const W = window.__wallDamage; for (let k = 0; k < 6 + st * 6; k++) W.chunk(V.x, V.y, V.z, n.x * rand(2, 6) + rand(-1, 1), rand(1, 4), n.z * rand(2, 6) + rand(-1, 1), rand(.08, .22), 0x2a2a2e, 0); }
+      }
+    }
+    let dirty = false;
+    function hit(p, amount, from) {
+      if (p.hp <= 0) return;
+      p.hp = Math.max(0, p.hp - amount); show(p, from, true); dirty = true;
+    }
+    const contains = (p, pt, pad = .35) => Math.abs(pt.x - p.x) < p.hw + pad && Math.abs(pt.y - p.y) < p.hh + .05 && Math.abs(pt.z - p.z) < p.hd + pad;
+    const panelAt = pt => panels.find(p => contains(p, pt));
+
+    /* ---------- bullets and blasts ---------- */
+    let depth = 0;
+    const nearHome = pt => pt.x > HM.x0 - 1 && pt.x < HM.g1 + 1 && pt.z > HM.z0 - 1 && pt.z < HM.z1 + 1;
+    const _bulletHD = bullet;
+    bullet = (o, d, range, dmg, from, visualFrom) => {
+      const h = _bulletHD(o, d, range, dmg, from, visualFrom);
+      if (!h || !h.point || h.kind !== 'wall' || !nearHome(h.point)) return h;
+      const p = panelAt(h.point);
+      if (!p) return h;
+      if (p.kind === 'glass' && p.hp <= 0 && depth < 2 && range - h.t > 1) {
+        /* a broken pane lets the round through */
+        depth++;
+        const r = bullet(h.point.clone().addScaledVector(d, .45), d, range - h.t - .45, dmg * .9, from);
+        depth--;
+        return r || h;
+      }
+      hit(p, p.kind === 'glass' ? dmg : dmg * .6, o);
+      return h;
+    };
+    function homeBlast(x, y, z, r, power) {
+      if (Math.hypot(x - HM.cx, z - HM.cz) > r + 20) return;
+      const at = { x, y, z };
+      for (const p of panels) { const dd = Math.hypot(p.x - x, p.y - y, p.z - z); if (dd < r + 2) hit(p, (power || 60) * 2.2 * (1 - dd / (r + 2)), at); }
+    }
+    const _blastHD = blast;
+    blast = (x, y, z, r, power) => { _blastHD(x, y, z, r, power); homeBlast(x, y, z, r, power); };
+
+    /* ---------- saved with the game ---------- */
+    function saveState() { const o = {}; for (const p of panels) if (p.hp < p.max) o[p.id] = Math.round(p.hp); save.homeDmg = o; persist(); }
+    if (save.homeDmg && typeof save.homeDmg === 'object') for (const [k, v] of Object.entries(save.homeDmg)) { const p = panels[+k]; if (p && Number.isFinite(v)) { p.hp = clamp(v, 0, p.max); show(p, null, false); } }
+
+    /* ---------- the repair card ---------- */
+    const card = document.createElement('div'); card.id = 'homeRepair';
+    card.innerHTML = '<div class="hr-title">Home damage</div><div class="hr-sub"></div><div class="hr-row"><button class="hr-one"></button><button class="hr-all"></button></div>';
+    card.style.cssText = 'position:fixed;left:50%;top:max(64px,calc(env(safe-area-inset-top) + 56px));transform:translateX(-50%);z-index:32;display:none;flex-direction:column;gap:5px;padding:8px 11px;border-radius:12px;background:rgba(12,18,30,.86);border:1px solid rgba(255,196,110,.55);box-shadow:0 8px 24px rgba(0,0,0,.45);color:#f1f4f8;font:700 11px/1.25 var(--fl,sans-serif);pointer-events:auto;text-align:center;min-width:210px';
+    document.body.appendChild(card);
+    for (const b of card.querySelectorAll('button')) b.style.cssText = 'appearance:none;border:1px solid rgba(255,255,255,.25);border-radius:9px;padding:6px 9px;background:rgba(255,196,110,.18);color:#fff;font:800 10.5px/1 var(--fl,sans-serif);letter-spacing:.04em;cursor:pointer;flex:1';
+    card.querySelector('.hr-row').style.cssText = 'display:flex;gap:6px';
+    const sub = card.querySelector('.hr-sub'), oneB = card.querySelector('.hr-one'), allB = card.querySelector('.hr-all');
+    const damaged = () => panels.filter(p => p.hp < p.max);
+    const nearest = () => { let best = null, bd = 1e9; for (const p of damaged()) { const d = Math.hypot(p.x - P.x, p.y - (P.y || 0) - 1, p.z - P.z); if (d < bd) { bd = d; best = p; } } return best; };
+    function fix(list) {
+      const cost = FXM.repairCost(list);
+      if (!cost) return;
+      if (save.money < cost) return banner('', `You need $${cost} for the repair`, '#ffb347', 1.8);
+      cash(-cost);
+      for (const p of list) { p.hp = p.max; show(p, null, false); }
+      saveState(); SFX.till();
+      banner('Repaired', list.length === 1 ? `${list[0].kind === 'glass' ? 'Window' : 'Wall'} fixed · $${cost}` : `${list.length} parts fixed · $${cost}`, '#8ff0a4', 2);
+    }
+    const press = (b, f) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); });
+    press(oneB, () => { const p = nearest(); if (p) fix([p]); });
+    press(allB, () => fix(damaged()));
+    let uiT = 0, saveT = 0;
+    function updateCard(dt) {
+      if ((saveT -= dt) <= 0 && dirty) { saveT = 3; dirty = false; saveState(); }
+      if ((uiT -= dt) > 0) return; uiT = .35;
+      const L = HM.lot, here = state === 'play' && !P.car && P.x > L.x0 && P.x < L.x1 && P.z > L.z0 && P.z < L.z1;
+      const list = here ? damaged() : [];
+      if (!list.length || wanted > 0) { card.style.display = 'none'; return; }
+      const glass = list.filter(p => p.kind === 'glass').length, walls = list.length - glass, one = nearest();
+      sub.textContent = `${glass ? glass + ' window' + (glass > 1 ? 's' : '') : ''}${glass && walls ? ' · ' : ''}${walls ? walls + ' wall panel' + (walls > 1 ? 's' : '') : ''} damaged`;
+      oneB.textContent = `Fix nearest ${one.kind === 'glass' ? 'window' : 'wall'} · $${FXM.repairCost([one])}`;
+      allB.textContent = `Fix all · $${FXM.repairCost(list)}`;
+      allB.style.display = list.length > 1 ? '' : 'none';
+      card.style.display = 'flex';
+    }
+    const _tickHD = tick;
+    tick = dt => { _tickHD(dt); updateCard(Math.min(.05, Math.max(.001, dt || .016))); };
+
+    window.__homeDamage = { panels, blast: homeBlast, hit, fix, get cost() { return FXM.repairCost(damaged()); } };
+  }
+}
+/* =====================================================================
+   EXTRAS: smaller improvements and upgrades that go with the big ones
+   Improvements
+   - Bullet impacts sound like what they hit: concrete, metal, glass,
+     dirt or a body.
+   - Spent casings tinkle when they land (gun-fx-ammo.js).
+   - Rooms sound like rooms: more echo indoors, open air outdoors.
+   - Dispatch, air unit and officer lines come over a police radio with
+     a squelch and a voice.
+   - The police tracker shows how many waves until the next gear upgrade.
+   Upgrades
+   - Big explosions leave a fire that burns and smokes for a few seconds.
+   - Footsteps change with the ground: pavement, grass, wood and puddles.
+   - Tyres hiss on wet roads.
+   - A layered engine with gears: it revs up, shifts and drops back.
+   - Police sirens wail and yelp through a horn speaker, with a Doppler
+     shift as a cruiser passes you.
+   ===================================================================== */
+{
+  const HD = window.__hdAudio || {};
+  const ctx = () => (Audio_.ctx && HD.G ? Audio_.ctx : null);
+  const gateT = {};
+  const gate = (k, ms) => { const n = performance.now(); if (n - (gateT[k] || 0) < ms) return false; gateT[k] = n; return true; };
+  const vol = (x, z, r = 70) => clamp(1 - Math.hypot(x - P.x, z - P.z) / r, 0, 1);
+
+  /* ---------- 1. impact sounds by surface ---------- */
+  const _bulletEX = bullet;
+  bullet = (o, d, range, dmg, from, visualFrom) => {
+    const h = _bulletEX(o, d, range, dmg, from, visualFrom);
+    if (!h || !h.point || !ctx()) return h;
+    const v = vol(h.point.x, h.point.z, 60) * clamp(dmg / 40, .4, 1.3), pan = panOf(h.point.x, h.point.z);
+    if (v < .03 || !gate('impact' + h.kind, 35)) return h;
+    if (h.kind === 'wall') { SFX.hiss(v * .35, .09, 'bandpass', 1100, 500, 1.6, pan); SFX.osc(v * .18, .05, 'triangle', 420, 180, pan); }
+    else if (h.kind === 'car') { for (const f of [2300, 3650]) SFX.osc(v * .12, .22, 'triangle', f * rand(.95, 1.05), f * .97, pan); SFX.hiss(v * .2, .05, 'highpass', 4200, 3000, 1, pan); }
+    else if (h.kind === 'ground') SFX.hiss(v * .28, .12, 'lowpass', 700, 180, .8, pan);
+    else if (h.kind === 'ped') { SFX.osc(v * .22, .08, 'sine', 160, 70, pan); SFX.hiss(v * .16, .06, 'bandpass', 900, 400, 1.4, pan); }
+    return h;
+  };
+
+  /* ---------- 3. indoor echo ---------- */
+  let roomT = 0, roomWet = .18;
+  function stepRoom(dt) {
+    if ((roomT -= dt) > 0 || !ctx()) return; roomT = .5;
+    const indoors = (typeof inHouse === 'function' && inHouse()) || !!insideUnit || !!inner;
+    const want = indoors ? .46 : .18;
+    if (Math.abs(want - roomWet) > .01) { roomWet = want; HD.G.wet.gain.setTargetAtTime(want, Audio_.ctx.currentTime, .4); }
+  }
+
+  /* ---------- 4. police radio ---------- */
+  let radio = null;
+  const radioOut = ac => {
+    if (radio && radio.ac === ac) return radio.node;
+    const bp = ac.createBiquadFilter(), sh = ac.createWaveShaper(), g = ac.createGain(), curve = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(x * 3); }
+    bp.type = 'bandpass'; bp.frequency.value = 1700; bp.Q.value = 1.1; sh.curve = curve; g.gain.value = .7;
+    bp.connect(sh).connect(g).connect(HD.G.bus);
+    radio = { ac, node: bp }; return bp;
+  };
+  const _sayEX = say;
+  say = (who, text) => {
+    _sayEX(who, text);
+    const ac = ctx(); if (!ac || !HD.tvTalk || !['Dispatch', 'Air unit', 'Officer'].includes(who) || !gate('radio', 1200)) return;
+    SFX.hiss(.16, .12, 'highpass', 3000, 2400, .9);
+    HD.tvTalk(ac, radioOut(ac), clamp(String(text).length * .045, .6, 2.4));
+    setTimeout(() => SFX.hiss(.12, .09, 'highpass', 3200, 2600, .9), clamp(String(text).length * 45, 600, 2400) + 120);
+  };
+
+  /* ---------- 5. gear upgrade countdown on the police tracker ---------- */
+  const trk = $('la-dispatch'), gearEl = document.createElement('b');
+  gearEl.style.cssText = 'display:block;font:800 8.5px/1.2 var(--fl,sans-serif);letter-spacing:.08em;color:#ffb0bc;margin-top:2px';
+  if (trk) trk.appendChild(gearEl);
+  const GEAR_NAME = ['machine guns', 'grenades', 'rockets', 'gunships'];
+  let hudT = 0;
+  function stepGearHud(dt) {
+    if ((hudT -= dt) > 0 || !trk) return; hudT = .5;
+    const w = window.__lawArsenal ? window.__lawArsenal.track.tdWave || 0 : 0, tier = FXM.gearTier(w);
+    if (!wanted || tier >= 4) { gearEl.textContent = wanted && tier >= 4 ? 'ALL GEAR IN PLAY' : ''; return; }
+    const left = (tier + 1) * 5 - w;
+    gearEl.textContent = `${GEAR_NAME[tier].toUpperCase()} IN ${left} WAVE${left === 1 ? '' : 'S'}`;
+  }
+
+  /* ---------- 6. lingering fires after big explosions ---------- */
+  const fires = [];
+  const _blastEX = blast;
+  blast = (x, y, z, r, power) => { _blastEX(x, y, z, r, power); if (r >= 4.5 && fires.length < 8) { fires.push({ x, y: Math.max(0, y), z, t: rand(5, 8), r: Math.min(3, r * .35), k: 0 }); } };
+  const _explodeEX = explode;
+  explode = c => { _explodeEX(c); if (fires.length < 8) fires.push({ x: c.x, y: (c.y || 0) + .6, z: c.z, t: rand(6, 9), r: 1.4, k: 0 }); };
+  function stepFires(dt) {
+    for (let i = fires.length - 1; i >= 0; i--) {
+      const f = fires[i]; f.t -= dt;
+      if (f.t <= 0) { fires.splice(i, 1); continue; }
+      if ((f.k -= dt) > 0 || Math.abs(f.x - P.x) > 110 || Math.abs(f.z - P.z) > 110) continue;
+      f.k = .09;
+      const a = rand(6.3), rr = rand(0, f.r);
+      puff('fire', f.x + Math.cos(a) * rr, f.y + .3, f.z + Math.sin(a) * rr, 1, .4, .35, .5);
+      if (Math.random() < .5) puff('smoke', f.x + Math.cos(a) * rr, f.y + 1.2, f.z + Math.sin(a) * rr, 1, .6, 1, 2.2);
+      if (Math.random() < .08 && ctx()) SFX.hiss(.12 * vol(f.x, f.z, 40), .25, 'bandpass', 1400, 700, 1.2);
+      if (!P.car && Math.hypot(P.x - f.x, P.z - f.z) < f.r + .6 && Math.abs((P.y || 0) - f.y) < 2) hurt(18 * dt);
+    }
+  }
+
+  /* ---------- 7. footsteps by surface ---------- */
+  const _noiseEX = Audio_.noise;
+  Audio_.noise = (dur, v, freq, t, dest) => {
+    if (dur === .05 && !t && !dest && (freq === 650 || freq === 2600) && ctx() && !P.car) {
+      const wet = freq === 2600, indoors = (typeof inHouse === 'function' && inHouse()) || !!insideUnit || !!inner;
+      const paved = (typeof onRoad === 'function' && onRoad(P.x, P.z)) || (typeof onAnyRoad10 === 'function' && onAnyRoad10(P.x, P.z, 4));
+      if (wet) { SFX.hiss(v * 1.1, .14, 'bandpass', 2200, 1200, 1); SFX.hiss(v * .5, .2, 'highpass', 5000, 3500, .8, 0, .03); }
+      else if (indoors) { SFX.osc(v * .9, .07, 'triangle', 210, 120); SFX.hiss(v * .5, .03, 'highpass', 3800, 2600, 1); }
+      else if (paved) { SFX.hiss(v * .9, .035, 'highpass', 3400, 2200, 1.1); SFX.osc(v * .5, .05, 'sine', 120, 70); }
+      else { SFX.hiss(v * 1.1, .11, 'bandpass', 2800, 1500, .8); }
+      return;
+    }
+    return _noiseEX(dur, v, freq, t, dest);
+  };
+
+  /* ---------- 8-10. engine, wet tyres and sirens ---------- */
+  let E = null;
+  function engineSetup() {
+    const ac = ctx(); if (!ac || E) return;
+    const out = ac.createGain(); out.gain.value = 0; out.connect(HD.G.bus);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600; lp.Q.value = 2; lp.connect(out);
+    const osc = (type, k, g) => { const o = ac.createOscillator(), gn = ac.createGain(); o.type = type; o.frequency.value = 40 * k; gn.gain.value = g; o.connect(gn).connect(lp); o.start(); return o; };
+    const o1 = osc('sawtooth', 1, .5), o2 = osc('square', .5, .35), o3 = osc('triangle', 2, .2);
+    const intake = ac.createBufferSource(), inF = ac.createBiquadFilter(), inG = ac.createGain();
+    intake.buffer = (() => { const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })(); intake.loop = true;
+    inF.type = 'bandpass'; inF.frequency.value = 900; inF.Q.value = .8; inG.gain.value = .0;
+    intake.connect(inF).connect(inG).connect(out); intake.start();
+    /* tyres on a wet road */
+    const tyre = ac.createBufferSource(), tf = ac.createBiquadFilter(), tg = ac.createGain();
+    tyre.buffer = intake.buffer; tyre.loop = true; tf.type = 'highpass'; tf.frequency.value = 2400; tg.gain.value = 0; tyre.connect(tf).connect(tg).connect(HD.G.bus); tyre.start();
+    /* siren: two oscillators through a horn speaker */
+    const sOut = ac.createGain(); sOut.gain.value = 0;
+    const horn = ac.createBiquadFilter(); horn.type = 'bandpass'; horn.frequency.value = 1100; horn.Q.value = .9;
+    const sh = ac.createWaveShaper(), curve = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curve[i] = Math.tanh(x * 2.2); } sh.curve = curve;
+    const s1 = ac.createOscillator(), s2 = ac.createOscillator(); s1.type = 'sawtooth'; s2.type = 'square'; s1.frequency.value = 700; s2.frequency.value = 702;
+    const s2g = ac.createGain(); s2g.gain.value = .3;
+    s1.connect(sh); s2.connect(s2g).connect(sh); sh.connect(horn).connect(sOut).connect(HD.G.bus);
+    const sw = ac.createGain(); sw.gain.value = .5; sOut.connect(sw).connect(HD.G.send);
+    s1.start(); s2.start();
+    E = { ac, out, lp, o1, o2, o3, inF, inG, tg, sOut, s1, s2, gear: 1, rpm: .3, shiftT: 0, sirenPhase: 0, lastD: null };
+  }
+  const GEARS = [0, 8, 15, 23, 32, 43, 60];
+  const _updateEX = Audio_.update;
+  Audio_.update = (inCar, speed, siren) => {
+    if (!ctx()) return _updateEX(inCar, speed, siren);
+    if (!E) engineSetup();
+    /* the core engine drone and siren are replaced below; the core still runs the rest */
+    _updateEX(false, speed, 0);
+    const ac = E.ac, t = ac.currentTime, c = P.car, sp = Math.abs(speed || 0);
+    const kind = c ? (c.def.air ? 'air' : c.def.l < 2.6 ? 'bike' : c.type === 'truck' || c.type === 'van' || c.type === 'garbage' || c.type === 'firetruck' ? 'big' : 'car') : 'none';
+    let g = 0, f = 40;
+    if (inCar && kind !== 'none') {
+      let gear = 1; while (gear < GEARS.length - 1 && sp > GEARS[gear]) gear++;
+      if (gear !== E.gear) { E.shiftT = .12; E.gear = gear; }
+      const lo = GEARS[gear - 1], hi = GEARS[gear], rpm = clamp((sp - lo) / Math.max(1, hi - lo), 0, 1) * .75 + .25;
+      E.rpm += (rpm - E.rpm) * .2;
+      if (E.shiftT > 0) E.shiftT -= 1 / 60;
+      const base = kind === 'bike' ? 70 : kind === 'big' ? 26 : kind === 'air' ? 18 : 36, span = kind === 'bike' ? 190 : kind === 'big' ? 60 : kind === 'air' ? 10 : 110;
+      f = base + E.rpm * span * (E.shiftT > 0 ? .8 : 1);
+      g = kind === 'air' ? .05 : .085 + E.rpm * .04;
+      E.lp.frequency.setTargetAtTime(300 + E.rpm * (kind === 'bike' ? 2600 : 1500), t, .05);
+      E.inG.gain.setTargetAtTime(kind === 'air' ? .18 : .04 + E.rpm * .06, t, .1);
+      E.inF.frequency.setTargetAtTime(kind === 'air' ? 300 + 40 * Math.abs(Math.sin(t * 24)) : 600 + E.rpm * 1400, t, .02);
+    } else E.inG.gain.setTargetAtTime(0, t, .1);
+    E.o1.frequency.setTargetAtTime(f, t, .04); E.o2.frequency.setTargetAtTime(f * .5, t, .04); E.o3.frequency.setTargetAtTime(f * 2, t, .04);
+    E.out.gain.setTargetAtTime(g, t, .12);
+    const rain = (typeof weather !== 'undefined' && weather.rain) || 0;
+    E.tg.gain.setTargetAtTime(inCar && kind !== 'air' ? clamp(rain, 0, 1) * clamp(sp / 30, 0, 1) * .09 : 0, t, .2);
+    /* siren with Doppler from the nearest chasing cruiser */
+    let cop = null, cd = 1e9;
+    if (siren > 0) for (const q of cars) if (q.type === 'police' && q.ai && !q.dead) { const d = dist(q, P); if (d < cd) { cd = d; cop = q; } }
+    if (cop) {
+      const radial = E.lastD === null ? 0 : (E.lastD - cd) * 60;       /* metres per second toward you */
+      E.lastD = cd;
+      const dop = 343 / (343 - clamp(radial, -40, 40));
+      E.sirenPhase += 1 / 60;
+      const yelp = wanted >= 3, cyc = yelp ? .32 : 2.4, u = (E.sirenPhase % cyc) / cyc, tri = u < .5 ? u * 2 : 2 - u * 2;
+      const fs = (650 + tri * 750) * dop;
+      E.s1.frequency.setTargetAtTime(fs, t, .02); E.s2.frequency.setTargetAtTime(fs * 1.003, t, .02);
+      E.sOut.gain.setTargetAtTime(Math.min(.12, siren * 1.6), t, .15);
+    } else { E.lastD = null; E.sOut.gain.setTargetAtTime(0, t, .2); }
+  };
+
+  const _tickEX = tick;
+  tick = raw => {
+    _tickEX(raw);
+    const dt = Math.min(.05, Math.max(.001, raw || .016));
+    stepRoom(dt); stepGearHud(dt); stepFires(dt);
+  };
+}
+await loadStep(40, 41, 'Parks and buildings for empty lots');
+/* =====================================================================
+   CITY FILL: parks and buildings for the empty lots
+   At start-up this scans the land on a 20 m grid for ground that has
+   no building, wall, road, station, venue, yard or lot on it, merges
+   clear cells into 40 m plots, and fills the best of them: plots deep
+   inside a block get a building, the rest become small parks with
+   paths, trees, benches, lamps and flower beds. It is deterministic,
+   so the same plots are filled on every device, and it places at most
+   a dozen so the city stays fast on phones.
+   ===================================================================== */
+{
+  const CELL_ = 20, HALF_ = CELL_ / 2;
+  const blocked = (x0, x1, z0, z1) => {
+    for (let i = Math.floor(x0 / 24); i <= Math.floor(x1 / 24); i++) for (let j = Math.floor(z0 / 24); j <= Math.floor(z1 / 24); j++)
+      for (const c of buckets.get(bkey(i, j)) || []) if (c.x0 < x1 && c.x1 > x0 && c.z0 < z1 && c.z1 > z0) return true;
+    return false;
+  };
+  const inRect = (x, z, r, pad = 0) => r && x > r.x0 - pad && x < r.x1 + pad && z > r.z0 - pad && z < r.z1 + pad;
+  const roadNear = (x, z) => {
+    for (const [dx, dz] of [[0, 0], [-HALF_, -HALF_], [HALF_, -HALF_], [-HALF_, HALF_], [HALF_, HALF_], [0, -HALF_], [0, HALF_], [-HALF_, 0], [HALF_, 0]]) {
+      const px = x + dx, pz = z + dz;
+      if (typeof onRoad === 'function' && onRoad(px, pz)) return true;
+      if (typeof onAnyRoad10 === 'function' && onAnyRoad10(px, pz, 3)) return true;
+    }
+    return false;
+  };
+  const special = [];
+  if (typeof HM !== 'undefined') special.push(HM.lot);
+  if (typeof WP !== 'undefined') special.push(WP);
+  if (typeof ST14 !== 'undefined') special.push(ST14);
+  for (const s of (window.__gasStations && window.__gasStations.stations) || []) special.push(s.rect);
+  for (const u of units) special.push({ x0: u.cx - u.W / 2, x1: u.cx + u.W / 2, z0: Math.min(u.f, u.f + u.s * u.D), z1: Math.max(u.f, u.f + u.s * u.D) });
+  for (const v of venues) special.push(v);
+  for (const k of [...PARKS, ...LOTS]) { const [i, j] = k.split(',').map(Number); special.push({ x0: blockC(i) - CELL / 2, x1: blockC(i) + CELL / 2, z0: blockC(j) - CELL / 2, z1: blockC(j) + CELL / 2 }); }
+  for (const p of PAINTS) special.push({ x0: Math.min(p[0], p[2]), x1: Math.max(p[0], p[2]), z0: Math.min(p[1], p[3]), z1: Math.max(p[1], p[3]) });
+  const yards = (window.__destructData && window.__destructData.byFence10) || [];
+  const nearYard = (x, z) => yards.some(f => Math.abs(f.x - x) < 24 && Math.abs(f.z - z) < 24);
+
+  /* 1. clear cells */
+  const X0 = -(typeof X1 !== 'undefined' ? X1 : XW) + 30, XX = (typeof X1 !== 'undefined' ? X1 : XW) - 30, Z0 = -EDGE + 16, ZZ = EDGE - 16;
+  const clear = new Set();
+  for (let x = X0; x <= XX; x += CELL_) for (let z = Z0; z <= ZZ; z += CELL_) {
+    if (blocked(x - HALF_ - 2, x + HALF_ + 2, z - HALF_ - 2, z + HALF_ + 2)) continue;
+    if (roadNear(x, z) || special.some(r => inRect(x, z, r, HALF_ + 2)) || nearYard(x, z)) continue;
+    clear.add(`${x},${z}`);
+  }
+  /* 2. 40 m plots from 2 x 2 clear cells, taken greedily and kept apart */
+  const plots = [];
+  for (let x = X0; x <= XX; x += CELL_) for (let z = Z0; z <= ZZ; z += CELL_) {
+    const ks = [`${x},${z}`, `${x + CELL_},${z}`, `${x},${z + CELL_}`, `${x + CELL_},${z + CELL_}`];
+    if (!ks.every(k => clear.has(k))) continue;
+    const cx = x + HALF_, cz = z + HALF_;
+    if (plots.some(p => Math.hypot(p.x - cx, p.z - cz) < 90)) continue;
+    ks.forEach(k => clear.delete(k));
+    plots.push({ x: cx, z: cz, deep: !roadNear(cx - 20, cz) && !roadNear(cx + 20, cz) && !roadNear(cx, cz - 20) && !roadNear(cx, cz + 20) });
+    if (plots.length >= 12) break;
+  }
+
+  /* 3. build them */
+  const trees = [], crowns = [], benches = [], lamps = [], beds = [];
+  const grassM = mat(0x4e8f47, { roughness: .95 }), pathM = mat(0xcfc6b2, { roughness: .9 });
+  const facade = (n, glow) => canvasTex(128, 256, g => {
+    const [wall, glass, lit_] = STYLES[n % STYLES.length];
+    g.fillStyle = glow ? '#000' : wall; g.fillRect(0, 0, 128, 256);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) { const on = (r * 7 + c * 3 + n) % 5 === 0; if (glow && !on) continue; g.fillStyle = on ? lit_ : glass; g.fillRect(8 + c * 30, 10 + r * 31, 22, 20); }
+  });
+  let buildings = 0;
+  const litMats = [];
+  const made = [];
+  plots.forEach((p, n) => {
+    if (p.deep && buildings < 4 && n % 2 === 0) {
+      buildings++;
+      const w = 26, d = 26, h = 12 + (n * 5) % 14, t = facade(n, false), e = facade(n, true);
+      for (const q of [t, e]) q.repeat.set(2, Math.max(1, Math.round(h / 12)));
+      const m = new T.MeshStandardMaterial({ map: t, roughness: .7, emissive: 0xffffff, emissiveMap: e, emissiveIntensity: 0 });
+      litMats.push(m);
+      box(w, h, d, m, p.x, h / 2, p.z, scene);
+      box(w + .6, .5, d + .6, cm(0x3a3d46), p.x, h + .25, p.z, scene);
+      box(3, 1.4, 2.4, cm(0x9aa0a6), p.x + 5, h + 1.2, p.z - 4, scene);
+      box(w + .2, 3, d + .2, cm(0x2c2f36), p.x, 1.5, p.z, scene);
+      addCollider(p.x - w / 2, p.x + w / 2, p.z - d / 2, p.z + d / 2, h);
+      BLD.push([p.x, p.z, w, d]);
+      made.push({ kind: 'building', x: p.x, z: p.z, w, d });
+    } else {
+      flat(38, 38, grassM, p.x, .035, p.z);
+      flat(38, 2.4, pathM, p.x, .04, p.z); flat(2.4, 38, pathM, p.x, .041, p.z);
+      for (const [dx, dz] of [[-12, -12], [12, -12], [-12, 12], [12, 12], [-15, 4], [15, -4]]) { trees.push([p.x + dx, 1.3, p.z + dz]); crowns.push([p.x + dx, 3.4, p.z + dz, n, 1.2, 1.1, 1.2]); addCollider(p.x + dx - .25, p.x + dx + .25, p.z + dz - .25, p.z + dz + .25, 3); }
+      for (const [dx, dz, ry] of [[-4.5, 2.2, 0], [4.5, -2.2, Math.PI], [2.2, 4.5, Math.PI / 2], [-2.2, -4.5, -Math.PI / 2]]) benches.push([p.x + dx, .45, p.z + dz, ry]);
+      for (const [dx, dz] of [[-8, 1.6], [8, -1.6], [1.6, 8], [-1.6, -8]]) lamps.push([p.x + dx, 2, p.z + dz]);
+      for (const [dx, dz] of [[-6, -6], [6, 6]]) beds.push([p.x + dx, .18, p.z + dz, 0, 3, .3, 3]);
+      made.push({ kind: 'park', x: p.x, z: p.z, w: 38, d: 38 });
+    }
+  });
+  if (trees.length) {
+    instanced(new T.CylinderGeometry(.18, .28, 2.6, 7), mat(0x6b4a30), trees);
+    instanced(new T.IcosahedronGeometry(1.7, 1), mat(0x3f8a42, { roughness: .9 }), crowns);
+    instanced(new T.BoxGeometry(1.9, .18, .6), mat(0x8a5a34, { roughness: .7 }), benches);
+    instanced(new T.CylinderGeometry(.06, .08, 4, 6), mat(0x2a2c33, { metalness: .6, roughness: .4 }), lamps);
+    instanced(new T.SphereGeometry(.28, 10, 8), lit(0xfff1c8), lamps.map(([x, , z]) => [x, 4.1, z]), false);
+    instanced(new T.BoxGeometry(1, 1, 1), mat(0xe85d75, { roughness: .8 }), beds, false);
+  }
+  /* 4. on the map */
+  if (made.length) {
+    const _drawCityCF = drawCity;
+    drawCity = (g, s) => {
+      _drawCityCF(g, s);
+      for (const m of made) { g.fillStyle = m.kind === 'park' ? '#4f8a4a' : '#5a606e'; g.fillRect(m.x - m.w / 2, m.z - m.d / 2, m.w, m.d); }
+    };
+  }
+  /* the new buildings light their windows at night */
+  if (litMats.length) daemon('cityfill-lights', 2, () => { const k = clamp((darkness() - .25) * 2, 0, 1) * .9; for (const m of litMats) m.emissiveIntensity = k; });
+  window.__cityFill = made;
+}
 if (save.mission > 0 || save.money !== 40) $('go').textContent = 'Continue';
 for (let i = 0; i < 14; i++) spawnTraffic(true);
 for (let i = 0; i < 34; i++) spawnPed(true);

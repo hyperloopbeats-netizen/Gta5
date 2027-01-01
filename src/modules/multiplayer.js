@@ -6,7 +6,7 @@
   const FB_VER = '11.4.0';
   const AVATAR_COLORS = ['#3fe0c5', '#ff5d8f', '#ffb347', '#8ff0a4', '#b36bff', '#58b8ff'];
   const STALE_MS = 120000;         // hide presence older than 2 min
-  const PRESENCE_INTERVAL_MS = 2000;
+  const PRESENCE_INTERVAL_MS = 5000;  // at most one position write every 5 s (was 2 s), to stay inside the Firestore free daily writes
   const HEARTBEAT_MS = 25000;
   const SAVE_DEBOUNCE_MS = 15000;
 
@@ -854,7 +854,7 @@
     const inCar = !!P.car;
     const inBed = !!(typeof me15 !== 'undefined' && me15 && me15.spec && me15.spec.mode === 'cuddle');
     const inH = typeof inHouse === 'function' ? !!inHouse() : false;
-    const spd = inCar && typeof speedOf === 'function' ? Math.round(clamp(Math.abs(speedOf(P.car)), 0, 140)) : 0;
+    const spd = inCar && typeof speedOf === 'function' ? Math.round(clamp(Math.abs(speedOf(P.car)), 0, 140)) : Math.round(clamp(Math.hypot(move.vx || 0, move.vz || 0), 0, 12));
     const carType = inCar && P.car.def && P.car.def.name ? String(P.car.def.name).slice(0, 24) : '';
     const hp = Math.round(clamp(P.hp || 100, 0, 200));
 
@@ -1010,6 +1010,7 @@
       const prevState = e.lastState;
       const nextState = data.inCar ? 'DRIVING' : data.inBed ? 'RESTING' : '';
       e.data = data;
+      e.gotAt = performance.now();
       e.seenLocalAt = Date.now();
       if (name !== e.lastName || colHex !== e.lastCol || nextState !== prevState) {
         disposeSprite(e.tag);
@@ -1590,9 +1591,11 @@
       if (!e.data) continue;
       const prevX = e.rx, prevZ = e.rz;
       const k = Math.min(1, dt * 6);
-      e.rx = lerp(e.rx, e.data.x || 0, k);
+      /* positions arrive at most every 5 s, so keep a moving player moving along their heading until the next one */
+      const ahead = Math.min(PRESENCE_INTERVAL_MS / 1000, (performance.now() - (e.gotAt || 0)) / 1000) * Math.min(40, e.data.speed || 0);
+      e.rx = lerp(e.rx, (e.data.x || 0) + Math.sin(e.data.yaw || 0) * ahead, k);
       e.ry = lerp(e.ry, e.data.y || 0, k);
-      e.rz = lerp(e.rz, e.data.z || 0, k);
+      e.rz = lerp(e.rz, (e.data.z || 0) + Math.cos(e.data.yaw || 0) * ahead, k);
       e.ryaw = e.ryaw + angDiff(e.data.yaw || 0, e.ryaw) * k;
 
       const moved = Math.hypot(e.rx - prevX, e.rz - prevZ) / dt;

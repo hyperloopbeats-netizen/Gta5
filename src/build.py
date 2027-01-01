@@ -27,7 +27,7 @@ import sys
 
 SRC = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(SRC)
-HELPERS = ['save.js', 'timing.js', 'keys.js', 'surf.js']
+HELPERS = ['save.js', 'timing.js', 'keys.js', 'fx-math.js', 'surf.js']
 CORE = 'game.js'
 # (file, what the loading screen says while it runs)
 MODULES = [
@@ -90,6 +90,17 @@ MODULES = [
     ('modules/lucia-actions.js', 'Adding Lucia commands & parkour moves'),
     ('modules/drone-cam.js', 'Setting up drone chase camera'),
     ('modules/multiplayer.js', 'Connecting Saltline Online'),
+    ('modules/gun-visuals.js', 'Tracers and muzzle blasts'),
+    ('modules/wall-damage.js', ''),
+    ('modules/hd-audio.js', 'HD sound'),
+    ('modules/police-upgrade.js', 'Police waves and barricades'),
+    ('modules/lucia-dock.js', ''),
+    ('modules/shop-upgrade.js', ''),
+    ('modules/yard-breakables.js', ''),
+    ('modules/headlights.js', ''),
+    ('modules/home-damage.js', 'Home damage and repair'),
+    ('modules/extras.js', ''),
+    ('modules/city-fill.js', 'Parks and buildings for empty lots'),
 ]
 CSS = ['glass.css', 'theme.css', 'ui.css', 'hud.css', 'law-arsenal.css', 'multiplayer.css']
 # The pictures (about 670 KB) are served as their own file, so the page is a third smaller and the browser keeps
