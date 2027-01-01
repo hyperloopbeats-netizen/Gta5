@@ -27,7 +27,7 @@ import sys
 
 SRC = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(SRC)
-HELPERS = ['save.js', 'timing.js', 'keys.js', 'fx-math.js', 'surf.js']
+HELPERS = ['save.js', 'timing.js', 'keys.js', 'fx-math.js', 'surf.js', 'shader-one.js']
 CORE = 'game.js'
 # (file, what the loading screen says while it runs)
 MODULES = [
@@ -133,6 +133,7 @@ MODULES = [
     ('modules/bbq-burgers.js', 'Burgers on the grill'),
     ('modules/grocery-stores.js', 'Grocery stores'),
     ('modules/tree-areas.js', 'Taller trees and groves in the empty spaces'),
+    ('modules/sun-core.js', 'The Digital Sun Core sky'),
     ('modules/aim-vancouver.js', 'AIM Vancouver logos'),
     ('modules/gas-boom.js', 'Gas station logos and explosions'),
     ('modules/crash-guard.js', 'Lighter mode after the phone restarts the game'),
