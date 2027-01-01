@@ -1,22 +1,31 @@
-/* ---------- Lucia's three buttons sit in the bottom HUD, left of the pad's top row (JUMP), as small icons that light up in colour when on ---------- */
+/* ---------- Lucia's three buttons sit just above the movement thumbstick, as small icons that light up in colour when on ---------- */
 try {
   const bar = $('lucia-bar'), app = $('app');
   if (bar && app) {
     bar.classList.add('docked');
     let key = '';
     const place = FXM.guard('lucia dock', () => {
-      const first = document.querySelector('#pad .gb-jump');
-      const r = first && first.getBoundingClientRect();
+      /* sit just above the movement thumbstick, centred on it; fall back to the left of JUMP */
+      const stick = $('stick'), jump = document.querySelector('#pad .gb-jump');
+      const rs = stick && stick.getBoundingClientRect(), rj = jump && jump.getBoundingClientRect();
+      const onStick = rs && rs.width > 0, r = onStick ? rs : rj;
       const ok = app.classList.contains('istouch') && r && r.width > 0 && bar.classList.contains('show');
       document.body.classList.toggle('lucia-docked', !!ok);
       if (!ok) { if (key) { bar.style.left = bar.style.right = bar.style.bottom = bar.style.height = bar.style.transform = ''; key = ''; } return; }
-      /* small square icon buttons, centred on the JUMP row, always inside the screen */
-      const avail = r.left - 6 - 8, s = Math.max(8, Math.min(10, Math.floor((avail - 2 * 2) / 3), Math.round(r.height * .17)));
-      const right = Math.round(innerWidth - r.left + 6), bottom = Math.round(innerHeight - r.bottom + (r.height - s) / 2), k = `${right},${bottom},${s}`;
+      let k, st;
+      if (onStick) {
+        const s = Math.max(7, Math.min(9, Math.floor((r.width - 2 * 2) / 3))), w = s * 3 + 2 * 2;
+        const left = Math.round(Math.max(4, Math.min(innerWidth - w - 4, r.left + r.width / 2 - w / 2))), bottom = Math.round(innerHeight - r.top + 14);
+        k = `s${left},${bottom},${s}`; st = { s, css: { left: left + 'px', right: 'auto', transform: 'none', bottom: bottom + 'px', height: s + 'px' } };
+      } else {
+        const avail = r.left - 6 - 8, s = Math.max(7, Math.min(9, Math.floor((avail - 2 * 2) / 3), Math.round(r.height * .17)));
+        const right = Math.round(innerWidth - r.left + 6), bottom = Math.round(innerHeight - r.bottom + (r.height - s) / 2);
+        k = `j${right},${bottom},${s}`; st = { s, css: { left: 'auto', transform: 'none', right: right + 'px', bottom: bottom + 'px', height: s + 'px' } };
+      }
       if (k === key) return;
       key = k;
-      Object.assign(bar.style, { left: 'auto', transform: 'none', right: right + 'px', bottom: bottom + 'px', height: s + 'px' });
-      bar.style.setProperty('--lb-s', s + 'px');
+      Object.assign(bar.style, st.css);
+      bar.style.setProperty('--lb-s', st.s + 'px');
       bar.classList.add('narrow');
     });
     addEventListener('resize', () => { key = ''; place(); });
