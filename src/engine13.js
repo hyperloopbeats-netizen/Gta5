@@ -450,6 +450,18 @@ updateContext = () => {
 
 /* ---------- far things cost less ---------- */
 let lodT = 0;
+/* where a thing really is in the world: its own position and, for a set of copies, every copy. (The shape's own
+   sphere sits at the middle of the map, which hid fences, walls and whole groups that are still solid to walk into.) */
+function lodSphere13(o) {
+  const u = o.userData;
+  if (u.lodS && u.lodV === o.matrixWorld.elements[12] + o.matrixWorld.elements[14] * 7 + (o.isInstancedMesh ? o.count : 0)) return u.lodS;
+  let sp;
+  if (o.isInstancedMesh) { o.computeBoundingSphere(); sp = o.boundingSphere.clone(); }
+  else sp = o.geometry.boundingSphere.clone();
+  sp.applyMatrix4(o.matrixWorld);
+  u.lodS = sp; u.lodV = o.matrixWorld.elements[12] + o.matrixWorld.elements[14] * 7 + (o.isInstancedMesh ? o.count : 0);
+  return sp;
+}
 function updateLod(dt) {
   if ((lodT -= dt) > 0) return; lodT = VIEW_TIER.air || VIEW_TIER.fast ? .2 : .35;
   const cx = camera.position.x, cz = camera.position.z;
@@ -457,7 +469,7 @@ function updateLod(dt) {
   const rCar = VIEW_TIER.fleetR + 20, rPed = VIEW_TIER.crowdR + 20;
   for (const o of scene.children) {
     if (!o.isMesh || o.matrixAutoUpdate || !o.geometry.boundingSphere) continue;
-    const s = o.geometry.boundingSphere, d = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius;
+    const s = lodSphere13(o), d = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius;
     o.visible = d < (s.radius < 6 ? rSmall : s.radius < 30 ? rMid : rFar);
   }
   for (const c of cars) if (c !== P.car) c.mesh.visible = Math.hypot(c.x - cx, c.z - cz) < rCar;

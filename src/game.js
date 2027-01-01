@@ -61,6 +61,16 @@ function addCollider(x0, x1, z0, z1, h) {
     }
 }
 /* push a circle out of nearby boxes; returns the push normal or null */
+/* a car, bus or truck is a solid box along its whole length: push a person out of it (returns true on contact) */
+function carBlock(p, c, r) {
+  if (!c || !c.def || c === p.car || (c.mesh && !c.mesh.parent)) return false;
+  const dy = (p.y || 0) - (c.y || 0); if (dy < -1.2 || dy > .1 + (c.def.h || 1.4)) return false;
+  const hw = c.def.w / 2 + r, hl = c.def.l / 2 + r, sn = Math.sin(c.yaw), cs = Math.cos(c.yaw);
+  const rx = p.x - c.x, rz = p.z - c.z, lx = rx * cs - rz * sn, lz = rx * sn + rz * cs;
+  if (Math.abs(lx) >= hw || Math.abs(lz) >= hl) return false;
+  let nx = lx, nz = lz; if (hw - Math.abs(lx) < hl - Math.abs(lz)) nx = Math.sign(lx || 1) * hw; else nz = Math.sign(lz || 1) * hl;
+  p.x = c.x + nx * cs + nz * sn; p.z = c.z - nx * sn + nz * cs; return true;
+}
 function collide(p, r) {
   let hit = null;
   const i0 = Math.floor((p.x - r) / 24), i1 = Math.floor((p.x + r) / 24), j0 = Math.floor((p.z - r) / 24), j1 = Math.floor((p.z + r) / 24);
@@ -635,6 +645,7 @@ function updatePeds(dt) {
     p.v = p.v === undefined ? speed : p.v + (speed - p.v) * Math.min(1, dt * 5);
     p.x += Math.sin(p.hd) * p.v * dt; p.z += Math.cos(p.hd) * p.v * dt;
     collide(p, .4); if (!p.inside) { p.x = clamp(p.x, -XW - 244, XW + 244); p.z = clamp(p.z, inAirport(p.x, p.z, 2) ? -680 : -EDGE + 1, inSouth(p.x, p.z, 2) ? EDGE + 460 : EDGE + 40); }   /* the world's real edges, not the old city line */
+    if (!p.dead && !p.ride) for (const c of cars) if (Math.abs(c.x - p.x) < 8 && Math.abs(c.z - p.z) < 8 && Math.hypot(c.vx, c.vz) < 3) carBlock(p, c, .35);   /* people walk round parked and slow cars, never through them */
     /* hit by a car */
     for (const c of cars) {
       const sp = Math.hypot(c.vx, c.vz); if (sp < 3 || (c.y || 0) > 1.5 || Math.abs(c.x - p.x) > 4 || Math.abs(c.z - p.z) > 4) continue;
@@ -858,7 +869,7 @@ function updatePlayer(dt) {
   if (keys.Space && P.y === 0) P.vy = 6.2;
   P.vy -= 19 * dt; P.y = Math.max(0, P.y + P.vy * dt); if (P.y === 0) P.vy = 0;
   collide(P, .45);
-  for (const c of cars) { const o = c.def.l / 2 - c.def.w / 2; for (const k of [o, -o]) { const dx = P.x - c.x - Math.sin(c.yaw) * k, dz = P.z - c.z - Math.cos(c.yaw) * k, d = Math.hypot(dx, dz), r = c.def.w / 2 + .4; if (d < r && d > .001 && P.y - (c.y || 0) > -1.2 && P.y - (c.y || 0) < .1 + c.def.h) { const v = Math.hypot(c.vx, c.vz); P.x += dx / d * (r - d); P.z += dz / d * (r - d); if (v > 9 && c.ai) { hurt(v * 1.2); c.vx *= .3; c.vz *= .3; } } } }
+  for (const c of cars) if (carBlock(P, c, .4)) { const v = Math.hypot(c.vx, c.vz); if (v > 9 && c.ai) { hurt(v * 1.2); c.vx *= .3; c.vz *= .3; } }
   if (!INNER.on) P.x = clamp(P.x, -XW - 245, XW + 245); if (!INNER.on) P.z = clamp(P.z, inAirport(P.x, P.z, 3) ? -680 : -EDGE - 108, inSouth(P.x, P.z, 3) ? EDGE + 460 : EDGE + 165);
   if (!INNER.on && P.z < -EDGE) {
     const onPier = Math.abs(P.x - roadAt(4)) <= 18;
@@ -1567,7 +1578,7 @@ drawMap = (g, size, view, cx, cz, rot, clampR) => {
   if (path) { g.strokeStyle = '#c99bff'; g.lineWidth = 7; g.lineJoin = 'round'; g.beginPath(); path.forEach((p, i) => { const [x, y] = to(p.x, p.z); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
   const blip = (i, x, z, sz, pin) => { let [px, py] = to(x, z); const dx = px - size / 2, dy = py - size / 2, d = Math.hypot(dx, dy); if (clampR && d > clampR) { if (!pin) return; px = size / 2 + dx * clampR / d; py = size / 2 + dy * clampR / d; } g.drawImage(Sprites.get('blip', 1, i), px - sz / 2, py - sz / 2, sz, sz); };
   const ICON = { J: 0, P: 1, G: 2, '+': 3, '★': 4, $: 5 };
-  for (const [k, p] of Object.entries(PLACES)) blip(ICON[p.icon], p.x, p.z, k === 'garage' ? 34 : 28, k === 'garage');
+  for (const [k, p] of Object.entries(PLACES)) blip(ICON[p.icon] ?? 4, p.x, p.z, k === 'garage' ? 34 : 28, k === 'garage');   /* an unknown icon falls back to a star, so one bad place never stops the map */
   if (M) { const step = M.steps[M.step]; if (step.at) blip(6, step.at.x, step.at.z, 36, true); }
   if (fare) blip(6, fare.at.x, fare.at.z, 36, true);
   if (waypoint.on) blip(8, waypoint.x, waypoint.z, 32, true);

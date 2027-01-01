@@ -115,7 +115,7 @@
     if (P.slide) P.slide = null;
 
     const gx = clamp(tx, -XW + 4, XW - 4);
-    const gz = clamp(tz, -HALF + 4, HALF - 4);
+    const gz = (typeof inSouth === 'function' && inSouth(tx, tz)) || (typeof inAirport === 'function' && inAirport(tx, tz)) ? tz : clamp(tz, -HALF + 4, HALF - 4);   /* the islands are beyond the old edge */
     P.x = gx;
     P.z = gz;
     collide(P, 1.0);

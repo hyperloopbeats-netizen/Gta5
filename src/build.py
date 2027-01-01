@@ -128,6 +128,7 @@ MODULES = [
     ('modules/grocery-stores.js', 'Grocery stores'),
     ('modules/aim-vancouver.js', 'AIM Vancouver logos'),
     ('modules/gas-boom.js', 'Gas station logos and explosions'),
+    ('modules/crash-guard.js', 'Lighter mode after the phone restarts the game'),
     ('modules/cine-clean.js', 'Clean screen during cinematics'),
     ('modules/long-shot.js', 'Level of detail for long shots'),
 ]

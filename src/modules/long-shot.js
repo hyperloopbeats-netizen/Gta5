@@ -78,15 +78,17 @@
     if (title || intro) {
       const k = title ? 0 : clamp(window.__introProg || 0, 0, 1), e = k * k;
       const lowest = (TOUCH ? .3 : .45) * (gpuLost ? .8 : 1);
-      VIEW_TIER.scaleCap = Math.min(VIEW_TIER.scaleCap, lerp(lowest, TOUCH ? .72 : .9, e));
+      VIEW_TIER.scaleCap = Math.min(VIEW_TIER.scaleCap, lerp(lowest, (TOUCH ? .72 : .9) * (window.__safeMode ? .75 : 1), e));
       const far = Math.min(camera.far, lerp(110, 380, e));
       if (Math.abs(camera.far - far) > 2) camera.far = far;
       if (scene.fog) { scene.fog.near = Math.min(scene.fog.near, lerp(24, 70, e)); scene.fog.far = Math.min(scene.fog.far, lerp(105, 300, e)); }
       VIEW_TIER.blurStrength = Math.max(VIEW_TIER.blurStrength, lerp(1, .6, e));
     } else if (gpuLost) VIEW_TIER.scaleCap = Math.min(VIEW_TIER.scaleCap, TOUCH ? .62 : .8);
     /* the screen itself drops to one pixel per point until the opening ends */
-    const wantPR = (title || intro) ? 1 : basePR;
-    if (Math.abs(renderer.getPixelRatio() - wantPR) > .01) renderer.setPixelRatio(wantPR);
+    /* the pixel ratio stays fixed: changing it mid-game makes the phone rebuild every screen buffer at once */
+    void basePR;
+    /* after the game restarted by itself, it keeps a lighter view for the whole session */
+    if (window.__safeMode) { VIEW_TIER.scaleCap = Math.min(VIEW_TIER.scaleCap, TOUCH ? .55 : .7); if (camera.far > 320) camera.far = 320; }
     const near = lerp(.3, 1.1, longK);
     if (Math.abs(camera.near - near) > .02) { camera.near = near; camera.updateProjectionMatrix(); }
     else if (longK > .02) camera.updateProjectionMatrix();
