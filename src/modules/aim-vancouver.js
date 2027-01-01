@@ -128,5 +128,6 @@
   });
   const _tickAV = tick;
   tick = dt => { _tickAV(dt); step(dt); };
+  window.__aimLogoTex = logoTex;
   window.__aimVancouver = { get screens() { return screens.length; }, trucks: () => cars.filter(c => c.mesh && c.mesh.children.some(o => o.material === decalM)).length };
 })();

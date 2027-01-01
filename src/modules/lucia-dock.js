@@ -20,10 +20,12 @@ try {
     const ORDER = ['rush', 'hold', 'follow'], NAME = { rush: 'ATTACK', hold: 'STAY', follow: 'DEFEND' };
     /* the panels whose buttons come here, and how each of their buttons is pressed */
     const SOURCES = [
-      ['#home15', 'button', 'click'], ['#mediaTV', 'button[data-a]', 'click'], ['#homeRepair', 'button', 'pointerdown'],
-      ['#travelBubble', null, 'click'], ['#ctx', null, 'click'], ['#xmasBtn', null, 'click'], ['#deco', null, 'click'], ['#getoff', null, 'click'], ['#edit14', 'button', 'click'],
-      ['#negotiator', 'button[data-a]', 'pointerdown'], ['#negBreak', 'button[data-a]', 'pointerdown'],
+      /* what you can do right here comes first: the tap action (shops, food, cars, activities), then the rest */
       ['#promptCard', null, 'pointerdown', el => el.classList.contains('on'), el => { const t = el.querySelector('.pcTxt'); return t && t.textContent; }],
+      ['#ctx', null, 'click'], ['#home15', 'button', 'click'], ['#homeRepair', 'button', 'pointerdown'], ['#mediaTV', 'button[data-a]', 'click'],
+      ['#negotiator', 'button[data-a]', 'pointerdown'], ['#negBreak', 'button[data-a]', 'pointerdown'],
+      ['#deco', null, 'click'], ['#getoff', null, 'click'], ['#edit14', 'button', 'click'], ['#xmasBtn', null, 'click'],
+      ['#travelBubble', null, 'click'],
     ];
     /* cards that also carry words: their buttons come to the slot, and their words show as a subtitle */
     const CAPTIONS = [['#negotiator', 'p', 'Detective Hale'], ['#negBreak', 'p', 'Negotiation break']], saidCap = new Map();
@@ -56,7 +58,14 @@ try {
     const iconFor = t => { for (const [re, p] of ICONS) if (re.test(t)) return SVG(p); return SVG('<circle cx="12" cy="12" r="3.5"/>'); };
     /* short labels, so each name fits its button */
     const SHORT = [[/GO TO GILL & SON HARDWARE/, 'GO TO GILL & SON'], [/WATCH TV ON THE COUCH/, 'WATCH TV'], [/SIT DOWN FOR DINNER/, 'DINNER'], [/REST AT HOME UNTIL MORNING/, 'SLEEP'], [/MOVE ITEMS:?\s*(ON|OFF)/, 'MOVE ITEMS $1']];
-    const shortLabel = t => SHORT.reduce((a, [re, r]) => a.replace(re, r), t).replace(/\b(THE|A|AN)\s+/g, '').replace(/\s*·\s*/g, ' ').replace(/FIX NEAREST (WINDOW|WALL)/, 'FIX ONE').replace(/\s*\[[^\]]*\]\s*/g, ' ').trim().slice(0, 22);
+    /* a button's name: what it does, then its price, e.g. "COFFEE AND CAKE $8" */
+    const shortLabel = t0 => {
+      let t = t0.replace(/^(CAR|E)\s*:\s*/, '');
+      const price = (t.match(/\$\d[\d,]*/) || [''])[0], parts = t.split(/\s*·\s*/);
+      t = SHORT.reduce((a, [re, r]) => a.replace(re, r), parts[0]).replace(/FIX NEAREST (WINDOW|WALL)/, 'FIX ONE').replace(/\s*\[[^\]]*\]\s*/g, ' ').replace(/\b(THE|A|AN)\s+/g, '').trim();
+      if (price && !t.includes(price)) t = t.replace(/\s*\$\d[\d,]*$/, '') + ' ' + price;
+      return t.slice(0, 32);
+    };
     const shown = el => {
       if (!el || !el.isConnected || el.hidden) return false;
       for (let q = el; q && q !== document.body; q = q.parentElement) if (q.hidden || (q.style && q.style.display === 'none')) return false;
@@ -144,6 +153,9 @@ try {
         if (paged) row.appendChild(pager); else if (pager.parentNode) pager.parentNode.removeChild(pager);
       }
       row.classList.toggle('show', items.length > 0);
+      /* the speed readout sits under the map in the top left, not in the lower middle */
+      const drv = $('drive'), mc = $('mapCol');
+      if (drv && mc) { const r = mc.getBoundingClientRect(); if (r.bottom > 0) { drv.style.setProperty('top', Math.round(r.bottom + 8) + 'px', 'important'); drv.style.setProperty('left', Math.round(r.left) + 'px', 'important'); } }
       window.__ctxSlotCount = items.length; lastItems = items; lastVis = vis;
     });
     addEventListener('resize', place);

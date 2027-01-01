@@ -18,6 +18,10 @@
     if (z > EDGE + 34 && typeof sandY === 'function' && WATER - sandY(x, z) > 0.72) {
       return { y: WATER, kind: 'sea', name: 'sea' };
     }
+    /* Calder Bay to the north, all round the airport and the factory islands: everything off the land is water */
+    if (typeof SEA_Z !== 'undefined' && z < SEA_Z - .6 && !(typeof inAirport === 'function' && inAirport(x, z, .4)) && !(Math.abs(x - roadAt(4)) < 8.5 && z > -EDGE - 61)) {
+      return { y: WATER, kind: 'sea', name: 'bay' };
+    }
     return null;
   }
 

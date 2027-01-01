@@ -434,7 +434,7 @@
       }
       driveCar(c, dt, clamp((maxWant - f) * 0.48, -0.7, 1.0), steer, false);
       /* Leave faint tire-screech dust when accelerating hard */
-      if (Math.random() < dt * 8 && typeof puff === 'function') {
+      if (f < 6 && f > .5 && (maxWant - f) > 4 && Math.random() < dt * 8 && typeof puff === 'function') {
         puff('smoke', c.x - fx * 1.9, 0.2, c.z - fz * 1.9, 1, 0.5, 0.2, 0.4);
       }
       return true;

@@ -1644,7 +1644,7 @@
     }
     void faceX; void faceZ;
     if (introCine.shotIdx !== shot) { const was = introCine.shotIdx; introCine.shotIdx = shot; if (shot > 0 || was === -2) { triggerCutFlash(); introMusic.whoosh(shot === 5 ? 1.4 : .7); } }
-    cineLogo.classList.toggle('on', t < 1.6);
+    cineLogo.classList.remove('on');   /* the logo shows once, over the roof */
     cineCap.classList.toggle('on', t > .9 && t < 2.5);
     cineCard.classList.toggle('on', t > 6.1 && t < 7.5);
 

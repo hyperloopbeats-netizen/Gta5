@@ -39,7 +39,10 @@
     /* the story or a job pointing at a place: the button stays while it does */
     if (obj !== objSig_) objSig_ = obj;
     const od = VISIT.test(obj) && !/lose the police/i.test(obj) && find(obj);
-    if (!cur && od && far(od)) { cur = od; until = Infinity; }
+    /* at home the story's button waits: the home's own buttons come first there */
+    const atHome = typeof HM !== 'undefined' && HM.lot && P.x > HM.lot.x0 && P.x < HM.lot.x1 && P.z > HM.lot.z0 && P.z < HM.lot.z1;
+    void od; void atHome;   /* the story's own objective does not bring up a button: only a message telling you to go somewhere does */
+    if (cur && until === Infinity && atHome) cur = null;
     if (cur && (!far(cur) || now > until || (until === Infinity && cur !== od))) cur = null;
     const show = !!cur && !P.ride && !(typeof me15 !== 'undefined' && me15) && !window.__introCineActive;
     btn.hidden = !show;

@@ -861,7 +861,8 @@ function updatePlayer(dt) {
     const onPier = Math.abs(P.x - roadAt(4)) <= 18;
     const onHarbourSt = P.z >= -EDGE - 48 && Math.abs(P.x - (-36)) <= 28;
     const onStadiumSt = P.z >= -EDGE - 48 && Math.abs(P.x - (-(EDGE + 100))) <= 28;
-    if (!onPier && !onHarbourSt && !onStadiumSt && !inAirport(P.x, P.z, 1)) P.z = -EDGE;
+    /* off the seawall you are in Calder Bay, and you swim (the swimming module takes over) */
+    void onPier; void onHarbourSt; void onStadiumSt;
   }
   P.mesh.position.set(P.x, P.y, P.z); P.mesh.rotation.y = P.yaw; animate(P, dt, speed, P.aim > 0);
 }
@@ -1500,7 +1501,10 @@ driveCar = (c, dt, throttle, steer, hb) => {
   c.y = c.y || 0; const air = c.y > .05;
   _driveCar(c, dt, air ? 0 : throttle, air ? 0 : steer, hb); c.def.grip = grip;
   const slide = Math.abs(c.vx * Math.cos(c.yaw) - c.vz * Math.sin(c.yaw));
-  if (!air && (slide > 4.5 || (hb && Math.abs(speedOf(c)) > 9))) { skid(c); if (Math.random() < dt * 14) puff('smoke', c.x - Math.sin(c.yaw) * 2, .3, c.z - Math.cos(c.yaw) * 2, 1, .4, .25, .5); }
+  /* tyre smoke only when the wheels really spin or slide: pulling away hard, or a handbrake slide */
+  const spd = Math.abs(speedOf(c)), handSlide = hb && spd > 9, launch = throttle > .8 && spd < 9 && spd > .5 && !c.def.bike;
+  if (!air && (slide > 4.5 || handSlide)) skid(c);
+  if (!air && (handSlide || (hb && slide > 4.5) || slide > 8 || launch) && Math.random() < dt * 14) puff('smoke', c.x - Math.sin(c.yaw) * 2, .3, c.z - Math.cos(c.yaw) * 2, 1, .4, .25, .5);
   if (!air) RAMPS.forEach(([x, z, ry], n) => {
     const dx = c.x - x, dz = c.z - z, along = dx * Math.sin(ry) + dz * Math.cos(ry), side = dx * Math.cos(ry) - dz * Math.sin(ry), v = c.vx * Math.sin(ry) + c.vz * Math.cos(ry);
     if (Math.abs(side) < 2.6 && along > 2 && along < 4.5 && v > 11) { c.vy = v * .36; c.y = .1; if (c === P.car) { c.airT = 0; c.ramp = n; } }

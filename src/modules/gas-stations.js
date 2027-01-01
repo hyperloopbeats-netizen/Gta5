@@ -393,6 +393,7 @@
       exitA,
       ledMeshes,
       toWorld,
+      grp, cx, cz, canopyY, canopyW, canopyD, brand,
     };
 
     /* Interactive refuel & repair spot right in the middle pump lane */
@@ -612,6 +613,7 @@
     return list;
   };
 
+  window.__gasStationList = stations;
   window.__gasStations = {
     count: stations.length,
     stations: stations.map(s => ({

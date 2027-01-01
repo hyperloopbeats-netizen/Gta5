@@ -96,6 +96,7 @@ MODULES = [
     ('modules/police-upgrade.js', 'Police waves and barricades'),
     ('modules/lucia-dock.js', ''),
     ('modules/travel-bubble.js', ''),
+    ('modules/home-front.js', ''),
     ('modules/hud-tidy.js', 'Top HUD tidy-up'),
     ('modules/shop-upgrade.js', ''),
     ('modules/yard-breakables.js', ''),
@@ -125,6 +126,7 @@ MODULES = [
     ('modules/bbq-burgers.js', 'Burgers on the grill'),
     ('modules/grocery-stores.js', 'Grocery stores'),
     ('modules/aim-vancouver.js', 'AIM Vancouver logos'),
+    ('modules/gas-boom.js', 'Gas station logos and explosions'),
     ('modules/cine-clean.js', 'Clean screen during cinematics'),
     ('modules/long-shot.js', 'Level of detail for long shots'),
 ]

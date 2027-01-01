@@ -24,7 +24,7 @@ try {
   const root = new T.Group(); root.name = 'airport'; scene.add(root);
   const M = {
     concrete: mat(0xb9b4aa, { roughness: .95 }), tarmac: mat(0x3a3d44, { roughness: .95 }), line: mat(0xf4f4f0), yellow: mat(0xf2c232),
-    glass: new T.MeshStandardMaterial({ color: 0x5f8fb0, metalness: .6, roughness: .12, transparent: true, opacity: .75 }), frame: mat(0xd8dde3, { metalness: .5, roughness: .4 }),
+    glass: new T.MeshStandardMaterial({ color: 0x7fb0d0, metalness: .6, roughness: .08, transparent: true, opacity: .42, side: T.DoubleSide, depthWrite: false }), frame: mat(0xd8dde3, { metalness: .5, roughness: .4 }),
     white: mat(0xf4f6f8, { roughness: .45 }), dark: mat(0x2a2d33, { metalness: .4, roughness: .5 }), roof: mat(0x8d939b, { metalness: .4, roughness: .5 }),
     red: mat(0xc8262e), blue: mat(0x234a8f), orange: mat(0xff7a1a), grass: mat(0x5d7a4a, { roughness: 1 }),
     lampG: new T.MeshStandardMaterial({ color: 0x40ff80, emissive: 0x40ff80, emissiveIntensity: 0 }), lampW: new T.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffe9b0, emissiveIntensity: 0 }),
@@ -54,9 +54,15 @@ try {
 
   /* ---------- terminal and jet bridges ---------- */
   const TX0 = 500, TX1 = 720, TZ0 = -420, TZ1 = -385, TH = 14;
-  B(TX0, TX1, TZ0, TZ1, 0, 4, 'white', true); B(TX0 + 1, TX1 - 1, TZ0 + 1, TZ1 - 1, 4, TH - 1, 'glass'); addCollider(TX0, TX1, TZ0, TZ1, TH);
-  for (let x = TX0; x <= TX1; x += 10) B(x - .3, x + .3, TZ0, TZ1, 4, TH - 1, 'frame');
-  for (const y of [7.5, 10.5]) B(TX0, TX1, TZ0 - .2, TZ1 + .2, y - .15, y + .15, 'frame');
+  /* a walk-in terminal: tall glass walls from the floor to the roof, a check-in hall inside */
+  B(TX0, TX1, TZ0, TZ1, 0, .1, 'white');
+  for (const [z0, z1] of [[TZ1 - .6, TZ1 - .3], [TZ0 + .3, TZ0 + .6]]) B(TX0 + .3, TX1 - .3, z0, z1, .1, TH - 1, 'glass');
+  for (const x of [TX0 + .3, TX1 - .6]) B(x, x + .3, TZ0 + .3, TZ1 - .3, .1, TH - 1, 'glass');
+  for (let x = TX0; x <= TX1; x += 10) for (const z of [TZ1 - .75, TZ0 + .3]) B(x - .25, x + .25, z, z + .45, 0, TH - 1, 'frame');
+  for (const y of [4.1, 7.5, 10.5]) for (const z of [TZ1 - .75, TZ0 + .3]) B(TX0, TX1, z, z + .45, y - .12, y + .12, 'frame');
+  /* walls you cannot walk through, with the two entrances open */
+  addCollider(TX0, TX1, TZ0, TZ0 + .8, TH); addCollider(TX0, TX0 + .8, TZ0, TZ1, TH); addCollider(TX1 - .8, TX1, TZ0, TZ1, TH);
+  for (const [a, b] of [[TX0, 580.8], [589.2, 660.8], [669.2, TX1]]) addCollider(a, b, TZ1 - .8, TZ1, TH);
   B(TX0 - 3, TX1 + 3, TZ0 - 3, TZ1 + 3, TH - 1, TH, 'roof'); B(TX0 + 10, TX1 - 10, TZ1, TZ1 + 9, 4.6, 5, 'roof');
   for (let x = TX0 + 12; x < TX1 - 10; x += 20) B(x - .2, x + .2, TZ1 + 8.4, TZ1 + 8.8, 0, 4.6, 'frame');
   sign('SALTLINE INTERNATIONAL', '#ffffff', 610, 11.2, TZ1 + 1.4, 0, 48);
@@ -98,6 +104,25 @@ try {
   /* ---------- airliners ---------- */
   const livery = [[0xf4f6f8, 0x234a8f], [0xf4f6f8, 0xc8262e], [0xf4f6f8, 0x2f8f6a], [0xf4f6f8, 0xf2a02a]];
   const planes = [];
+  const cockpitM = new T.MeshStandardMaterial({ color: 0x1b2a3a, roughness: .08, metalness: .6, emissive: 0x0a1624, side: T.DoubleSide });
+  const cabinM = new T.MeshBasicMaterial({ color: 0xffd79a });
+  /* a swept, tapered wing with rounded edges: root chord, tip chord, span, sweep, thickness, dihedral */
+  function wingGeo(side, root, tip, span, sweep, thick, dihedral) {
+    const sh = new T.Shape(), x = v => v * side;
+    sh.moveTo(0, 0); sh.lineTo(x(span), -sweep); sh.quadraticCurveTo(x(span + .35), -sweep - tip / 2, x(span), -sweep - tip); sh.lineTo(0, -root); sh.lineTo(0, 0);
+    const g = new T.ExtrudeGeometry(sh, { depth: thick * .4, bevelEnabled: true, bevelThickness: thick * .3, bevelSize: Math.min(.22, tip * .15), bevelSegments: 3, curveSegments: 6 });
+    g.rotateX(Math.PI / 2); g.translate(0, thick * .2, 0);
+    /* dihedral: the wing rises toward the tip */
+    const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + Math.abs(p.getX(i)) * dihedral);
+    g.computeVertexNormals(); return g;
+  }
+  /* a swept fin (the tail, the winglets): root chord, tip chord, height, sweep, thickness */
+  function finGeo(root, tip, h, sweep, thick) {
+    const sh = new T.Shape();
+    sh.moveTo(0, 0); sh.lineTo(-sweep, h); sh.quadraticCurveTo(-sweep - tip / 2, h + .3, -sweep - tip, h); sh.lineTo(-root, 0); sh.lineTo(0, 0);
+    const g = new T.ExtrudeGeometry(sh, { depth: thick * .4, bevelEnabled: true, bevelThickness: thick * .3, bevelSize: Math.min(.2, tip * .12), bevelSegments: 3, curveSegments: 6 });
+    g.rotateY(-Math.PI / 2); g.translate(thick * .2, 0, 0); g.computeVertexNormals(); return g;
+  }
   function makePlane(n) {
     const g = new T.Group(), [body, stripe] = livery[n % livery.length], bm = mat(body, { roughness: .35, metalness: .2 }), sm = mat(stripe, { roughness: .4 });
     const fus = new T.Mesh(new T.CylinderGeometry(2, 2, 30, 18).rotateX(Math.PI / 2), bm); fus.position.y = 3.6; g.add(fus);
@@ -107,22 +132,30 @@ try {
     add(.1, .5, 26, 2.02, 4.1, 0, sm); add(.1, .5, 26, -2.02, 4.1, 0, sm);                                 /* cheat line */
     for (let k = 0; k < 18; k++) for (const s of [-1, 1]) add(.06, .34, .4, s * 2.01, 4.6, -11 + k * 1.3, M.dark);
     add(.08, .5, 1.4, 1.3, 4.6, 14.4, M.dark, .5); add(.08, .5, 1.4, -1.3, 4.6, 14.4, M.dark, -.5);
-    for (const s of [-1, 1]) { add(15, .4, 4.6, s * 9.2, 2.9, 1, bm, s * .32); add(5.5, .3, 2.2, s * 3.4, 4.2, -17.2, bm, s * .25); add(.3, .5, 1.6, s * 16.4, 3.5, -.2, sm, s * .32); }
-    add(.4, 6.2, 4, 0, 7.6, -17.6, sm, 0, 0).rotation.x = -.35;
+    /* smooth, swept, tapered wings and tail with rounded edges */
+    for (const s of [-1, 1]) {
+      const w = new T.Mesh(wingGeo(s, 6.2, 1.8, 15.4, 5.2, .32, .06), bm); w.position.set(s * 1.6, 2.75, 4.4); g.add(w);
+      const hs = new T.Mesh(wingGeo(s, 3, 1.1, 5.6, 2.4, .2, .09), bm); hs.position.set(s * .6, 4.35, -14.6); g.add(hs);
+    }
+    const fin = new T.Mesh(finGeo(5.6, 2, 6.4, 3.6, .3), sm); fin.position.set(0, 5.1, -13.2); g.add(fin);
     for (const s of [-1, 1]) { const e = new T.Mesh(new T.CylinderGeometry(.95, .85, 3.6, 14).rotateX(Math.PI / 2), M.roof); e.position.set(s * 6.6, 1.9, 3.2); g.add(e); const ring = new T.Mesh(new T.CylinderGeometry(.75, .75, .1, 14).rotateX(Math.PI / 2), M.dark); ring.position.set(s * 6.6, 1.9, 5.05); g.add(ring); }
     for (const [x, z] of [[0, 11], [-3, -1], [3, -1]]) { add(.18, 2, .18, x, 1, z, M.dark); add(.35, .7, .7, x, .35, z, M.dark); }
     const beacon = add(.3, .3, .3, 0, 5.7, 0, M.lampR);
     g.userData.beacon = beacon;
     /* more detail: cockpit windows, doors, winglets, flaps, pylons, fan faces, exhausts, belly, lights, gear */
-    add(2.6, .55, 1.3, 0, 4.85, 13.9, M.dark, 0).rotation.x = -.5;
+    /* the cockpit: a wrapped windscreen of six panes, with frames, under a rounded brow */
+    for (let i = 0; i < 6; i++) { const a = (i - 2.5) * .36, pane = new T.Mesh(new T.PlaneGeometry(.62, .52), cockpitM); pane.position.set(Math.sin(a) * 1.78, 4.55, 14.55 + Math.cos(a) * .55 - .55); pane.rotation.set(-.55, a, 0); g.add(pane); }
+    add(3.3, .07, .08, 0, 4.86, 14.5, M.dark, 0).rotation.x = -.5;
+    /* cabin windows glow warm from inside */
+    for (let k = 0; k < 18; k++) for (const s of [-1, 1]) add(.03, .24, .3, s * 2.02, 4.6, -11 + k * 1.3, cabinM);
     for (const s of [-1, 1]) {
       for (const z of [11.2, -12.4]) { add(.05, 1.9, .08, s * 2.03, 3.7, z - .5, M.dark); add(.05, 1.9, .08, s * 2.03, 3.7, z + .5, M.dark); add(.05, .08, 1.08, s * 2.03, 4.64, z, M.dark); }
-      add(.3, 1.6, 1.2, s * 17.1, 3.9, -1.2, sm, s * .32);                          /* winglet */
-      add(8.5, .12, 1.1, s * 9.5, 2.78, -1.3, M.roof, s * .32);                     /* flaps */
+      { const wl = new T.Mesh(finGeo(1.5, .6, 1.7, .9, .12), sm); wl.position.set(s * 17, 3.55, -.4); wl.rotation.z = -s * .25; g.add(wl); }   /* winglet */
       add(.35, .9, 2.6, s * 6.6, 2.6, 3.6, bm, 0);                                  /* pylon */
       const fan = new T.Mesh(new T.CircleGeometry(.78, 14), M.dark); fan.position.set(s * 6.6, 1.9, 5.02); g.add(fan);
       const ex = new T.Mesh(new T.ConeGeometry(.55, 1.2, 12).rotateX(-Math.PI / 2), M.dark); ex.position.set(s * 6.6, 1.9, 1); g.add(ex);
-      const nav = new T.Mesh(new T.SphereGeometry(.16, 8, 6), new T.MeshBasicMaterial({ color: s < 0 ? 0xff2a2a : 0x2aff5a })); nav.position.set(s * 17.2, 3.5, -.6); g.add(nav);
+      const nav = new T.Mesh(new T.SphereGeometry(.2, 8, 6), new T.MeshBasicMaterial({ color: s < 0 ? 0xff2a2a : 0x2aff5a })); nav.position.set(s * 17.05, 3.2, -1.2); g.add(nav);
+      const land = new T.Mesh(new T.SphereGeometry(.17, 8, 6), new T.MeshBasicMaterial({ color: 0xfff6d8 })); land.position.set(s * 3.2, 2.7, 4.6); g.add(land);
     }
     add(3.2, .8, 9, 0, 1.85, 0, bm);                                                   /* belly fairing */
     const strobe = new T.Mesh(new T.SphereGeometry(.18, 8, 6), new T.MeshBasicMaterial({ color: 0xffffff })); strobe.position.set(0, 4.4, -21); g.add(strobe); g.userData.strobe = strobe;
@@ -389,6 +422,41 @@ try {
   for (const x of [672, 681, 690]) { try { const c = makeCar('taxi', x, -372, -Math.PI / 2); c.keep = true; c.driver = null; c.ai = null; } catch (e) {} }
   sign('TAXIS', '#f2c232', 681, 3.2, -375.4, 0, 4);
   let dT = 0;
+  /* ---------- inside: the check-in hall with 30 check-in desks ---------- */
+  {
+    const deskM = mat(0xe9e6df, { roughness: .5 }), topM = mat(0x2d3a52, { roughness: .3 }), beltM2 = mat(0x2a2d33, { roughness: .8 });
+    const scrM = new T.MeshBasicMaterial({ color: 0x6fd3ff, toneMapped: false }), postM2 = mat(0xc9ced6, { metalness: .8, roughness: .3 }), ropeM = mat(0xc8262e);
+    const n = 30, desks = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), deskM, n * 2), tops = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), topM, n),
+      belts = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), beltM2, n), scrs = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), scrM, n);
+    const posts = new T.InstancedMesh(new T.CylinderGeometry(.04, .05, 1, 6), postM2, 120), ropes = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), ropeM, 120);
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3();
+    const put = (im, i, x, y, z, w, h, d) => { m4.compose(v.set(x, y, z), q, sc.set(w, h, d)); im.setMatrixAt(i, m4); };
+    let di = 0, pi = 0, ri = 0;
+    /* three islands of ten desks, each with its number above, a bag belt and a queue of rope lines */
+    const islands = [[540, TZ0 + 11], [610, TZ0 + 11], [680, TZ0 + 11]];
+    islands.forEach(([cx, z], isl) => {
+      for (let k = 0; k < 10; k++) {
+        const x = cx - 13.5 + k * 3, id = isl * 10 + k;
+        put(desks, di++, x, .55, z, 2.4, 1.1, .9); put(desks, di++, x, .3, z - 1.3, 1.2, .6, 1.2);
+        put(tops, id, x, 1.13, z, 2.5, .06, 1); put(belts, id, x + .9, .62, z + .55, .7, .08, .6); put(scrs, id, x, 2.6, z + .05, 1.2, .5, .08);
+        sign(String(id + 1), '#ffffff', x, 3.1, z + .12, 0, 1.1);
+      }
+      addCollider(cx - 15, cx + 15, z - 2, z + 1, 1.2);
+      for (let r = 0; r < 3; r++) for (let k = 0; k <= 8; k++) { const x = cx - 12 + k * 3, zz = z + 3.2 + r * 1.6; put(posts, pi++, x, .5, zz, 1, 1, 1); if (k < 8) put(ropes, ri++, x + 1.5, .9, zz, 3, .05, .03); }
+      sign('CHECK-IN ' + (isl * 10 + 1) + '–' + (isl * 10 + 10), '#ffd58a', cx, 3.65, z + .15, 0, 7);
+    });
+    posts.count = pi; ropes.count = ri;
+    for (const im of [desks, tops, belts, scrs, posts, ropes]) { im.instanceMatrix.needsUpdate = true; im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; det.add(im); }
+    /* a bright ceiling and a polished floor */
+    const ceil = new T.Mesh(new T.PlaneGeometry(TX1 - TX0 - 2, TZ1 - TZ0 - 2), new T.MeshBasicMaterial({ color: 0xf4f6fa, side: T.DoubleSide }));
+    ceil.rotation.x = Math.PI / 2; ceil.position.set((TX0 + TX1) / 2, 3.88, (TZ0 + TZ1) / 2); det.add(ceil);
+    const flo = new T.Mesh(new T.PlaneGeometry(TX1 - TX0 - 1.4, TZ1 - TZ0 - 1.4), mat(0xdcdfe4, { roughness: .2, metalness: .1 }));
+    flo.rotation.x = -Math.PI / 2; flo.position.set((TX0 + TX1) / 2, .11, (TZ0 + TZ1) / 2); flo.receiveShadow = true; det.add(flo);
+    for (const x of [560, 660]) { const l = new T.PointLight(0xfff3dc, 1.2, 60, 1.6); l.position.set(x, 3.4, (TZ0 + TZ1) / 2); det.add(l); }
+    /* check-in staff at some desks */
+    const shirts2 = [0x234a8f, 0x2f8f6a, 0xc8262e];
+    for (let k = 0; k < 9; k++) { const isl = k % 3, x = islands[isl][0] - 13.5 + ((k * 3) % 10) * 3; const m = own(person(shirts2[isl], 0x1b1d22, 0x1b1d22)); m.position.set(x, 0, islands[isl][1] - 1.1); }
+  }
   function stepDetails(dt) {
     if (Math.abs(P.x - 620) > 260 || P.z > -250 || P.z < -640) { det.visible = false; return; }
     det.visible = true;
