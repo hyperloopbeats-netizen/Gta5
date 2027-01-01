@@ -963,9 +963,10 @@ function endMission() {
 function failMission(why, quiet) { if (!M) return; if (!quiet) banner('Job failed', why, '#ff5a5a'); returnLoan(); endMission(); }
 function updateMission(dt) {
   if (!M) {
-    const near = save.mission < MISSIONS.length && !P.car && dist(P, PLACES.garage) < 4 && !wanted;
+    /* the job light only works once the prison-or-job card has been seen (modules/job-card.js) */
+    const near = save.cardSeen && !(window.__jobCard && window.__jobCard.busy) && save.mission < MISSIONS.length && !P.car && dist(P, PLACES.garage) < 4 && !wanted;
     if (near && briefReady) briefJob(); else if (dist(P, PLACES.garage) > 8) briefReady = true;
-    else { beam.visible = save.mission < MISSIONS.length; beam.material.color.setHex(0x3fe0c5); beam.position.set(PLACES.garage.x, 20, PLACES.garage.z); }
+    else { beam.visible = !!save.cardSeen && save.mission < MISSIONS.length; beam.material.color.setHex(0x3fe0c5); beam.position.set(PLACES.garage.x, 20, PLACES.garage.z); }
     return;
   }
   let s = M.steps[M.step];

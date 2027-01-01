@@ -6002,7 +6002,7 @@ const PAVE_FRAG = (slabs, puddle) => `{
 const WET_AFTER = 'roughnessFactor = mix(roughnessFactor, .04, wet_); metalnessFactor = mix(metalnessFactor, .78, wet_);';
 const roadify = m => worldShader(m, 'road', PAVE_FRAG(false, true), WET_AFTER);
 const walkify = m => worldShader(m, 'walk', PAVE_FRAG(true, true), WET_AFTER);
-await loadStep(0, 51, 'Building the city');
+await loadStep(0, 52, 'Building the city');
 const T = window.THREE;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -6968,9 +6968,10 @@ function endMission() {
 function failMission(why, quiet) { if (!M) return; if (!quiet) banner('Job failed', why, '#ff5a5a'); returnLoan(); endMission(); }
 function updateMission(dt) {
   if (!M) {
-    const near = save.mission < MISSIONS.length && !P.car && dist(P, PLACES.garage) < 4 && !wanted;
+    /* the job light only works once the prison-or-job card has been seen (modules/job-card.js) */
+    const near = save.cardSeen && !(window.__jobCard && window.__jobCard.busy) && save.mission < MISSIONS.length && !P.car && dist(P, PLACES.garage) < 4 && !wanted;
     if (near && briefReady) briefJob(); else if (dist(P, PLACES.garage) > 8) briefReady = true;
-    else { beam.visible = save.mission < MISSIONS.length; beam.material.color.setHex(0x3fe0c5); beam.position.set(PLACES.garage.x, 20, PLACES.garage.z); }
+    else { beam.visible = !!save.cardSeen && save.mission < MISSIONS.length; beam.material.color.setHex(0x3fe0c5); beam.position.set(PLACES.garage.x, 20, PLACES.garage.z); }
     return;
   }
   let s = M.steps[M.step];
@@ -7675,7 +7676,7 @@ tick = rawDt => {
   updateRain(rawDt);
 };
 
-await loadStep(1, 51, 'Reflections and vehicles');
+await loadStep(1, 52, 'Reflections and vehicles');
 /* ================================================================================
    ENGINE 2: reflections, sparks, vehicle damage, motorcycle + helicopter
    ================================================================================ */
@@ -8188,7 +8189,7 @@ tick = raw => {
 };
 for (const c of cars) prepare(c);
 stock();
-await loadStep(2, 51, 'Sky, facades and weapons');
+await loadStep(2, 52, 'Sky, facades and weapons');
 /* ================================================================================
    ENGINE 3: sky, facades, car detail, weather audio, movement, guns, stores, partner
    ================================================================================ */
@@ -8844,7 +8845,7 @@ tick = raw => {
 const _frameAmb = updateRain;
 updateRain = dt => { _frameAmb(dt); Amb.update(dt); };
 updateSkyDome(0);
-await loadStep(3, 51, 'Controls');
+await loadStep(3, 52, 'Controls');
 /* ================================================================================
    ENGINE 4: black glass HUD and touch controls
    ================================================================================ */
@@ -9027,7 +9028,7 @@ if (TOUCH) {
   const _show = show;
   show = id => { if (id) { release.forEach(f => f()); firing = false; keys.Space = keys.KeyC = false; more.classList.remove('open'); moreBtn.classList.remove('on'); } _show(id); };
 }
-await loadStep(4, 51, 'Crews and venues');
+await loadStep(4, 52, 'Crews and venues');
 /* ================================================================================
    ENGINE 5: ballistics and glass, armed citizens, gangs and crews, big venues
    ================================================================================ */
@@ -9664,7 +9665,7 @@ tick = raw => {
   if (!INNER.on && Math.abs(P.x) > EDGE) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 2); }
   for (const p of peds) { p.mesh.visible = Math.abs(p.x - P.x) < 120 && Math.abs(p.z - P.z) < 120; if (p.swing > 0) { p.swing -= raw; p.mesh.arms[1].rotation.x = -1.6; } }
 };
-await loadStep(5, 51, 'The map');
+await loadStep(5, 52, 'The map');
 
 /* =================================================================
    ENGINE 6: map kernel (1 pixel = 1 metre) and working venue crews
@@ -9928,10 +9929,10 @@ panic = (x, z, r) => {
 };
 const _tick6 = tick;
 tick = dt => { _tick6(dt); if (state === 'play') updateCrews(dt); };
-await loadStep(6, 51, 'Pictures');
+await loadStep(6, 52, 'Pictures');
 /* the pictures are in assets/art.js, loaded by the page before this script */
 const ART = window.SALTLINE_ART || {};
-await loadStep(7, 51, 'Streets');
+await loadStep(7, 52, 'Streets');
 
 /* =================================================================
    ENGINE 7: one unified world from the supplied art, denser streets,
@@ -10248,7 +10249,7 @@ tick = dt => {
   for (let i = 0; i < shopSigns.length; i++) shopSigns[i].position.y = 8.4 + Math.sin(performance.now() / 600 + i) * .25;
 };
 daemon('load', 0, watchLoad);
-await loadStep(8, 51, 'Light and the beach');
+await loadStep(8, 52, 'Light and the beach');
 
 /* =================================================================
    ENGINE 8: richer light, walk-in places, daily life, the beach,
@@ -10635,7 +10636,7 @@ function clearLens() {
 const nightFill = new T.PointLight(0xc8d4ff, 0, 11, 1.4); scene.add(nightFill);
 const _tick8 = tick;
 tick = dt => { _tick8(dt); if (state !== 'play' && state !== 'down' && state !== 'title') return; nightFill.intensity = darkness() * 7; nightFill.position.set((P.x + camera.position.x) / 2, P.y + 3.4, (P.z + camera.position.z) / 2); clearLens(); updateContact(); updateUnits(); updateLife(dt); updateBeach(dt); };
-await loadStep(9, 51, 'Towers, crowds and music');
+await loadStep(9, 52, 'Towers, crowds and music');
 /* =================================================================
    ENGINE 9: towers, casino, outlets, posters, night spots, crowd,
    your own music, easing camera, finishing pass, frame budget
@@ -11315,7 +11316,7 @@ tick = raw => {
 };
 chip.hidden = true;
 for (const u of units) if (u.lid) fold(u.lid, 0);
-await loadStep(10, 51, 'Your home and the hills');
+await loadStep(10, 52, 'Your home and the hills');
 /* =================================================================
    ENGINE 10: your home, the hills, the west side, the long beach
    and waterpark, the Skyline train, flowing traffic, more of everyone
@@ -12105,7 +12106,7 @@ tick = raw => {
   winM.emissiveIntensity = darkness() * .9;
   if ((waveT -= raw) <= 0) { waveT = .1; }
 };
-await loadStep(11, 51, 'Indoors and radio');
+await loadStep(11, 52, 'Indoors and radio');
 /* =================================================================
    ENGINE 11: dry indoors, radio, solid people, street fights,
    a working casino, busy shops, shoppers, a bigger fleet, cyclists,
@@ -12844,7 +12845,7 @@ const dialog = (() => {
 const confirmBox = (title, text, yes, no = 'Cancel', style = 'main') => dialog.ask(title, text, [[no, false], [yes, true, style]]).then(v => v === true);
 /* a button on the Settings tab of the pause screen: label() is shown, fn() runs on click, then the game saves */
 const settingBtn = (label, fn) => { const b = menuBtn(label, fn); parked.appendChild(b); return b; };
-await loadStep(12, 51, 'Traffic');
+await loadStep(12, 52, 'Traffic');
 /* =================================================================
    ENGINE 12: solid traffic, carjacking, tills, five guns with blood
    and recoil, recorded-feel sound, two-floor buildings, a private
@@ -13569,7 +13570,7 @@ function feminine(m) {
 if (save.partner && !PARTNERS[save.partner]) save.partner = 'lucia';
 if (mate) feminine(mate.mesh);
 const hooks12 = ({ SFX, doors, flights, tills, goInside, goOut, rob, scare, inner12: () => inner, floor12: () => floor12, ctxNow: () => ctxNow, overlap, BLD, WEAPONS, save: () => save, enterCar: c => enterCar(c), jacked, lockDoor, P, peds, weaponSet: i => { P.weapon = i; }, shoot: () => fireGun() });
-await loadStep(13, 51, 'Residents and gardens');
+await loadStep(13, 52, 'Residents and gardens');
 
 /* ================= ENGINE 13: falls, residents, gardens, casino tables, fixtures, hunger ================= */
 
@@ -14044,7 +14045,7 @@ tick = dt => {
   updateRags(dt); updateParked(); updateCitizens(dt); updateOccupants(); updateCasino13(dt); updateStalls(); updateHunger(dt); updateLod(dt);
 };
 const hooks13 = ({ rags, citizens, parkedCars, stalls, casino13, occupants, feed: feed13, fixtureAt, hurtMe: n => hurt(n), killPed: (p, b) => killPed(p, b), stateNow: () => state, match13: () => match });
-await loadStep(14, 51, 'Homes, lots and garages');
+await loadStep(14, 52, 'Homes, lots and garages');
 
 /* =================================================================
    ENGINE 14: the residence grounds, movable belongings, the dog,
@@ -15093,7 +15094,7 @@ tick = dt => {
 };
 syncHome();
 const hooks14 = ({ lots, lotSlots, bays, job14: () => job14, nodes14, edges14, todo14, buildEdges, preload14, NAV, onLot, ST14, L14, POOL, dog14, editAct, placedG: () => placedG, ripples, puddleAt, cyclists14: () => cyclists, takeBike, freshCar, enterCar: c => enterCar(c), exitCar: () => exitCar(true), setWanted, setSave: () => save, inCrowd: () => crowd });
-await loadStep(15, 51, 'Birds and street life');
+await loadStep(15, 52, 'Birds and street life');
 /* =================================================================
    ENGINE 15: one car model everywhere, puddles that dry out, people
    who run from a drawn gun, birds, street planting, pay phones, and
@@ -18393,7 +18394,7 @@ const ACT_ONE_JOBS = MISSIONS.length;
     } else speedSig = '';
   };
 }
-await loadStep(16, 51, 'Upgrading Saltline');
+await loadStep(16, 52, 'Upgrading Saltline');
 /* ================================================================================
    WORLD UPGRADE:
    - Expanded parking lots around malls & painted empty parking lines in open areas
@@ -20050,7 +20051,7 @@ await loadStep(16, 51, 'Upgrading Saltline');
     playerPos: [P.x, P.y, P.z],
   });
 }
-await loadStep(17, 51, 'Ghost afterlife and hospital wake-up');
+await loadStep(17, 52, 'Ghost afterlife and hospital wake-up');
 /* =================================================================
    GHOST AFTERLIFE & CALDER GENERAL HOSPITAL RECOVERY
    After dying: player separates into a light-blue see-through ghost
@@ -21061,7 +21062,7 @@ await loadStep(17, 51, 'Ghost afterlife and hospital wake-up');
     skipWakeUp: () => { if (ghostPhase === 'wakeup') finishHospitalWakeUp(); },
   };
 }
-await loadStep(18, 51, 'Holiday lights and decor');
+await loadStep(18, 52, 'Holiday lights and decor');
 /* =================================================================
    HOLIDAY MODULE: indoor decorated Christmas tree (NO electric lights
    inside — lights exist strictly outside!), outdoor house/street/
@@ -22756,7 +22757,7 @@ await loadStep(18, 51, 'Holiday lights and decor');
     setMode: m => { if (H_MODES.includes(m)) { hCfg.mode = m; persist(); syncPanelUI(); } },
   };
 })();
-await loadStep(19, 51, 'Pool and ocean swimming');
+await loadStep(19, 52, 'Pool and ocean swimming');
 /* Improved swimming animations for Player, Lucia, Biscuit (dog14), and adopted pet
    in the home pool (POOL), waterpark pools (WP.pools), and the South Beach sea. */
 (() => {
@@ -23086,7 +23087,7 @@ await loadStep(19, 51, 'Pool and ocean swimming');
     petState,
   };
 })();
-await loadStep(20, 51, 'Gas stations and traffic');
+await loadStep(20, 52, 'Gas stations and traffic');
 /* Five full-service gas stations placed in verified open areas around Saltline City,
    complete with flush connecting asphalt roads, illuminated canopies, convenience marts,
    price pylons, interactive refuel/repair, and AI traffic visiting in and out. */
@@ -23717,7 +23718,7 @@ await loadStep(20, 51, 'Gas stations and traffic');
     roads: stationRoads,
   };
 })();
-await loadStep(21, 51, 'Beach holiday decor and fireworks');
+await loadStep(21, 52, 'Beach holiday decor and fireworks');
 /* Beach Christmas decorations (glowing trees, presents, pier festoon arches, candy-cane ramp posts,
    sandman, reindeer) plus huge 15-second aerial fireworks every night at 10pm (clock >= 1320). */
 (() => {
@@ -24462,7 +24463,7 @@ await loadStep(21, 51, 'Beach holiday decor and fireworks');
     mailboxesHit: mailboxes.filter(m => m.hit).length,
   });
 })();
-await loadStep(22, 51, 'Upgrading optics and weapons');
+await loadStep(22, 52, 'Upgrading optics and weapons');
 /* ================================================================================
    SCOPES, OPTICS, AIMING & FIRING UPGRADE:
    - Upgraded precision optics for scoped rifles (adjustable zoom via Q / mouse
@@ -24814,7 +24815,7 @@ await loadStep(22, 51, 'Upgrading optics and weapons');
     vapors: vaporTrails.length,
   });
 }
-await loadStep(23, 51, 'Adding biker ragdoll physics');
+await loadStep(23, 52, 'Adding biker ragdoll physics');
 /* ================================================================================
    BIKER & BIKE RAGDOLL PHYSICS:
    When a cyclist or motorcycle/bicycle rider is struck by a car, bullet, blast,
@@ -25269,7 +25270,7 @@ await loadStep(23, 51, 'Adding biker ragdoll physics');
     respawning: respawnQueue.length,
   });
 }
-await loadStep(24, 51, 'Adding bird hunting effects');
+await loadStep(24, 52, 'Adding bird hunting effects');
 /* ================================================================================
    SHOOTABLE BIRDS WITH 3 KILL ANIMATIONS, FEATHERS & FLYING PARTS:
    Lets players shoot pigeons, gulls, cardinals (birds15), and high sky gulls
@@ -25616,7 +25617,7 @@ await loadStep(24, 51, 'Adding bird hunting effects');
     spirals: spirals.length,
   });
 }
-await loadStep(25, 51, 'Adding map teleport and drop animations');
+await loadStep(25, 52, 'Adding map teleport and drop animations');
 /* =================================================================
    MAP TELEPORT, 3-FT DROP & 5 STUMBLE ANIMATIONS
    Tapping any location on the map (#bigmap) or location list moves
@@ -25994,7 +25995,7 @@ await loadStep(25, 51, 'Adding map teleport and drop animations');
     names: STUMBLE_NAMES,
   };
 })();
-await loadStep(26, 51, 'Upgrading home TV, bath, and lighting');
+await loadStep(26, 52, 'Upgrading home TV, bath, and lighting');
 /* =================================================================
    HOME EXPERIENCE UPGRADE
    - Live animated TV screen CanvasTexture (5 channels!) attached to
@@ -26481,7 +26482,7 @@ await loadStep(26, 51, 'Upgrading home TV, bath, and lighting');
     get bedBlend() { return bedBlend; },
   };
 })();
-await loadStep(27, 51, 'Adding Lucia touch and ragdoll physics');
+await loadStep(27, 52, 'Adding Lucia touch and ragdoll physics');
 /* =================================================================
    LUCIA SOLID TOUCH / BUMP & 3D RAGDOLL PHYSICS
    - Solid player-to-Lucia collision so you can walk into, touch, and
@@ -26884,7 +26885,7 @@ await loadStep(27, 51, 'Adding Lucia touch and ragdoll physics');
     get lastPos() { return { x: lastMateX, z: lastMateZ }; },
   };
 })();
-await loadStep(28, 51, 'Upgrading vehicle entry, traffic flow, and crowds');
+await loadStep(28, 52, 'Upgrading vehicle entry, traffic flow, and crowds');
 /* ============================================================================
    ENTRY CINEMATICS, COLLISION-AVOIDANCE TRAFFIC, 30s TOWING & PED REACTIONS
    1. Lucia always sits inside the cabin passenger seat next to the driver,
@@ -27742,7 +27743,7 @@ await loadStep(28, 51, 'Upgrading vehicle entry, traffic flow, and crowds');
     triggerTowNow: c => { if (c) { c.abandonedT = TOW_DELAY_SEC; startTowJob(c); } },
   };
 })();
-await loadStep(29, 51, 'Optimizing render pipeline');
+await loadStep(29, 52, 'Optimizing render pipeline');
 /* ================================================================================
    PIPELINE: Streaming, light-pooling, reflection-gating, spatial chunk culling,
    and frame-budget controller so Saltline runs smoothly while flying AND at home
@@ -28257,7 +28258,7 @@ await loadStep(29, 51, 'Optimizing render pipeline');
     totalChunks: streamList.length,
   });
 })();
-await loadStep(30, 51, 'Upgrading police pursuit & heavy arsenal');
+await loadStep(30, 52, 'Upgrading police pursuit & heavy arsenal');
 /* =====================================================================
    LAW ENFORCEMENT OVERHAUL, TRAFFIC YIELDING, TRACK-AND-FIND RADAR,
    IMPROVED POLICE CARS, HEAVY ARSENAL (MG / MINIGUN / BAZOOKA / GRENADE),
@@ -30176,7 +30177,7 @@ await loadStep(30, 51, 'Upgrading police pursuit & heavy arsenal');
     get maxHp() { return TARGET_HP; },
   };
 }
-await loadStep(31, 51, 'Adding blast ragdoll & vehicle impact physics');
+await loadStep(31, 52, 'Adding blast ragdoll & vehicle impact physics');
 /* =====================================================================
    SUPER UNIQUE RAGDOLL EXPLOSION & VEHICLE BLAST PHYSICS SYSTEM
    - Every explosion computes a blast profile scaled by size, power, and
@@ -30890,7 +30891,7 @@ await loadStep(31, 51, 'Adding blast ragdoll & vehicle impact physics');
     trigger: (x, y, z, r = 10, p = 320) => triggerBlastPhysics(x, y, z, r, p, null),
   };
 }
-await loadStep(32, 51, 'Syncing weapon ammo & gunplay FX');
+await loadStep(32, 52, 'Syncing weapon ammo & gunplay FX');
 /* =====================================================================
    WEAPON AMMO INTEGRITY + GUNPLAY VFX & ANIMATION UPGRADE
    - Canonical mag/reserve ammo table for ALL weapons (0..16), fixing
@@ -31403,7 +31404,7 @@ await loadStep(32, 51, 'Syncing weapon ammo & gunplay FX');
     onShot: f => shotHooks.push(f),
   };
 }
-await loadStep(33, 51, 'Adding Lucia commands & parkour moves');
+await loadStep(33, 52, 'Adding Lucia commands & parkour moves');
 /* =====================================================================
    LUCIA ACTION BAR (Stay / Follow / Attack) + JUMP & ROLL ANIMATIONS
    - Separate 3-button strip positioned just above the bottom bar.
@@ -31814,7 +31815,7 @@ await loadStep(33, 51, 'Adding Lucia commands & parkour moves');
   /* Initial sync */
   syncLuciaBar();
 })();
-await loadStep(34, 51, 'Setting up drone chase camera');
+await loadStep(34, 52, 'Setting up drone chase camera');
 /* =====================================================================
    CINEMATIC DRONE CHASING CAMERA FOR DRIVING
    - Smooth aerial drone follow that breathes organically closer and
@@ -32046,7 +32047,7 @@ await loadStep(34, 51, 'Setting up drone chase camera');
 
   window.__droneCam = dc;
 })();
-await loadStep(35, 51, 'Connecting Saltline Online');
+await loadStep(35, 52, 'Connecting Saltline Online');
 /* ================================================================================
    SALTLINE ONLINE — FIREBASE AUTH, PERSISTENT ACCOUNTS (AI STUDIO + NETLIFY),
    LIVE MULTIPLAYER MAP & 3D AVATARS, PHONE COMMUNICATION & LARGE SPEECH BUBBLES
@@ -33715,7 +33716,7 @@ await loadStep(35, 51, 'Connecting Saltline Online');
     sendBubble: (text, toUid = 'all') => sendChatMessage(text, toUid, toUid === 'all' ? 'All Players' : 'Player'),
   };
 })();
-await loadStep(36, 51, 'Tracers and muzzle blasts');
+await loadStep(36, 52, 'Tracers and muzzle blasts');
 /* =====================================================================
    GUN VISUALS AND HANDLING
    - Every gun class leaves its own tracer colour, thickness, speed and
@@ -34096,7 +34097,7 @@ try {
 
   window.__wallDamage = { get spots() { return spots.size; }, wallHit, blastWalls, chunk, puffDust };
 } catch (e) { console.error('wall-damage: this feature failed to start and is off', e); }
-await loadStep(37, 51, 'HD sound');
+await loadStep(37, 52, 'HD sound');
 /* =====================================================================
    HD AUDIO
    Every sound in the game is made in code, so "HD" here means better
@@ -34479,7 +34480,7 @@ try {
   setup();
   HD.playBuf = playBuf;
 } catch (e) { console.error('hd-audio: this feature failed to start and is off', e); }
-await loadStep(38, 51, 'Police waves and barricades');
+await loadStep(38, 52, 'Police waves and barricades');
 /* =====================================================================
    POLICE UPGRADE
    Builds on law-arsenal.js (its waves, tracking and property siege):
@@ -34940,7 +34941,7 @@ try {
     tick = dt => { _tickLD(dt); if ((t -= dt) <= 0) { t = .4; place(); } };
   }
 } catch (e) { console.error('lucia-dock: this feature failed to start and is off', e); }
-await loadStep(39, 51, 'Top HUD tidy-up');
+await loadStep(39, 52, 'Top HUD tidy-up');
 /* ---------- Top HUD tidy-up on touch screens ----------
    - The four quick gun buttons (MG, MINI, RPG, NADE) are gone; those guns are
      still picked with the GUN button and the weapon wheel.
@@ -35234,7 +35235,7 @@ try {
   tick = dt => { _tickHL(dt); if (state === 'play' || state === 'down') updateHL(Math.min(.05, Math.max(.001, dt || .016))); };
   window.__headlights = { get highBeam() { return highBeam; }, slots };
 } catch (e) { console.error('headlights: this feature failed to start and is off', e); }
-await loadStep(40, 51, 'Home damage and repair');
+await loadStep(40, 52, 'Home damage and repair');
 /* =====================================================================
    HOME DAMAGE AND REPAIR
    Your house (engine10's Residence) now takes damage piece by piece:
@@ -35586,7 +35587,7 @@ try {
   const _tickEX = tick, exStep = FXM.guard('extras', dt => { stepRoom(dt); stepGearHud(dt); stepFires(dt); });
   tick = raw => { _tickEX(raw); exStep(Math.min(.05, Math.max(.001, raw || .016))); };
 } catch (e) { console.error('extras: this feature failed to start and is off', e); }
-await loadStep(41, 51, 'Parks and buildings for empty lots');
+await loadStep(41, 52, 'Parks and buildings for empty lots');
 /* =====================================================================
    CITY FILL: parks and buildings for the empty lots
    At start-up this scans the land on a 20 m grid for ground that has
@@ -35701,7 +35702,7 @@ try {
   if (litMats.length) daemon('cityfill-lights', 2, () => { const k = clamp((darkness() - .25) * 2, 0, 1) * .9; for (const m of litMats) m.emissiveIntensity = k; });
   window.__cityFill = made;
 } catch (e) { console.error('city-fill: this feature failed to start and is off', e); }
-await loadStep(42, 51, 'Glass and blood');
+await loadStep(42, 52, 'Glass and blood');
 /* =====================================================================
    BREAKING GLASS AND BLOOD SPLATTERS
    Glass: every break now throws shards of three shapes along the hit,
@@ -35907,7 +35908,7 @@ try {
   tick = dt => { _tickGB(dt); if (state === 'play' || state === 'down') stepGB(Math.min(dt, .05)); };
   window.__glassBlood = { burst, splat, get shards() { return shards.reduce((n, a) => n + a.filter(s => s.t > 0).length, 0); }, get carpet() { return carpet.length; } };
 } catch (e) { console.error('glass-blood: this feature failed to start and is off', e); }
-await loadStep(43, 51, 'Pro aim');
+await loadStep(43, 52, 'Pro aim');
 /* =====================================================================
    PRO AIM
    Holding AIM now zooms in on what you point at, like a real shooter:
@@ -36004,7 +36005,7 @@ try {
   };
   window.__proAim = { get target() { return target; }, get locked() { return locked; }, get zoom() { return zoomFov; } };
 } catch (e) { console.error('pro-aim: this feature failed to start and is off', e); }
-await loadStep(44, 51, 'Comic police chases');
+await loadStep(44, 52, 'Comic police chases');
 /* =====================================================================
    COMIC POLICE CHASES, LOUDSPEAKER AND THE NEGOTIATOR
    - Chases look and sound like a cartoon: POW / BAM / WHAM / SCREECH /
@@ -36259,7 +36260,7 @@ try {
   tick = dt => { _tickCP(dt); if (state === 'play' || state === 'down') stepAll(Math.min(dt, .05)); };
   window.__comicPolice = { pop, TOON, get negotiator() { return neg.on; }, speak: (t) => speak(t, 1), endNegotiator };
 } catch (e) { console.error('comic-police: this feature failed to start and is off', e); }
-await loadStep(45, 51, 'Saltline State Prison');
+await loadStep(45, 52, 'Saltline State Prison');
 /* =====================================================================
    SALTLINE STATE PRISON (80 parts: 50 below, and 30 more in the second list)
    A new district past the far west edge, reached by a causeway from the
@@ -36654,7 +36655,7 @@ try {
     parts: 80,
   };
 } catch (e) { console.error('prison: this feature failed to start and is off', e); }
-await loadStep(46, 51, 'Arrests and booking');
+await loadStep(46, 52, 'Arrests and booking');
 /* =====================================================================
    ARRESTS: CUFFS, THE RIDE, PROCESSING, RELEASE
    Police can now arrest you:
@@ -36763,7 +36764,7 @@ try {
     return out;
   }
   function start() {
-    S.stars = Math.max(1, wanted || 1); S.prison = S.stars >= 4; S.wasCar = !!P.car;
+    S.stars = Math.max(1, wanted || 1); S.prison = S.stars >= 4 || !!window.__forcePrison; window.__forcePrison = false; S.wasCar = !!P.car;
     S.fee = Math.min(save.money, 250 + 200 * S.stars); S.days = S.stars * 2 + (copKills ? 2 : 0);
     S.charges = charges(S.stars);
     if (P.car) { const c = P.car; P.car = null; c.driver = null; P.x = c.x + Math.cos(c.yaw) * 1.8; P.z = c.z - Math.sin(c.yaw) * 1.8; P.mesh.visible = true; }
@@ -36843,7 +36844,7 @@ try {
   tick = dt => { _tickAR(dt); stepG(Math.min(dt, .05)); };
   window.__arrest = { surrender, get busy() { return !!S.stage; }, get stage() { return S.stage; }, state: S, skip: () => { if (S.stage === 'process') { stepI = steps.length; showStep(); } } };
 } catch (e) { console.error('arrest: this feature failed to start and is off', e); }
-await loadStep(47, 51, 'SWAT and the command post');
+await loadStep(47, 52, 'SWAT and the command post');
 /* =====================================================================
    HEAVY POLICE: ENFORCER TRUCKS, SWAT TRANSPORTERS, THE COMMAND POST,
    NEGOTIATION BREAKS AND A WAY OUT
@@ -37142,7 +37143,7 @@ try {
   clearCops = () => { _clearCopsSW(); teams.length = 0; if (cmd.on) teardown(false); cmd.gone = false; };
   window.__swatCommand = { teams, cmd, nb, deploy, makeHeavy, startBreak, markExit };
 } catch (e) { console.error('swat-command: this feature failed to start and is off', e); }
-await loadStep(48, 51, 'Police tactics and breaching');
+await loadStep(48, 52, 'Police tactics and breaching');
 /* =====================================================================
    POLICE GO IN AFTER YOU, AND THEIR TACTICS CHANGE WITH THEIR NUMBERS
    - Buildings: hide inside a shop, office or flat while wanted and the
@@ -37316,7 +37317,7 @@ try {
   tick = dt => { _tickPB(dt); if (state === 'play') stepAll(Math.min(dt, .05)); };
   window.__policeBreach = { bld, home, tac };
 } catch (e) { console.error('police-breach: this feature failed to start and is off', e); }
-await loadStep(49, 51, 'Hospital staff');
+await loadStep(49, 52, 'Hospital staff');
 /* =====================================================================
    CALDER GENERAL: A LIVING WARD AND A BEDSIDE TEAM WHEN YOU WAKE UP
    - Staff move through the ward: a nurse pushing a patient in a
@@ -37380,7 +37381,7 @@ try {
   tick = dt => { _tickHL(dt); stepG(Math.min(dt, .05)); };
   window.__hospitalLife = { walkers, bedside };
 } catch (e) { console.error('hospital-life: this feature failed to start and is off', e); }
-await loadStep(50, 51, 'Lucia commando');
+await loadStep(50, 52, 'Lucia commando');
 /* =====================================================================
    LUCIA THE COMMANDO (the ATTACK order)
    On ATTACK Lucia no longer runs straight at the nearest enemy. She:
@@ -37518,6 +37519,123 @@ try {
   };
   window.__luciaCommando = cm;
 } catch (e) { console.error('lucia-commando: this feature failed to start and is off', e); }
+await loadStep(51, 52, 'Prison or a job');
+/* ---------- The job card: prison, or a job ----------
+   The game no longer opens on a job offer. The first time the player
+   commits a crime, and every time after that when the police would arrest
+   them, they get a choice:
+     - Go to prison: the arrest goes ahead and ends at Saltline State Prison.
+     - Take the job: the police drop it (wanted cleared, officers called off)
+       and the next story job starts. A failed job can be tried again as
+       many times as they like; giving it up, or being arrested during it,
+       sends them to prison.
+   Once the card has been seen, the job light at the garage works as before. */
+try {
+  let open = false, retryAfterDown = false, firstT = -1, retryT = -1, retryWhy = '';
+  const jobsLeft = () => save.mission < MISSIONS.length;
+  let _downJC = null;
+  const toPrison = () => { window.__forcePrison = true; if (state !== 'play') state = 'play'; _downJC('busted'); };
+
+  /* a retry starts from the furthest place the job had already taken you, like the usual job retry */
+  const isPlace = st => st && st.at && !st.at.def && !st.car && st.r;
+  let reached = 0;
+  function startCardJob(again) {
+    setWanted(0); clearCops(); state = 'play'; lock();
+    if (again) { if (P.car) exitCar(true); P.hp = Math.max(P.hp, MAX_HP); P.x = PLACES.garage.x + 3; P.z = PLACES.garage.z; P.y = 0; }
+    startMission(); if (!M) return; M.card = true;
+    if (!again) return;
+    for (let i = Math.min(reached, M.steps.length) - 1; i >= 0; i--) {
+      const st = M.steps[i];
+      if (isPlace(st) && M.steps.slice(0, i + 1).every(t => isPlace(t))) { P.x = st.at.x; P.z = st.at.z; return; }
+    }
+    const first = M.steps[0];
+    if (first && first.at && first.at.def && !first.at.dead) enterCar(first.at);
+  }
+  /* the choice has to be made: if the card is dismissed or another dialog takes its place, it comes back */
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  async function askUntil(title, text, buttons) {
+    for (;;) {
+      const v = await dialog.ask(title, text, buttons);
+      if (v) return v;
+      await wait(250); while (dialog.open) await wait(250);
+      state = 'paused'; firing = false;
+    }
+  }
+  async function offer(first) {
+    if (open || !jobsLeft()) return false;
+    open = true; save.cardSeen = true; persist();
+    const def = MISSIONS[save.mission], was = state; state = 'paused'; firing = false;
+    const text = (first ? 'The police are coming for you. ' : 'You are about to be arrested. ') +
+      `Do a job for ${def.who} (${def.title}, pays $${def.pay.toLocaleString()}) and the police drop it. You can try the job as many times as you need. If you give it up, you go to prison.`;
+    const v = await askUntil('Prison, or a job?', text, [['Go to prison', 'prison'], ['Take the job', 'job', 'main']]);
+    open = false;
+    if (v === 'job') startCardJob();
+    else { if (was === 'play') state = 'play'; toPrison(); }
+    return true;
+  }
+  async function retry(why) {
+    if (open) return;
+    open = true; state = 'paused'; firing = false;
+    const v = await askUntil('Job failed', `${why}. You can try again as many times as you like, or give the job up and go to prison.`, [['Give up: go to prison', 'prison'], ['Try again', 'retry', 'main']]);
+    open = false; state = 'play';
+    if (v === 'retry') startCardJob(true); else toPrison();
+  }
+
+  /* a failed card job asks to try again; a quiet fail is a knockout or an arrest */
+  const _failJC = failMission;
+  let downing = '';
+  failMission = (why, quiet) => {
+    const card = M && M.card;
+    if (!card) return _failJC(why, quiet);
+    reached = M.step;
+    /* the card's own question replaces the usual "try again?" one */
+    _failJC('', quiet);
+    if (!quiet) { banner('Job failed', why, '#ff5a5a'); retryT = .9; retryWhy = why; }
+    else if (downing === 'wasted') retryAfterDown = true;
+  };
+  /* quitting a job from the card (pause menu) means prison */
+  const ab = $('abort');
+  if (ab) {
+    const _ab = ab.onclick;
+    ab.onclick = e => {
+      if (!(M && M.card)) return _ab && _ab(e);
+      _failJC('', true); setPause(false);
+      banner('Job abandoned', 'Back to the deal: prison', '#ff5a5a', 2.4);
+      toPrison();
+    };
+  }
+
+  /* every arrest first offers the job, unless a job from the card is already running */
+  _downJC = down;
+  down = kind => {
+    downing = kind;
+    if (kind === 'busted' && state === 'play' && !window.__forcePrison && !window.__arrestBusy && !open) {
+      if (M && M.card) { failMission('You were arrested', true); window.__forcePrison = true; return _downJC(kind); }
+      if (!M && jobsLeft()) { offer(false); return; }
+    }
+    _downJC(kind);
+  };
+
+  /* the first crime brings the card up a moment later */
+  const _setWantedJC = setWanted;
+  setWanted = n => {
+    const prev = wanted; _setWantedJC(n);
+    if (prev === 0 && n > 0 && !save.cardSeen && !M && jobsLeft() && !window.__arrestBusy) firstT = 1.2;
+  };
+  const _addHeatJC = addHeat;
+  addHeat = a => {
+    const prev = wanted; _addHeatJC(a);
+    if (prev === 0 && wanted > 0 && !save.cardSeen && !M && jobsLeft() && !window.__arrestBusy) firstT = 1.2;
+  };
+  const _tickJC = tick;
+  tick = dt => {
+    _tickJC(dt);
+    if (firstT > 0 && state === 'play' && (firstT -= dt) <= 0) { firstT = -1; if (wanted > 0 && !save.cardSeen && !M) offer(true); }
+    if (retryAfterDown && state === 'play') { retryAfterDown = false; retry('You went down'); }
+    if (retryT > 0 && state === 'play' && (retryT -= dt) <= 0) { retryT = -1; retry(retryWhy); }
+  };
+  window.__jobCard = { offer, get open() { return open; }, get busy() { return open || retryT > 0 || retryAfterDown || firstT > 0; } };
+} catch (e) { console.error('job-card: this feature failed to start and is off', e); }
 if (save.mission > 0 || save.money !== 40) $('go').textContent = 'Continue';
 for (let i = 0; i < 14; i++) spawnTraffic(true);
 for (let i = 0; i < 34; i++) spawnPed(true);

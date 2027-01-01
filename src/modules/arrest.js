@@ -106,7 +106,7 @@ try {
     return out;
   }
   function start() {
-    S.stars = Math.max(1, wanted || 1); S.prison = S.stars >= 4; S.wasCar = !!P.car;
+    S.stars = Math.max(1, wanted || 1); S.prison = S.stars >= 4 || !!window.__forcePrison; window.__forcePrison = false; S.wasCar = !!P.car;
     S.fee = Math.min(save.money, 250 + 200 * S.stars); S.days = S.stars * 2 + (copKills ? 2 : 0);
     S.charges = charges(S.stars);
     if (P.car) { const c = P.car; P.car = null; c.driver = null; P.x = c.x + Math.cos(c.yaw) * 1.8; P.z = c.z - Math.sin(c.yaw) * 1.8; P.mesh.visible = true; }
