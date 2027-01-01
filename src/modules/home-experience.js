@@ -216,7 +216,7 @@
   };
 
   /* Live WebAudio TV program audio (distinct soundscape per channel!) */
-  const stepTVAudio = dt => {
+  const stepTVAudio = dt => { if (window.__mediaTVOn) return;   /* your own video or song has the sound */
     tvSoundT -= dt;
     if (tvSoundT > 0) return;
     if (!soundOn || !music || !music.ac) { tvSoundT = 0.25; return; }
@@ -365,6 +365,12 @@
     };
     bar.appendChild(tvChanBtn);
   }
+  /* the TV picture, channel and sound are shared with the bedroom TV and the media player (modules/media-tv.js) */
+  window.__homeTV = {
+    mat: tvMat, tex: tvTex,
+    next: step => { tvChan = (tvChan + (step || 1) + TV_CHANNELS.length) % TV_CHANNELS.length; tvAutoT = 0; return TV_CHANNELS[tvChan].name; },
+    get name() { return TV_CHANNELS[tvChan].name; },
+  };
 
   /* ---------- 5. Per-frame Home Experience update ---------- */
   let bedBlend = 0;
@@ -384,7 +390,7 @@
     const m = (typeof me15 !== 'undefined') ? me15 : null;
     const active = !!(m && m.phase !== 'exit');
     const mode = active && m.spec ? m.spec.mode : '';
-    const watchingTV = mode === 'watch_tv';
+    const watchingTV = mode === 'watch_tv' || !!window.__bedTVOn;
     const inBed = mode === 'cuddle';
     const soaking = mode === 'soak';
     const inside = (typeof inHouse === 'function') ? inHouse() : false;

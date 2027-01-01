@@ -215,7 +215,7 @@
   });
 
   const fwMat = new T.PointsMaterial({
-    size: 4.8,
+    size: 4.8 * 2.6,
     map: glowTex,
     vertexColors: true,
     transparent: true,
@@ -232,7 +232,7 @@
 
   const fwFlashMat = new T.SpriteMaterial({ map: glowTex, color: 0xfff0c0, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false });
   const fwFlash = new T.Sprite(fwFlashMat);
-  fwFlash.scale.setScalar(180);
+  fwFlash.scale.setScalar(180 * 2);
   fwFlash.visible = false;
   scene.add(fwFlash);
   let fwFlashAmt = 0;
@@ -247,7 +247,12 @@
   const strobe = new Uint8Array(MAX_P);
   let pCursor = 0;
 
+  /* fireworks are drawn four times bigger: while a shell bursts, every spark flies four times as fast under
+     four times the pull, so the whole burst keeps its shape at four times the size */
+  const FW_SCALE = 4;
+  let burstK = 1;
   function emitParticle(x, y, z, uvx, uvy, uvz, hex, lt, g = 9.5, dr = 0.975, st = 0) {
+    uvx *= burstK; uvy *= burstK; uvz *= burstK; g *= burstK;
     const i = pCursor;
     pCursor = (pCursor + 1) % MAX_P;
     px[i] = x; py[i] = y; pz[i] = z;
@@ -291,6 +296,10 @@
   }
 
   function burstShell(x, y, z, pal, pattern) {
+    burstK = FW_SCALE;
+    try { burstShellInner(x, y, z, pal, pattern); } finally { burstK = 1; }
+  }
+  function burstShellInner(x, y, z, pal, pattern) {
     fwBursts++;
     fwFlash.position.set(x, y, z);
     fwFlashMat.color.setHex(pal[0]);
@@ -364,7 +373,7 @@
       y: 2,
       z: site.z + rand(-10, 10),
       vx: rand(-5, 5),
-      vy: rand(68, 92),
+      vy: rand(68, 92) * 2,   /* higher, so the bigger bursts open well above the city */
       vz: rand(-5, 5),
       fuse: rand(0.95, 1.38),
       pal,
@@ -443,7 +452,7 @@
     if (fwFlashAmt > 0.01) {
       fwFlashAmt = Math.max(0, fwFlashAmt - dt * 1.9);
       fwFlashMat.opacity = fwFlashAmt;
-      fwFlash.scale.setScalar(120 + (1 - fwFlashAmt) * 140);
+      fwFlash.scale.setScalar((120 + (1 - fwFlashAmt) * 140) * 2.6);
       if (fwFlashAmt <= 0.01) fwFlash.visible = false;
     }
 

@@ -363,3 +363,42 @@ body.hud-bands .hudBand{display:block}
 #hudBandTop{top:0;background:linear-gradient(180deg,rgba(6,9,16,.97) 0%,rgba(6,9,16,.95) 88%,rgba(6,9,16,.0) 100%)}
 #hudBandBot{bottom:0;background:linear-gradient(0deg,rgba(6,9,16,.97) 0%,rgba(6,9,16,.95) 90%,rgba(6,9,16,0) 100%)}
 body.hud-bands #app.istouch #deck{background:none!important;border-top:0!important}
+
+/* your own songs and videos (modules/media-tv.js) */
+#mp3 .mtvAdd{flex:1 0 100%;display:flex;align-items:center;justify-content:center;padding:9px 12px;border-radius:10px;background:linear-gradient(180deg,#3fe0c5,#1aa894);color:#04211c;font:800 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+#mp3 .mtvAdd input{display:none}
+#mediaTV{position:fixed;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 64px);z-index:33;width:178px;border-radius:10px;overflow:hidden;background:rgba(8,12,20,.9);border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.45);font-family:'Barlow Condensed',sans-serif;color:#eef2f8}
+#mediaTV .mtvScreen{width:100%;aspect-ratio:16/9;background:#000}
+#mediaTV video{width:100%;height:100%;object-fit:contain;display:block}
+#mediaTV.audio .mtvScreen,#mediaTV.onTV .mtvScreen{display:none}
+#mediaTV .mtvRow{display:flex;align-items:center;gap:3px;padding:4px}
+#mediaTV .mtvName{flex:1;min-width:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mediaTV button{font:700 10px/1 'Barlow Condensed',sans-serif;padding:4px 5px;border-radius:5px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff}
+#bedRemote{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:34;width:120px;height:230px;pointer-events:none}
+#bedRemote .hand{position:absolute;left:0;bottom:0;width:120px;height:160px}
+#bedRemote .body{position:absolute;left:34px;bottom:48px;width:46px;height:170px;border-radius:12px;background:linear-gradient(180deg,#2b2f38,#15171c);border:1px solid #3a3f4a;box-shadow:0 6px 16px rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;pointer-events:auto;transform:rotate(-8deg)}
+#bedRemote .led{width:6px;height:6px;border-radius:50%;background:#551010}
+#bedRemote .led.on{background:#ff3030;box-shadow:0 0 6px #ff3030}
+#bedRemote button{width:34px;height:20px;border-radius:6px;border:0;background:#3a3f4a;color:#fff;font:800 10px/1 'Barlow Condensed',sans-serif}
+#bedRemote button[data-r="power"]{background:#c8262e}
+#bedRemote .pad{display:flex;flex-direction:column;gap:4px}
+#bedRemote .chName{font:700 8px/1.1 'Barlow Condensed',sans-serif;color:#9fe9dd;text-align:center;max-width:42px}
+
+/* holo glasses (modules/holo-glasses.js) */
+#app #ctlTop button#holoBtn,#holoBtn{position:static;width:30px;min-width:30px;height:30px;padding:0;margin:0;border-radius:7px;background:var(--card,rgba(16,23,38,.88));border:1px solid rgba(111,240,224,.45);color:#6ff0e0;display:inline-flex;align-items:center;justify-content:center;align-self:center;pointer-events:auto;box-sizing:border-box;flex:0 0 30px;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 2px 6px rgba(0,0,0,.36)}
+#holoBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#holoBtn.on{background:#3fe0c5!important;color:#04211c!important;box-shadow:0 0 12px rgba(63,224,197,.7)!important}
+#holo{position:fixed;inset:0;z-index:28;pointer-events:none;font-family:'Barlow Condensed',sans-serif}
+#holo .scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(80,255,230,.045) 0 1px,transparent 1px 4px),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,40,50,.45) 100%);mix-blend-mode:screen}
+#holo .frame{position:absolute;inset:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));border:1px solid rgba(111,240,224,.25);border-radius:22px;box-shadow:inset 0 0 40px rgba(63,224,197,.12)}
+#holo .chips{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 44px);display:flex;gap:3px;pointer-events:auto}
+#holo .holoChip{font:800 8px/1 'Barlow Condensed',sans-serif;letter-spacing:.06em;padding:4px 5px;border-radius:5px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:rgba(120,255,240,.06);color:rgba(230,255,250,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#holo .holoChip.on{background:color-mix(in srgb,var(--c) 30%,transparent);color:#fff;box-shadow:0 0 8px color-mix(in srgb,var(--c) 60%,transparent)}
+#holo .holoMark{position:absolute;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--c);text-shadow:0 0 6px var(--c);white-space:nowrap}
+#holo .holoMark i{width:16px;height:16px;border:1.5px solid var(--c);border-radius:3px;transform:rotate(45deg);box-shadow:0 0 8px var(--c);order:3;margin-top:3px}
+#holo .holoMark b{font:800 10px/1 'Barlow Condensed',sans-serif;letter-spacing:.05em;background:rgba(0,20,26,.55);padding:2px 4px;border-radius:3px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+#holo .holoMark small{font:700 8px/1 'Barlow Condensed',sans-serif;opacity:.85}
+#holo .holoMark.warn b{animation:holoWarn .5s steps(2) infinite}
+@keyframes holoWarn{50%{background:rgba(255,40,70,.6);color:#fff}}
+#holo .readout{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 64px);font:700 9px/1 'Barlow Condensed',sans-serif;letter-spacing:.12em;color:rgba(160,255,240,.8)}
+#holo .readout.warn{color:#ff8a9c}
