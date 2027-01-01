@@ -1507,15 +1507,26 @@
     const px = P.x || 0, py = P.y || 0, pz = P.z || 0;
     const fy = P.yaw || 0;
 
-    /* one continuous, slow camera pan of about six seconds: from high over the city, drifting
-       round and down until it comes to rest in front of you at your home, with you facing it */
-    if (!introCine.angles) { introCine.angles = [fy]; introCine.dur = 6.2; }
+    /* the opening: a low camera flyby around your house, then it glides down and settles in front of you,
+       with you facing it. There is no high bird's-eye shot of the city. */
+    if (!introCine.angles) { introCine.angles = [fy]; introCine.dur = 7.4; }
     if (t >= introCine.dur) { endIntroCine(); return; }
-    const u = t / introCine.dur, ease = u * u * (3 - 2 * u);
-    const a = fy + lerp(-1.05, 0, ease);                       /* the pan: a slow third of a turn */
-    const dist = lerp(95, 5.2, Math.pow(ease, .85)), h = lerp(62, 1.9, Math.pow(ease, .9));
-    let cx = px + Math.sin(a) * dist, cy = py + h, cz = pz + Math.cos(a) * dist;
-    const lx = px + Math.sin(fy) * lerp(18, 0, ease), ly = py + lerp(6, 1.5, ease), lz = pz + Math.cos(fy) * lerp(18, 0, ease);
+    const hx = typeof HM !== 'undefined' ? HM.cx : px, hz = typeof HM !== 'undefined' ? HM.cz : pz;
+    const FLY = 4.4, sm_ = k => k * k * (3 - 2 * k);
+    /* where the flyby ends is where the glide begins, so the two join without a cut */
+    const endA = fy + .9, startA = endA - 2.3;
+    const orbit = (k) => { const a = lerp(startA, endA, k); return [hx + Math.sin(a) * 27, lerp(13, 9.5, k), hz + Math.cos(a) * 27]; };
+    let cx, cy, cz, lx, ly, lz;
+    if (t < FLY) {
+      const k = sm_(t / FLY); [cx, cy, cz] = orbit(k);
+      lx = lerp(hx, px, k * .35); ly = lerp(4.2, 3.2, k); lz = lerp(hz, pz, k * .35);
+    } else {
+      const k = sm_((t - FLY) / (introCine.dur - FLY)), [ox, oy, oz] = orbit(1);
+      const fx = px + Math.sin(fy) * 5.2, fz = pz + Math.cos(fy) * 5.2;
+      cx = lerp(ox, fx, k); cy = lerp(oy, py + 1.9, k); cz = lerp(oz, fz, k);
+      lx = lerp(lerp(hx, px, .35), px, k); ly = lerp(3.2, py + 1.5, k); lz = lerp(lerp(hz, pz, .35), pz, k);
+    }
+    const u = t / introCine.dur;
     if (u > .55 && u < .95) cineCard.classList.add('on'); else cineCard.classList.remove('on');
     if (introCine.shotIdx !== 0) { introCine.shotIdx = 0; triggerCutFlash(); }
 

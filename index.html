@@ -770,14 +770,18 @@ body.ghost-mode #lucia-bar,body.ghost-wake #lucia-bar{display:none!important}
 /* Lucia's buttons inside the bottom HUD, in the thumbstick's column, right above it (modules/lucia-dock.js):
    small icons, an outline when off, filled with colour when on */
 body.lucia-in-deck #lucia-bar{display:none!important}
-#app.istouch #deck #luciaStick{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;pointer-events:none}
-#app.istouch #deck #luciaRow{display:flex;gap:4px;height:14px;visibility:hidden;pointer-events:none}
+#app.istouch #deck #deckLeft{display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;gap:4px;flex:1 1 auto;min-width:0;pointer-events:none}
+#app.istouch #deck #deckLow{display:flex;align-items:flex-end;gap:5px;min-width:0}
+#app.istouch #deck #luciaRow{display:grid;grid-template-columns:repeat(3,minmax(0,76px));gap:4px;height:calc(var(--k) * .95);visibility:hidden;pointer-events:none}
 #app.istouch #deck #luciaRow.show{visibility:visible}
 #app.istouch #deck #luciaRow.show .lb-btn{pointer-events:auto}
-#app.istouch #deck #luciaRow .lb-btn{position:relative;appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:14px;height:14px;min-width:0;padding:0;margin:0;border-radius:4px;background:none;border:1px solid rgba(255,255,255,.34);color:rgba(214,222,236,.78);box-shadow:none;transform:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-#app.istouch #deck #luciaRow .lb-btn svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#app.istouch #deck #luciaRow .lb-btn span,#app.istouch #deck #luciaRow .lb-btn::after{display:none}
-#app.istouch #deck #luciaRow .lb-btn::before{content:'';position:absolute;inset:-5px -2px -2px -2px}
+#app.istouch #deck #luciaRow .lb-btn{position:relative;appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;min-width:0;min-height:0;padding:2px;margin:0;border-radius:10px;font:700 7px/1 var(--fl);letter-spacing:.03em;color:#eef2f8;background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.02)),rgba(16,24,40,.88);border:1px solid rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.35);touch-action:none;-webkit-user-drag:none;transform:none;opacity:1}
+#app.istouch #deck #luciaRow .lb-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#app.istouch #deck #luciaRow .lb-btn span{display:block;font:700 7px/1 var(--fl);letter-spacing:.03em;pointer-events:none}
+#app.istouch #deck #luciaRow .lb-btn::after,#app.istouch #deck #luciaRow .lb-btn::before{display:none}
+#app.istouch #deck #luciaRow .lb-rush{border-color:rgba(255,93,120,.7)}
+#app.istouch #deck #luciaRow .lb-hold{border-color:rgba(255,209,102,.7)}
+#app.istouch #deck #luciaRow .lb-follow{border-color:rgba(63,224,197,.7)}
 #app.istouch #deck #luciaRow .lb-hold.on{background:#ffd166;border-color:#ffe3a1;color:#2a1d00}
 #app.istouch #deck #luciaRow .lb-follow.on{background:#3fe0c5;border-color:#a6f5e7;color:#00261f}
 #app.istouch #deck #luciaRow .lb-rush.on{background:#ff5d78;border-color:#ffb3c0;color:#fff}
@@ -805,7 +809,9 @@ body.hud-bands #app.istouch #deck{background:none!important;border-top:0!importa
 #mediaTV{position:fixed;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 64px);z-index:33;width:178px;border-radius:10px;overflow:hidden;background:rgba(8,12,20,.9);border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.45);font-family:'Barlow Condensed',sans-serif;color:#eef2f8}
 #mediaTV .mtvScreen{width:100%;aspect-ratio:16/9;background:#000}
 #mediaTV video{width:100%;height:100%;object-fit:contain;display:block}
-#mediaTV.audio .mtvScreen,#mediaTV.onTV .mtvScreen{display:none}
+#mediaTV .mtvScreen{display:none}
+#mediaTV [data-a="wrist"]{display:none}
+#mediaTV.canWrist [data-a="wrist"]{display:inline-block}
 #mediaTV .mtvRow{display:flex;align-items:center;gap:3px;padding:4px}
 #mediaTV .mtvName{flex:1;min-width:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mediaTV button{font:700 10px/1 'Barlow Condensed',sans-serif;padding:4px 5px;border-radius:5px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff}
@@ -851,6 +857,10 @@ body.boxing #app.istouch #pad button.gb-gun{grid-column:16 / 21!important}
 #boxKeys.show{display:flex}
 #boxKeys b{display:inline-block;min-width:16px;padding:1px 4px;border-radius:4px;background:#eef2f8;color:#111;text-align:center}
 #boxKeys i{opacity:.7;font-style:normal;margin-left:6px}
+/* cinematic moments: only the picture is on screen (modules/cine-clean.js) */
+body.cine-on #app > :not(#view),body.cine-on > :not(#app):not(#mp-cine):not(script):not(style):not(#mediaHold){opacity:0!important;pointer-events:none!important;transition:opacity .25s}
+body.cine-on #app *:not(#view){pointer-events:none!important}
+body.cine-on #mp-cine-skip{display:none!important}
 /* =================================================================
    POLICE TRACK & FIND RADAR, ANIME-COMIC BLAST FX & 400 HP READOUT
    ================================================================= */
@@ -6065,7 +6075,7 @@ const PAVE_FRAG = (slabs, puddle) => `{
 const WET_AFTER = 'roughnessFactor = mix(roughnessFactor, .04, wet_); metalnessFactor = mix(metalnessFactor, .78, wet_);';
 const roadify = m => worldShader(m, 'road', PAVE_FRAG(false, true), WET_AFTER);
 const walkify = m => worldShader(m, 'walk', PAVE_FRAG(true, true), WET_AFTER);
-await loadStep(0, 57, 'Building the city');
+await loadStep(0, 61, 'Building the city');
 const T = window.THREE;
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -7200,7 +7210,10 @@ function updateSky() {
 /* ---------- camera ---------- */
 const camPos = new T.Vector3();
 function updateCamera(dt) {
-  if (state === 'title') { const t = performance.now() / 14000; camera.position.set(Math.cos(t) * 210, 85, Math.sin(t) * 210); camera.lookAt(0, 10, 0); return; }
+  if (state === 'title') {   /* behind the title: a slow, low flyby around your house (no bird's-eye view of the city) */
+    const t = performance.now() / 16000, hx = typeof HM !== 'undefined' ? HM.cx : 0, hz = typeof HM !== 'undefined' ? HM.cz : 0;
+    camera.position.set(hx + Math.cos(t) * 30, 10 + Math.sin(t * 1.7) * 1.5, hz + Math.sin(t) * 30); camera.lookAt(hx, 4, hz); return;
+  }
   lookIdle += dt;
   if (P.car && lookIdle > 1.2) { const back = speedOf(P.car) < -3 ? Math.PI : 0; camYaw += angDiff(P.car.yaw + back, camYaw) * Math.min(1, dt * 3.5); camPitch = lerp(camPitch, .24, Math.min(1, dt * 2)); }
   const aiming = !P.car && P.weapon > 0;
@@ -7742,7 +7755,7 @@ tick = rawDt => {
   updateRain(rawDt);
 };
 
-await loadStep(1, 57, 'Reflections and vehicles');
+await loadStep(1, 61, 'Reflections and vehicles');
 /* ================================================================================
    ENGINE 2: reflections, sparks, vehicle damage, motorcycle + helicopter
    ================================================================================ */
@@ -8255,7 +8268,7 @@ tick = raw => {
 };
 for (const c of cars) prepare(c);
 stock();
-await loadStep(2, 57, 'Sky, facades and weapons');
+await loadStep(2, 61, 'Sky, facades and weapons');
 /* ================================================================================
    ENGINE 3: sky, facades, car detail, weather audio, movement, guns, stores, partner
    ================================================================================ */
@@ -8911,7 +8924,7 @@ tick = raw => {
 const _frameAmb = updateRain;
 updateRain = dt => { _frameAmb(dt); Amb.update(dt); };
 updateSkyDome(0);
-await loadStep(3, 57, 'Controls');
+await loadStep(3, 61, 'Controls');
 /* ================================================================================
    ENGINE 4: black glass HUD and touch controls
    ================================================================================ */
@@ -9094,7 +9107,7 @@ if (TOUCH) {
   const _show = show;
   show = id => { if (id) { release.forEach(f => f()); firing = false; keys.Space = keys.KeyC = false; more.classList.remove('open'); moreBtn.classList.remove('on'); } _show(id); };
 }
-await loadStep(4, 57, 'Crews and venues');
+await loadStep(4, 61, 'Crews and venues');
 /* ================================================================================
    ENGINE 5: ballistics and glass, armed citizens, gangs and crews, big venues
    ================================================================================ */
@@ -9731,7 +9744,7 @@ tick = raw => {
   if (!INNER.on && Math.abs(P.x) > EDGE && !inAirport(P.x, P.z, 2)) { P.z = clamp(P.z, -EDGE + .5, EDGE + 130); if (P.car) P.car.z = clamp(P.car.z, -EDGE + 1.5, EDGE + 44); }
   for (const p of peds) { p.mesh.visible = Math.abs(p.x - P.x) < 120 && Math.abs(p.z - P.z) < 120; if (p.swing > 0) { p.swing -= raw; p.mesh.arms[1].rotation.x = -1.6; } }
 };
-await loadStep(5, 57, 'The map');
+await loadStep(5, 61, 'The map');
 
 /* =================================================================
    ENGINE 6: map kernel (1 pixel = 1 metre) and working venue crews
@@ -9995,10 +10008,10 @@ panic = (x, z, r) => {
 };
 const _tick6 = tick;
 tick = dt => { _tick6(dt); if (state === 'play') updateCrews(dt); };
-await loadStep(6, 57, 'Pictures');
+await loadStep(6, 61, 'Pictures');
 /* the pictures are in assets/art.js, loaded by the page before this script */
 const ART = window.SALTLINE_ART || {};
-await loadStep(7, 57, 'Streets');
+await loadStep(7, 61, 'Streets');
 
 /* =================================================================
    ENGINE 7: one unified world from the supplied art, denser streets,
@@ -10315,7 +10328,7 @@ tick = dt => {
   for (let i = 0; i < shopSigns.length; i++) shopSigns[i].position.y = 8.4 + Math.sin(performance.now() / 600 + i) * .25;
 };
 daemon('load', 0, watchLoad);
-await loadStep(8, 57, 'Light and the beach');
+await loadStep(8, 61, 'Light and the beach');
 
 /* =================================================================
    ENGINE 8: richer light, walk-in places, daily life, the beach,
@@ -10702,7 +10715,7 @@ function clearLens() {
 const nightFill = new T.PointLight(0xc8d4ff, 0, 11, 1.4); scene.add(nightFill);
 const _tick8 = tick;
 tick = dt => { _tick8(dt); if (state !== 'play' && state !== 'down' && state !== 'title') return; nightFill.intensity = darkness() * 7; nightFill.position.set((P.x + camera.position.x) / 2, P.y + 3.4, (P.z + camera.position.z) / 2); clearLens(); updateContact(); updateUnits(); updateLife(dt); updateBeach(dt); };
-await loadStep(9, 57, 'Towers, crowds and music');
+await loadStep(9, 61, 'Towers, crowds and music');
 /* =================================================================
    ENGINE 9: towers, casino, outlets, posters, night spots, crowd,
    your own music, easing camera, finishing pass, frame budget
@@ -11382,7 +11395,7 @@ tick = raw => {
 };
 chip.hidden = true;
 for (const u of units) if (u.lid) fold(u.lid, 0);
-await loadStep(10, 57, 'Your home and the hills');
+await loadStep(10, 61, 'Your home and the hills');
 /* =================================================================
    ENGINE 10: your home, the hills, the west side, the long beach
    and waterpark, the Skyline train, flowing traffic, more of everyone
@@ -12172,7 +12185,7 @@ tick = raw => {
   winM.emissiveIntensity = darkness() * .9;
   if ((waveT -= raw) <= 0) { waveT = .1; }
 };
-await loadStep(11, 57, 'Indoors and radio');
+await loadStep(11, 61, 'Indoors and radio');
 /* =================================================================
    ENGINE 11: dry indoors, radio, solid people, street fights,
    a working casino, busy shops, shoppers, a bigger fleet, cyclists,
@@ -12911,7 +12924,7 @@ const dialog = (() => {
 const confirmBox = (title, text, yes, no = 'Cancel', style = 'main') => dialog.ask(title, text, [[no, false], [yes, true, style]]).then(v => v === true);
 /* a button on the Settings tab of the pause screen: label() is shown, fn() runs on click, then the game saves */
 const settingBtn = (label, fn) => { const b = menuBtn(label, fn); parked.appendChild(b); return b; };
-await loadStep(12, 57, 'Traffic');
+await loadStep(12, 61, 'Traffic');
 /* =================================================================
    ENGINE 12: solid traffic, carjacking, tills, five guns with blood
    and recoil, recorded-feel sound, two-floor buildings, a private
@@ -13636,7 +13649,7 @@ function feminine(m) {
 if (save.partner && !PARTNERS[save.partner]) save.partner = 'lucia';
 if (mate) feminine(mate.mesh);
 const hooks12 = ({ SFX, doors, flights, tills, goInside, goOut, rob, scare, inner12: () => inner, floor12: () => floor12, ctxNow: () => ctxNow, overlap, BLD, WEAPONS, save: () => save, enterCar: c => enterCar(c), jacked, lockDoor, P, peds, weaponSet: i => { P.weapon = i; }, shoot: () => fireGun() });
-await loadStep(13, 57, 'Residents and gardens');
+await loadStep(13, 61, 'Residents and gardens');
 
 /* ================= ENGINE 13: falls, residents, gardens, casino tables, fixtures, hunger ================= */
 
@@ -14111,7 +14124,7 @@ tick = dt => {
   updateRags(dt); updateParked(); updateCitizens(dt); updateOccupants(); updateCasino13(dt); updateStalls(); updateHunger(dt); updateLod(dt);
 };
 const hooks13 = ({ rags, citizens, parkedCars, stalls, casino13, occupants, feed: feed13, fixtureAt, hurtMe: n => hurt(n), killPed: (p, b) => killPed(p, b), stateNow: () => state, match13: () => match });
-await loadStep(14, 57, 'Homes, lots and garages');
+await loadStep(14, 61, 'Homes, lots and garages');
 
 /* =================================================================
    ENGINE 14: the residence grounds, movable belongings, the dog,
@@ -15160,7 +15173,7 @@ tick = dt => {
 };
 syncHome();
 const hooks14 = ({ lots, lotSlots, bays, job14: () => job14, nodes14, edges14, todo14, buildEdges, preload14, NAV, onLot, ST14, L14, POOL, dog14, editAct, placedG: () => placedG, ripples, puddleAt, cyclists14: () => cyclists, takeBike, freshCar, enterCar: c => enterCar(c), exitCar: () => exitCar(true), setWanted, setSave: () => save, inCrowd: () => crowd });
-await loadStep(15, 57, 'Birds and street life');
+await loadStep(15, 61, 'Birds and street life');
 /* =================================================================
    ENGINE 15: one car model everywhere, puddles that dry out, people
    who run from a drawn gun, birds, street planting, pay phones, and
@@ -15529,6 +15542,7 @@ const CAM_ALTS15 = {
 let camAngleIdx15 = 0;
 let camAutoAngleT15 = 0;
 let freeLook15 = false;
+const freeCam15 = { on: false, pos: new T.Vector3(), look: new T.Vector3() };
 let freeYaw15 = 0, freePitch15 = 0.28, freeDist15 = 3.8;
 let freeLookDrag15 = null;
 const freePointers15 = new Map();
@@ -15577,7 +15591,7 @@ if (typeof canvas !== 'undefined' && canvas) {
      over the canvas, so a canvas-only listener never heard the finger and Free Look seemed dead */
   addEventListener('pointerdown', e => {
     if (!freeLook15 || !(me15 && me15.phase !== 'exit')) return;
-    if (e.target && e.target.closest && e.target.closest('button, #home15, #pad, #stick, #lucia-bar, .dlg, #ask, #pause')) return;
+    if (e.target && e.target.closest && e.target.closest('button, #home15, #pad, #stick, #lucia-bar, #deckLeft, .dlg, #ask, #pause')) return;
     freePointers15.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (freePointers15.size === 1) {
       freeLookDrag15 = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -15627,7 +15641,7 @@ if (typeof canvas !== 'undefined' && canvas) {
 
   /* a touch fallback, used only while no pointer drag is running, so a drag is never counted twice */
   let tDrag15 = null;
-  const skipT15 = e => e.target && e.target.closest && e.target.closest('button, input, #home15, #pad, #stick, #lucia-bar, #luciaStick, #ask, #pause');
+  const skipT15 = e => e.target && e.target.closest && e.target.closest('button, input, #home15, #pad, #stick, #lucia-bar, #deckLeft, #ask, #pause');
   document.addEventListener('touchstart', e => {
     if (!freeLook15 || !(me15 && me15.phase !== 'exit') || skipT15(e) || freePointers15.size) return;
     const t = e.touches[0]; if (t) tDrag15 = { x: t.clientX, y: t.clientY, n: e.touches.length, pinch: e.touches.length > 1 ? Math.hypot(e.touches[1].clientX - t.clientX, e.touches[1].clientY - t.clientY) : 0 };
@@ -15741,7 +15755,7 @@ function resolveHomePair15(raw) {
     adjPiece = findNearFurn15(p, 'armchair', 4.4, p) || findNearFurn15(p, 'sofa', 4.8, p);
   }
 
-  const label = mode === 'watch_tv' ? 'Watch TV on the couch' : mode === 'dine' ? 'Sit at the table' : (USE15[p.id] ? USE15[p.id][0] : 'Use');
+  const label = mode === 'watch_tv' ? 'Watch TV on the couch' : mode === 'dine' ? 'Sit down for dinner' : (USE15[p.id] ? USE15[p.id][0] : 'Use');
   const actBanner = mode === 'watch_tv' ? 'Relaxing on the couch' : mode === 'dine' ? 'Dinner for two' : (USE15[p.id] ? USE15[p.id][4] : '');
   const herLine = pick(HOME_LINES15[mode] || HOME_LINES15.lounge);
   return { p, raw, mode, focusP, pairTable, oppChair, adjPiece, label, actBanner, herLine, cam: CAM_SPECS15[mode] || CAM_SPECS15.lounge };
@@ -17189,12 +17203,22 @@ updateCamera = dt => {
   camTargetLook15.set(lx, ly, lz);
 
   const ease = freeLook15 ? Math.min(1, dt * 11) : smooth14(camK15);
-  camera.position.lerp(camTargetPos15, ease);
-
-  /* smoothly blend lookAt direction from the gameplay camera target without snapping */
-  camCurLook15.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(Math.max(2, dist)).add(camera.position);
-  camSmoothLook15.copy(camCurLook15).lerp(camTargetLook15, freeLook15 ? Math.min(1, dt * 14) : ease);
-  camera.lookAt(camSmoothLook15);
+  if (freeLook15) {
+    /* Free Look keeps its own smoothed camera: it never starts from the gameplay camera's spot for this
+       frame (which moves with breathing, shake and collisions), so the view stays perfectly steady */
+    if (!freeCam15.on) { freeCam15.on = true; freeCam15.pos.copy(camera.position); camCurLook15.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(Math.max(2, dist)).add(camera.position); freeCam15.look.copy(camCurLook15); }
+    freeCam15.pos.lerp(camTargetPos15, ease);
+    freeCam15.look.lerp(camTargetLook15, Math.min(1, dt * 14));
+    camera.position.copy(freeCam15.pos);
+    camera.lookAt(freeCam15.look);
+  } else {
+    freeCam15.on = false;
+    camera.position.lerp(camTargetPos15, ease);
+    /* smoothly blend lookAt direction from the gameplay camera target without snapping */
+    camCurLook15.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(Math.max(2, dist)).add(camera.position);
+    camSmoothLook15.copy(camCurLook15).lerp(camTargetLook15, ease);
+    camera.lookAt(camSmoothLook15);
+  }
 
   /* subtle cinematic FOV tightening during preset cutscene; neutral crisp zoom in Free Look */
   const wantFov = freeLook15 ? 64 : lerp(camOutFov15, cfg.fov, ease);
@@ -18484,7 +18508,7 @@ const ACT_ONE_JOBS = MISSIONS.length;
     } else speedSig = '';
   };
 }
-await loadStep(16, 57, 'Upgrading Saltline');
+await loadStep(16, 61, 'Upgrading Saltline');
 /* ================================================================================
    WORLD UPGRADE:
    - Expanded parking lots around malls & painted empty parking lines in open areas
@@ -20143,7 +20167,7 @@ await loadStep(16, 57, 'Upgrading Saltline');
     playerPos: [P.x, P.y, P.z],
   });
 }
-await loadStep(17, 57, 'Ghost afterlife and hospital wake-up');
+await loadStep(17, 61, 'Ghost afterlife and hospital wake-up');
 /* =================================================================
    GHOST AFTERLIFE & CALDER GENERAL HOSPITAL RECOVERY
    After dying: player separates into a light-blue see-through ghost
@@ -21155,7 +21179,7 @@ await loadStep(17, 57, 'Ghost afterlife and hospital wake-up');
     skipWakeUp: () => { if (ghostPhase === 'wakeup') finishHospitalWakeUp(); },
   };
 }
-await loadStep(18, 57, 'Holiday lights and decor');
+await loadStep(18, 61, 'Holiday lights and decor');
 /* =================================================================
    HOLIDAY MODULE: indoor decorated Christmas tree (NO electric lights
    inside — lights exist strictly outside!), outdoor house/street/
@@ -22850,7 +22874,7 @@ await loadStep(18, 57, 'Holiday lights and decor');
     setMode: m => { if (H_MODES.includes(m)) { hCfg.mode = m; persist(); syncPanelUI(); } },
   };
 })();
-await loadStep(19, 57, 'Pool and ocean swimming');
+await loadStep(19, 61, 'Pool and ocean swimming');
 /* Improved swimming animations for Player, Lucia, Biscuit (dog14), and adopted pet
    in the home pool (POOL), waterpark pools (WP.pools), and the South Beach sea. */
 (() => {
@@ -23180,7 +23204,7 @@ await loadStep(19, 57, 'Pool and ocean swimming');
     petState,
   };
 })();
-await loadStep(20, 57, 'Gas stations and traffic');
+await loadStep(20, 61, 'Gas stations and traffic');
 /* Five full-service gas stations placed in verified open areas around Saltline City,
    complete with flush connecting asphalt roads, illuminated canopies, convenience marts,
    price pylons, interactive refuel/repair, and AI traffic visiting in and out. */
@@ -23811,7 +23835,7 @@ await loadStep(20, 57, 'Gas stations and traffic');
     roads: stationRoads,
   };
 })();
-await loadStep(21, 57, 'Beach holiday decor and fireworks');
+await loadStep(21, 61, 'Beach holiday decor and fireworks');
 /* Beach Christmas decorations (glowing trees, presents, pier festoon arches, candy-cane ramp posts,
    sandman, reindeer) plus huge 15-second aerial fireworks every night at 10pm (clock >= 1320). */
 (() => {
@@ -24565,7 +24589,7 @@ await loadStep(21, 57, 'Beach holiday decor and fireworks');
     mailboxesHit: mailboxes.filter(m => m.hit).length,
   });
 })();
-await loadStep(22, 57, 'Upgrading optics and weapons');
+await loadStep(22, 61, 'Upgrading optics and weapons');
 /* ================================================================================
    SCOPES, OPTICS, AIMING & FIRING UPGRADE:
    - Upgraded precision optics for scoped rifles (adjustable zoom via Q / mouse
@@ -24917,7 +24941,7 @@ await loadStep(22, 57, 'Upgrading optics and weapons');
     vapors: vaporTrails.length,
   });
 }
-await loadStep(23, 57, 'Adding biker ragdoll physics');
+await loadStep(23, 61, 'Adding biker ragdoll physics');
 /* ================================================================================
    BIKER & BIKE RAGDOLL PHYSICS:
    When a cyclist or motorcycle/bicycle rider is struck by a car, bullet, blast,
@@ -25372,7 +25396,7 @@ await loadStep(23, 57, 'Adding biker ragdoll physics');
     respawning: respawnQueue.length,
   });
 }
-await loadStep(24, 57, 'Adding bird hunting effects');
+await loadStep(24, 61, 'Adding bird hunting effects');
 /* ================================================================================
    SHOOTABLE BIRDS WITH 3 KILL ANIMATIONS, FEATHERS & FLYING PARTS:
    Lets players shoot pigeons, gulls, cardinals (birds15), and high sky gulls
@@ -25719,7 +25743,7 @@ await loadStep(24, 57, 'Adding bird hunting effects');
     spirals: spirals.length,
   });
 }
-await loadStep(25, 57, 'Adding map teleport and drop animations');
+await loadStep(25, 61, 'Adding map teleport and drop animations');
 /* =================================================================
    MAP TELEPORT, 3-FT DROP & 5 STUMBLE ANIMATIONS
    Tapping any location on the map (#bigmap) or location list moves
@@ -26097,7 +26121,7 @@ await loadStep(25, 57, 'Adding map teleport and drop animations');
     names: STUMBLE_NAMES,
   };
 })();
-await loadStep(26, 57, 'Upgrading home TV, bath, and lighting');
+await loadStep(26, 61, 'Upgrading home TV, bath, and lighting');
 /* =================================================================
    HOME EXPERIENCE UPGRADE
    - Live animated TV screen CanvasTexture (5 channels!) attached to
@@ -26590,7 +26614,7 @@ await loadStep(26, 57, 'Upgrading home TV, bath, and lighting');
     get bedBlend() { return bedBlend; },
   };
 })();
-await loadStep(27, 57, 'Adding Lucia touch and ragdoll physics');
+await loadStep(27, 61, 'Adding Lucia touch and ragdoll physics');
 /* =================================================================
    LUCIA SOLID TOUCH / BUMP & 3D RAGDOLL PHYSICS
    - Solid player-to-Lucia collision so you can walk into, touch, and
@@ -26993,7 +27017,7 @@ await loadStep(27, 57, 'Adding Lucia touch and ragdoll physics');
     get lastPos() { return { x: lastMateX, z: lastMateZ }; },
   };
 })();
-await loadStep(28, 57, 'Upgrading vehicle entry, traffic flow, and crowds');
+await loadStep(28, 61, 'Upgrading vehicle entry, traffic flow, and crowds');
 /* ============================================================================
    ENTRY CINEMATICS, COLLISION-AVOIDANCE TRAFFIC, 30s TOWING & PED REACTIONS
    1. Lucia always sits inside the cabin passenger seat next to the driver,
@@ -27888,7 +27912,7 @@ await loadStep(28, 57, 'Upgrading vehicle entry, traffic flow, and crowds');
     triggerTowNow: c => { if (c) { c.abandonedT = TOW_DELAY_SEC; startTowJob(c); } },
   };
 })();
-await loadStep(29, 57, 'Optimizing render pipeline');
+await loadStep(29, 61, 'Optimizing render pipeline');
 /* ================================================================================
    PIPELINE: Streaming, light-pooling, reflection-gating, spatial chunk culling,
    and frame-budget controller so Saltline runs smoothly while flying AND at home
@@ -28403,7 +28427,7 @@ await loadStep(29, 57, 'Optimizing render pipeline');
     totalChunks: streamList.length,
   });
 })();
-await loadStep(30, 57, 'Upgrading police pursuit & heavy arsenal');
+await loadStep(30, 61, 'Upgrading police pursuit & heavy arsenal');
 /* =====================================================================
    LAW ENFORCEMENT OVERHAUL, TRAFFIC YIELDING, TRACK-AND-FIND RADAR,
    IMPROVED POLICE CARS, HEAVY ARSENAL (MG / MINIGUN / BAZOOKA / GRENADE),
@@ -30322,7 +30346,7 @@ await loadStep(30, 57, 'Upgrading police pursuit & heavy arsenal');
     get maxHp() { return TARGET_HP; },
   };
 }
-await loadStep(31, 57, 'Adding blast ragdoll & vehicle impact physics');
+await loadStep(31, 61, 'Adding blast ragdoll & vehicle impact physics');
 /* =====================================================================
    SUPER UNIQUE RAGDOLL EXPLOSION & VEHICLE BLAST PHYSICS SYSTEM
    - Every explosion computes a blast profile scaled by size, power, and
@@ -31036,7 +31060,7 @@ await loadStep(31, 57, 'Adding blast ragdoll & vehicle impact physics');
     trigger: (x, y, z, r = 10, p = 320) => triggerBlastPhysics(x, y, z, r, p, null),
   };
 }
-await loadStep(32, 57, 'Syncing weapon ammo & gunplay FX');
+await loadStep(32, 61, 'Syncing weapon ammo & gunplay FX');
 /* =====================================================================
    WEAPON AMMO INTEGRITY + GUNPLAY VFX & ANIMATION UPGRADE
    - Canonical mag/reserve ammo table for ALL weapons (0..16), fixing
@@ -31549,7 +31573,7 @@ await loadStep(32, 57, 'Syncing weapon ammo & gunplay FX');
     onShot: f => shotHooks.push(f),
   };
 }
-await loadStep(33, 57, 'Adding Lucia commands & parkour moves');
+await loadStep(33, 61, 'Adding Lucia commands & parkour moves');
 /* =====================================================================
    LUCIA ACTION BAR (Stay / Follow / Attack) + JUMP & ROLL ANIMATIONS
    - Separate 3-button strip positioned just above the bottom bar.
@@ -31960,7 +31984,7 @@ await loadStep(33, 57, 'Adding Lucia commands & parkour moves');
   /* Initial sync */
   syncLuciaBar();
 })();
-await loadStep(34, 57, 'Setting up drone chase camera');
+await loadStep(34, 61, 'Setting up drone chase camera');
 /* =====================================================================
    CINEMATIC DRONE CHASING CAMERA FOR DRIVING
    - Smooth aerial drone follow that breathes organically closer and
@@ -32192,7 +32216,7 @@ await loadStep(34, 57, 'Setting up drone chase camera');
 
   window.__droneCam = dc;
 })();
-await loadStep(35, 57, 'Connecting Saltline Online');
+await loadStep(35, 61, 'Connecting Saltline Online');
 /* ================================================================================
    SALTLINE ONLINE — FIREBASE AUTH, PERSISTENT ACCOUNTS (AI STUDIO + NETLIFY),
    LIVE MULTIPLAYER MAP & 3D AVATARS, PHONE COMMUNICATION & LARGE SPEECH BUBBLES
@@ -33702,15 +33726,26 @@ await loadStep(35, 57, 'Connecting Saltline Online');
     const px = P.x || 0, py = P.y || 0, pz = P.z || 0;
     const fy = P.yaw || 0;
 
-    /* one continuous, slow camera pan of about six seconds: from high over the city, drifting
-       round and down until it comes to rest in front of you at your home, with you facing it */
-    if (!introCine.angles) { introCine.angles = [fy]; introCine.dur = 6.2; }
+    /* the opening: a low camera flyby around your house, then it glides down and settles in front of you,
+       with you facing it. There is no high bird's-eye shot of the city. */
+    if (!introCine.angles) { introCine.angles = [fy]; introCine.dur = 7.4; }
     if (t >= introCine.dur) { endIntroCine(); return; }
-    const u = t / introCine.dur, ease = u * u * (3 - 2 * u);
-    const a = fy + lerp(-1.05, 0, ease);                       /* the pan: a slow third of a turn */
-    const dist = lerp(95, 5.2, Math.pow(ease, .85)), h = lerp(62, 1.9, Math.pow(ease, .9));
-    let cx = px + Math.sin(a) * dist, cy = py + h, cz = pz + Math.cos(a) * dist;
-    const lx = px + Math.sin(fy) * lerp(18, 0, ease), ly = py + lerp(6, 1.5, ease), lz = pz + Math.cos(fy) * lerp(18, 0, ease);
+    const hx = typeof HM !== 'undefined' ? HM.cx : px, hz = typeof HM !== 'undefined' ? HM.cz : pz;
+    const FLY = 4.4, sm_ = k => k * k * (3 - 2 * k);
+    /* where the flyby ends is where the glide begins, so the two join without a cut */
+    const endA = fy + .9, startA = endA - 2.3;
+    const orbit = (k) => { const a = lerp(startA, endA, k); return [hx + Math.sin(a) * 27, lerp(13, 9.5, k), hz + Math.cos(a) * 27]; };
+    let cx, cy, cz, lx, ly, lz;
+    if (t < FLY) {
+      const k = sm_(t / FLY); [cx, cy, cz] = orbit(k);
+      lx = lerp(hx, px, k * .35); ly = lerp(4.2, 3.2, k); lz = lerp(hz, pz, k * .35);
+    } else {
+      const k = sm_((t - FLY) / (introCine.dur - FLY)), [ox, oy, oz] = orbit(1);
+      const fx = px + Math.sin(fy) * 5.2, fz = pz + Math.cos(fy) * 5.2;
+      cx = lerp(ox, fx, k); cy = lerp(oy, py + 1.9, k); cz = lerp(oz, fz, k);
+      lx = lerp(lerp(hx, px, .35), px, k); ly = lerp(3.2, py + 1.5, k); lz = lerp(lerp(hz, pz, .35), pz, k);
+    }
+    const u = t / introCine.dur;
     if (u > .55 && u < .95) cineCard.classList.add('on'); else cineCard.classList.remove('on');
     if (introCine.shotIdx !== 0) { introCine.shotIdx = 0; triggerCutFlash(); }
 
@@ -33798,7 +33833,7 @@ await loadStep(35, 57, 'Connecting Saltline Online');
     sendBubble: (text, toUid = 'all') => sendChatMessage(text, toUid, toUid === 'all' ? 'All Players' : 'Player'),
   };
 })();
-await loadStep(36, 57, 'Tracers and muzzle blasts');
+await loadStep(36, 61, 'Tracers and muzzle blasts');
 /* =====================================================================
    GUN VISUALS AND HANDLING
    - Every gun class leaves its own tracer colour, thickness, speed and
@@ -34179,7 +34214,7 @@ try {
 
   window.__wallDamage = { get spots() { return spots.size; }, wallHit, blastWalls, chunk, puffDust };
 } catch (e) { console.error('wall-damage: this feature failed to start and is off', e); }
-await loadStep(37, 57, 'HD sound');
+await loadStep(37, 61, 'HD sound');
 /* =====================================================================
    HD AUDIO
    Every sound in the game is made in code, so "HD" here means better
@@ -34562,7 +34597,7 @@ try {
   setup();
   HD.playBuf = playBuf;
 } catch (e) { console.error('hd-audio: this feature failed to start and is off', e); }
-await loadStep(38, 57, 'Police waves and barricades');
+await loadStep(38, 61, 'Police waves and barricades');
 /* =====================================================================
    POLICE UPGRADE
    Builds on law-arsenal.js (its waves, tracking and property siege):
@@ -34986,38 +35021,51 @@ try {
 
   window.__policeUpgrade = { get plan() { return plan; }, barricades, choppers, placeBarricade, launchChopper, copBlast, get siege() { return siege; } };
 } catch (e) { console.error('police-upgrade: this feature failed to start and is off', e); }
-/* ---------- Lucia's three buttons live inside the bottom HUD, right above the thumbstick ----------
-   On touch screens the STAY, FOLLOW and ATTACK buttons are moved out of the
-   floating bar and into the bottom HUD itself: a small row in the same column
-   as the thumbstick, directly above it. They are part of the HUD's own layout
-   rather than floating over it, so the browser gives them their own space:
-   they can't cover the thumbstick, the stats or the button pad, and nothing
-   else covers them. The row takes no extra room, because the thumbstick
-   column is shorter than the button pad beside it.
-   Off is an outline with no colour; on is filled with the button's colour
-   (STAY yellow, FOLLOW teal, ATTACK red). */
+/* ---------- Lucia's three buttons: in the empty slot left of JUMP, in the bottom HUD ----------
+   On touch screens the ATTACK, STAY and DEFEND buttons move out of the floating bar and into the
+   bottom HUD's own layout. The left part of the HUD becomes a column the same height as the button
+   pad: on top, a row with the three buttons, level with the JUMP, ROLL, GUN, LOAD, FOCUS row and the
+   same height as JUMP; under it, the thumbstick and the HP/STM/HUN/FOC panel. The row fills the width
+   from the left edge of the screen to just left of JUMP, the three buttons share it evenly, and each
+   has its icon and its name. Nothing sits on top of them and they cover nothing, because they have
+   their own place in the layout. Off is an outline; on is filled with the button's colour
+   (ATTACK red, STAY yellow, DEFEND teal). */
 try {
   const bar = $('lucia-bar'), app = $('app');
   if (bar && app) {
-    const col = document.createElement('div'); col.id = 'luciaStick';
+    const left = document.createElement('div'); left.id = 'deckLeft';
     const row = document.createElement('div'); row.id = 'luciaRow';
-    col.appendChild(row);
+    const low = document.createElement('div'); low.id = 'deckLow';
+    left.append(row, low);
+    const ORDER = ['rush', 'hold', 'follow'], NAME = { rush: 'ATTACK', hold: 'STAY', follow: 'DEFEND' };
     const place = FXM.guard('lucia dock', () => {
-      const touch = app.classList.contains('istouch'), deck = $('deck'), stick = $('stick');
+      const touch = app.classList.contains('istouch'), deck = $('deck'), stick = $('stick'), stats = $('bars');
       const ok = !!(touch && deck && stick);
       document.body.classList.toggle('lucia-in-deck', ok);
       const isBtn = e => e && e.classList && e.classList.contains('lb-btn');
       const btns = [...bar.children, ...row.children].filter(isBtn);
       if (!ok) {
-        /* a keyboard and mouse: the buttons go back into their own bar */
-        for (const b of btns) if (b.parentNode !== bar) bar.appendChild(b);
-        if (col.parentNode) { if (stick && stick.parentNode === col) col.parentNode.insertBefore(stick, col); col.parentNode.removeChild(col); }
+        /* a keyboard and mouse: everything goes back where it was */
+        for (const b of btns) { if (b.parentNode !== bar) bar.appendChild(b); const sp = b.querySelector('span'); if (sp && sp.dataset.was) sp.textContent = sp.dataset.was; }
+        if (left.parentNode) {
+          const d = left.parentNode;
+          if (stick && stick.parentNode === low) d.insertBefore(stick, left);
+          if (stats && stats.parentNode === low) d.insertBefore(stats, left);
+          d.removeChild(left);
+        }
         return;
       }
-      /* the thumbstick column: the row of buttons, then the stick */
-      if (stick.parentNode !== col) { if (stick.parentNode) stick.parentNode.insertBefore(col, stick); col.appendChild(stick); }
-      if (col.parentNode !== deck) deck.prepend(col);
-      for (const b of btns) if (b.parentNode !== row) row.appendChild(b);
+      /* the left column: Lucia's row on top, the thumbstick and the stats panel under it */
+      if (left.parentNode !== deck) deck.insertBefore(left, deck.firstChild);
+      if (stick.parentNode !== low) low.appendChild(stick);
+      if (stats && stats.parentNode !== low) low.appendChild(stats);
+      if (stick.parentNode === low && low.firstChild !== stick) low.insertBefore(stick, low.firstChild);
+      btns.sort((a, b) => ORDER.indexOf(a.dataset.order) - ORDER.indexOf(b.dataset.order));
+      for (const b of btns) {
+        if (b.parentNode !== row || row.lastChild !== b) row.appendChild(b);
+        const sp = b.querySelector('span'); const nm = NAME[b.dataset.order];
+        if (sp && nm && sp.textContent !== nm) { if (!sp.dataset.was) sp.dataset.was = sp.textContent; sp.textContent = nm; }
+      }
       row.classList.toggle('show', bar.classList.contains('show'));
     });
     addEventListener('resize', place);
@@ -35029,7 +35077,7 @@ try {
     window.__luciaDock = { place, get inDeck() { return document.body.classList.contains('lucia-in-deck'); } };
   }
 } catch (e) { console.error('lucia-dock: this feature failed to start and is off', e); }
-await loadStep(39, 57, 'Top HUD tidy-up');
+await loadStep(39, 61, 'Top HUD tidy-up');
 /* ---------- Top HUD tidy-up on touch screens ----------
    - The four quick gun buttons (MG, MINI, RPG, NADE) are gone; those guns are
      still picked with the GUN button and the weapon wheel.
@@ -35344,7 +35392,7 @@ try {
   tick = dt => { _tickHL(dt); if (state === 'play' || state === 'down') updateHL(Math.min(.05, Math.max(.001, dt || .016))); };
   window.__headlights = { get highBeam() { return highBeam; }, slots };
 } catch (e) { console.error('headlights: this feature failed to start and is off', e); }
-await loadStep(40, 57, 'Home damage and repair');
+await loadStep(40, 61, 'Home damage and repair');
 /* =====================================================================
    HOME DAMAGE AND REPAIR
    Your house (engine10's Residence) now takes damage piece by piece:
@@ -35696,7 +35744,7 @@ try {
   const _tickEX = tick, exStep = FXM.guard('extras', dt => { stepRoom(dt); stepGearHud(dt); stepFires(dt); });
   tick = raw => { _tickEX(raw); exStep(Math.min(.05, Math.max(.001, raw || .016))); };
 } catch (e) { console.error('extras: this feature failed to start and is off', e); }
-await loadStep(41, 57, 'Parks and buildings for empty lots');
+await loadStep(41, 61, 'Parks and buildings for empty lots');
 /* =====================================================================
    CITY FILL: parks and buildings for the empty lots
    At start-up this scans the land on a 20 m grid for ground that has
@@ -35811,7 +35859,7 @@ try {
   if (litMats.length) daemon('cityfill-lights', 2, () => { const k = clamp((darkness() - .25) * 2, 0, 1) * .9; for (const m of litMats) m.emissiveIntensity = k; });
   window.__cityFill = made;
 } catch (e) { console.error('city-fill: this feature failed to start and is off', e); }
-await loadStep(42, 57, 'Glass and blood');
+await loadStep(42, 61, 'Glass and blood');
 /* =====================================================================
    BREAKING GLASS AND BLOOD SPLATTERS
    Glass: every break now throws shards of three shapes along the hit,
@@ -36017,7 +36065,7 @@ try {
   tick = dt => { _tickGB(dt); if (state === 'play' || state === 'down') stepGB(Math.min(dt, .05)); };
   window.__glassBlood = { burst, splat, get shards() { return shards.reduce((n, a) => n + a.filter(s => s.t > 0).length, 0); }, get carpet() { return carpet.length; } };
 } catch (e) { console.error('glass-blood: this feature failed to start and is off', e); }
-await loadStep(43, 57, 'Pro aim');
+await loadStep(43, 61, 'Pro aim');
 /* =====================================================================
    PRO AIM
    Holding AIM now zooms in on what you point at, like a real shooter:
@@ -36114,7 +36162,7 @@ try {
   };
   window.__proAim = { get target() { return target; }, get locked() { return locked; }, get zoom() { return zoomFov; } };
 } catch (e) { console.error('pro-aim: this feature failed to start and is off', e); }
-await loadStep(44, 57, 'Comic police chases');
+await loadStep(44, 61, 'Comic police chases');
 /* =====================================================================
    COMIC POLICE CHASES, LOUDSPEAKER AND THE NEGOTIATOR
    - Chases look and sound like a cartoon: POW / BAM / WHAM / SCREECH /
@@ -36369,7 +36417,7 @@ try {
   tick = dt => { _tickCP(dt); if (state === 'play' || state === 'down') stepAll(Math.min(dt, .05)); };
   window.__comicPolice = { pop, TOON, get negotiator() { return neg.on; }, speak: (t) => speak(t, 1), endNegotiator };
 } catch (e) { console.error('comic-police: this feature failed to start and is off', e); }
-await loadStep(45, 57, 'Saltline State Prison');
+await loadStep(45, 61, 'Saltline State Prison');
 /* =====================================================================
    SALTLINE STATE PRISON (80 parts: 50 below, and 30 more in the second list)
    A new district past the far west edge, reached by a causeway from the
@@ -36764,7 +36812,7 @@ try {
     parts: 80,
   };
 } catch (e) { console.error('prison: this feature failed to start and is off', e); }
-await loadStep(46, 57, 'Arrests and booking');
+await loadStep(46, 61, 'Arrests and booking');
 /* =====================================================================
    ARRESTS: CUFFS, THE RIDE, PROCESSING, RELEASE
    Police can now arrest you:
@@ -36953,7 +37001,7 @@ try {
   tick = dt => { _tickAR(dt); stepG(Math.min(dt, .05)); };
   window.__arrest = { surrender, get busy() { return !!S.stage; }, get stage() { return S.stage; }, state: S, skip: () => { if (S.stage === 'process') { stepI = steps.length; showStep(); } } };
 } catch (e) { console.error('arrest: this feature failed to start and is off', e); }
-await loadStep(47, 57, 'SWAT and the command post');
+await loadStep(47, 61, 'SWAT and the command post');
 /* =====================================================================
    HEAVY POLICE: ENFORCER TRUCKS, SWAT TRANSPORTERS, THE COMMAND POST,
    NEGOTIATION BREAKS AND A WAY OUT
@@ -37252,7 +37300,7 @@ try {
   clearCops = () => { _clearCopsSW(); teams.length = 0; if (cmd.on) teardown(false); cmd.gone = false; };
   window.__swatCommand = { teams, cmd, nb, deploy, makeHeavy, startBreak, markExit };
 } catch (e) { console.error('swat-command: this feature failed to start and is off', e); }
-await loadStep(48, 57, 'Police tactics and breaching');
+await loadStep(48, 61, 'Police tactics and breaching');
 /* =====================================================================
    POLICE GO IN AFTER YOU, AND THEIR TACTICS CHANGE WITH THEIR NUMBERS
    - Buildings: hide inside a shop, office or flat while wanted and the
@@ -37426,7 +37474,7 @@ try {
   tick = dt => { _tickPB(dt); if (state === 'play') stepAll(Math.min(dt, .05)); };
   window.__policeBreach = { bld, home, tac };
 } catch (e) { console.error('police-breach: this feature failed to start and is off', e); }
-await loadStep(49, 57, 'Hospital staff');
+await loadStep(49, 61, 'Hospital staff');
 /* =====================================================================
    CALDER GENERAL: A LIVING WARD AND A BEDSIDE TEAM WHEN YOU WAKE UP
    - Staff move through the ward: a nurse pushing a patient in a
@@ -37490,7 +37538,7 @@ try {
   tick = dt => { _tickHL(dt); stepG(Math.min(dt, .05)); };
   window.__hospitalLife = { walkers, bedside };
 } catch (e) { console.error('hospital-life: this feature failed to start and is off', e); }
-await loadStep(50, 57, 'Lucia commando');
+await loadStep(50, 61, 'Lucia commando');
 /* =====================================================================
    LUCIA THE COMMANDO (the ATTACK order)
    On ATTACK Lucia no longer runs straight at the nearest enemy. She:
@@ -37628,7 +37676,7 @@ try {
   };
   window.__luciaCommando = cm;
 } catch (e) { console.error('lucia-commando: this feature failed to start and is off', e); }
-await loadStep(51, 57, 'Prison or a job');
+await loadStep(51, 61, 'Prison or a job');
 /* ---------- The job card: prison, or a job ----------
    The game no longer opens on a job offer. The first time the player
    commits a crime, and every time after that when the police would arrest
@@ -37745,7 +37793,7 @@ try {
   };
   window.__jobCard = { offer, get open() { return open; }, get busy() { return open || retryT > 0 || retryAfterDown || firstT > 0; } };
 } catch (e) { console.error('job-card: this feature failed to start and is off', e); }
-await loadStep(52, 57, 'Courts, cafes and lights by the parks');
+await loadStep(52, 61, 'Courts, cafes and lights by the parks');
 /* ---------- Park life: courts, a cafe, more green, paths, benches and lights ----------
    Beside every park (the city's park blocks and the parks in the open lots)
    this adds, where there is free ground next to it:
@@ -37949,9 +37997,9 @@ try {
   const spotsMap = placed;
   drawCity = (g, s) => { _drawCityPL(g, s); g.fillStyle = '#6fa866'; for (const u of spotsMap) g.fillRect(u.x0, u.z0, u.x1 - u.x0, u.z1 - u.z0); };
 
-  window.__parkLife = { parks: parks.length, courts, cafes: cafesN, lawns, lamps: lampsAt.length };
+  window.__parkLife = { parks: parks.length, courts, cafes: cafesN, lawns, lamps: lampsAt.length, placed };
 } catch (e) { console.error('park-life: this feature failed to start and is off', e); }
-await loadStep(53, 57, 'Saltline International Airport');
+await loadStep(53, 61, 'Saltline International Airport');
 /* ---------- Saltline International Airport ----------
    A new island off the north shore, reached by a causeway road from the
    east district (and listed under Travel on the phone). It has:
@@ -38176,7 +38224,7 @@ try {
   tick = dt => { _tickAP(dt); stepAll(dt); };
   window.__airport = { get flight() { return flight ? { t: flight.t, dur: flight.dur, to: flight.name } : null; }, flights: FLIGHTS.map(f => [f[0], f[1], f[2]]), ticketDesk, bounds: { x0: X0, x1: X1, z0: Z0, z1: Z1 }, desk: { x: 610, z: TZ1 + 7 } };
 } catch (e) { console.error('airport: this feature failed to start and is off', e); }
-await loadStep(54, 57, 'Your own songs and videos on the TV, and TV from bed');
+await loadStep(54, 61, 'Your own songs and videos on the TV, and TV from bed');
 /* ---------- Your own MP3s and videos on the TV, and TV from bed ----------
    1. The music player gets a "TV: MP3s and videos" button. Pick MP3s or
       videos from the phone (several at once is fine) and they play in order:
@@ -38197,12 +38245,15 @@ try {
   const vtex = new T.VideoTexture(vid); vtex.colorSpace = T.SRGBColorSpace;
   const isVideo = () => list[at] && list[at].video;
   const box_ = document.createElement('div'); box_.id = 'mediaTV'; box_.hidden = true;
-  box_.innerHTML = '<div class="mtvScreen"></div><div class="mtvRow"><b class="mtvName"></b><button data-a="play">Pause</button><button data-a="next">Next</button><button data-a="close">Close</button></div>';
+  /* the picture never shows in a window of its own: at home it is on the TVs, anywhere else on your wrist watch.
+     This bar only holds the buttons. The video element sits off screen so the browser keeps decoding it. */
+  box_.innerHTML = '<div class="mtvRow"><b class="mtvName"></b><button data-a="play">Pause</button><button data-a="next">Next</button><button data-a="wrist">Watch</button><button data-a="close">Close</button></div>';
   document.body.appendChild(box_);
-  box_.querySelector('.mtvScreen').appendChild(vid);
+  const hold = document.createElement('div'); hold.id = 'mediaHold'; hold.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden;z-index:-1';
+  hold.appendChild(vid); document.body.appendChild(hold);
   const nameEl = box_.querySelector('.mtvName'), playBtn = box_.querySelector('[data-a="play"]');
   box_.addEventListener('pointerdown', e => e.stopPropagation());
-  box_.onclick = e => { const a = e.target && e.target.dataset && e.target.dataset.a; if (a === 'play') togglePlay(); else if (a === 'next') next(); else if (a === 'close') stopAll(); };
+  box_.onclick = e => { const a = e.target && e.target.dataset && e.target.dataset.a; if (a === 'play') togglePlay(); else if (a === 'next') next(); else if (a === 'wrist') setWrist(!wrist); else if (a === 'close') stopAll(); };
 
   const duck = on => {
     try {
@@ -38222,7 +38273,7 @@ try {
   }
   const next = () => playAt(at + 1);
   function togglePlay() { if (!list.length) return; if (vid.paused) { vid.play().catch(() => {}); playBtn.textContent = 'Pause'; } else { vid.pause(); playBtn.textContent = 'Play'; } }
-  function stopAll() { vid.pause(); vid.removeAttribute('src'); vid.load(); box_.hidden = true; window.__mediaTVOn = false; duck(false); at = -1; }
+  function stopAll() { setWrist(false); vid.pause(); vid.removeAttribute('src'); vid.load(); box_.hidden = true; window.__mediaTVOn = false; duck(false); at = -1; }
   vid.addEventListener('ended', () => { if (list.length > 1) next(); else { playBtn.textContent = 'Play'; } });
   function addFiles(files) {
     const start = list.length;
@@ -38251,7 +38302,34 @@ try {
     const want = !!(window.__mediaTVOn && isVideo() && !vid.paused);
     if (want !== onTV) { onTV = want; H.mat.map = want ? vtex : H.tex; H.mat.needsUpdate = true; }
     const inside = typeof inHouse === 'function' && inHouse();
-    box_.classList.toggle('onTV', onTV && inside);          /* at home the TV shows it, so the float player shrinks to its buttons */
+    box_.classList.toggle('onTV', onTV && inside);
+    box_.classList.toggle('canWrist', !!(isVideo() && !inside));
+    watchScreen.material = isVideo() && window.__mediaTVOn ? watchVidM : watchOffM;
+    if (wrist && (inside || !isVideo() || !window.__mediaTVOn || P.car)) setWrist(false);
+    fpWatch.visible = !!((wrist || (window.__holoGlasses && window.__holoGlasses.on)) && isVideo() && window.__mediaTVOn && !inside && !P.car);
+  }
+
+  /* ---------- the wrist watch: on your left wrist, and raised into view in first person ---------- */
+  const watchVidM = new T.MeshBasicMaterial({ map: vtex, toneMapped: false }), watchOffM = new T.MeshBasicMaterial({ color: 0x0a0c12 });
+  const strapM = mat(0x1b1d22, { roughness: .6 }), caseM = mat(0x9aa3ad, { metalness: .8, roughness: .25 });
+  const wristW = new T.Group();
+  box(.2, .07, .2, strapM, 0, 0, 0, wristW); box(.16, .04, .13, caseM, .1, 0, 0, wristW);
+  const watchScreen = new T.Mesh(new T.PlaneGeometry(.14, .11), watchOffM); watchScreen.rotation.y = Math.PI / 2; watchScreen.position.set(.121, 0, 0); wristW.add(watchScreen);
+  let wristOn = null;
+  const putWatch = () => { const a = P.mesh && P.mesh.arms && P.mesh.arms[0]; if (!a || wristOn === a) return; wristOn = a; a.add(wristW); wristW.position.set(-.02, -.58, 0); wristW.rotation.set(0, 0, Math.PI); };
+  /* first person: a forearm comes up from the lower left with the watch facing you */
+  const fpWatch = new T.Group(); fpWatch.visible = false; camera.add(fpWatch); if (!camera.parent) scene.add(camera);
+  { const skin = mat(0xd9a77f, { roughness: .7 }), sleeve = mat(0x2a3040, { roughness: .8 });
+    const arm = new T.Group(); arm.position.set(-.2, -.2, -.42); arm.rotation.set(.35, .55, .25); fpWatch.add(arm);
+    box(.09, .09, .34, sleeve, 0, 0, .12, arm); box(.075, .075, .2, skin, 0, 0, -.14, arm);
+    box(.092, .092, .05, strapM, 0, 0, -.08, arm); box(.11, .02, .09, caseM, 0, .05, -.08, arm);
+    const face = new T.Mesh(new T.PlaneGeometry(.1, .078), watchVidM); face.rotation.x = -Math.PI / 2; face.position.set(0, .061, -.08); arm.add(face);
+    fpWatch.traverse(o => { o.renderOrder = 30; if (o.material) { o.material = o.material.clone(); o.material.depthTest = false; } }); }
+  let wrist = false;
+  function setWrist(v) {
+    wrist = !!v && !P.car;
+    const b = box_.querySelector('[data-a="wrist"]'); if (b) b.textContent = wrist ? 'Back' : 'Watch';
+    window.__wristView = wrist;
   }
 
   /* ---------- 2. TV from bed, in first person, with the remote ---------- */
@@ -38303,8 +38381,14 @@ try {
   if (bar) bar.appendChild(watchBtn);
 
   const _updateCameraMT = updateCamera;
+  const lookW = new T.Vector3();
   updateCamera = dt => {
     _updateCameraMT(dt);
+    if (wrist && !bed && state === 'play' && !P.car && !(window.__holoGlasses && window.__holoGlasses.on)) {
+      const yaw = camYaw, pitch = camPitch - .22, ex = P.x + Math.sin(yaw) * .32, ez = P.z + Math.cos(yaw) * .32, ey = (P.y || 0) + 1.62;
+      camera.position.set(ex, ey, ez); lookW.set(ex + Math.sin(yaw) * Math.cos(pitch) * 10, ey - Math.sin(pitch) * 10, ez + Math.cos(yaw) * Math.cos(pitch) * 10); camera.lookAt(lookW);
+      if (P.mesh) P.mesh.visible = false;
+    }
     if (!bed || state !== 'play') return;
     camera.position.lerp(bed.head, Math.min(1, dt * 6));
     camera.lookAt(bed.look);
@@ -38316,12 +38400,15 @@ try {
     watchBtn.hidden = !inBed; watchBtn.textContent = bed ? 'Stop TV' : 'Watch TV';
     if (bed && !inBed) endBedTV();
     if (bed && P.mesh) P.mesh.visible = false;
+    putWatch();
+    if (!wrist && !bed && P.mesh && !P.mesh.visible && window.__wristWas) P.mesh.visible = true;
+    window.__wristWas = wrist;
   });
   const _tickMT = tick;
   tick = dt => { _tickMT(dt); step(); };
-  window.__mediaTV = { addFiles, get playing() { return !!window.__mediaTVOn; }, get list() { return list.map(q => q.name); }, startBedTV, endBedTV, get bed() { return !!bed; } };
+  window.__mediaTV = { addFiles, get playing() { return !!window.__mediaTVOn; }, get list() { return list.map(q => q.name); }, startBedTV, endBedTV, get bed() { return !!bed; }, get wrist() { return wrist; }, setWrist, get fpWatch() { return fpWatch.visible; }, get onWatch() { return watchScreen.material === watchVidM; } };
 } catch (e) { console.error('media-tv: this feature failed to start and is off', e); }
-await loadStep(55, 57, 'Holo glasses');
+await loadStep(55, 61, 'Holo glasses');
 /* ---------- Holo glasses ----------
    A glasses button sits with the buttons at the top right. Put the glasses
    on and the view goes to first person with a holographic overlay. A row of
@@ -38453,7 +38540,7 @@ try {
   tick = dt => { _tickHG(dt); step(dt); };
   window.__holoGlasses = { get on() { return wearing; }, set: setGlasses, cats: () => [...on], toggle: k => { const b = chips.querySelector(`[data-k="${k}"]`); if (b) b.click(); }, get shown() { return pool.filter(d => d.style.display !== 'none').length; } };
 } catch (e) { console.error('holo-glasses: this feature failed to start and is off', e); }
-await loadStep(56, 57, 'Boxing');
+await loadStep(56, 61, 'Boxing');
 /* ================= boxing: fist fights as a proper bout =================
    A fist fight now opens with the two of them shoving each other, then one of them throws the first punch.
    There are three punches, each with its own wind-up, strike and recovery:
@@ -38843,6 +38930,353 @@ await loadStep(56, 57, 'Boxing');
   }
 
   window.__boxing = { get lastEnd() { return bout.lastEnd; }, get on() { return bout.on; }, get phase() { return bout.phase; }, get foe() { return bout.foe; }, me, it, punch: myPunch, end: endBout, LV };
+})();
+await loadStep(57, 61, 'Dinner at home');
+/* ================= dinner at home =================
+   Sitting down at your dining table at home is a meal: two plates with food appear in front of you and
+   whoever sits across from you, you eat (the food on the plate goes down bite by bite) and the meal bar
+   fills all the way up over about eight seconds. Getting up clears the table. */
+(() => {
+  const M = { on: false, spec: null, plates: [], t: 0, start: 0, said: false };
+  const plateM = mat(0xf4f1e8, { roughness: .4 }), foodMs = [cm(0xc9762f), cm(0x4f9a3a), cm(0xe8c15a), cm(0x9b3b2a)];
+  const plateG = new T.CylinderGeometry(.19, .16, .03, 18), bowlG = new T.SphereGeometry(.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  function plateAt(tbl, tx, tz) {
+    /* on the table top, 0.38 m in from its centre toward where the diner sits, kept on the top */
+    const top = (tbl.y || 0) + .855, dx = tx - tbl.x, dz = tz - tbl.z, d = Math.hypot(dx, dz) || 1;
+    const r = tbl.r || 0, c = Math.cos(r), s = Math.sin(r);
+    let lx = (dx * c - dz * s) / d * .38, lz = (dx * s + dz * c) / d * .38;
+    lx = clamp(lx * 2.2, -.85, .85); lz = clamp(lz, -.38, .38);
+    const g = new T.Group();
+    g.position.set(tbl.x + lx * c + lz * s, top, tbl.z - lx * s + lz * c);
+    g.add(new T.Mesh(plateG, plateM));
+    const food = new T.Group(); food.position.y = .02; g.add(food);
+    for (let i = 0; i < 3; i++) { const m = new T.Mesh(bowlG, foodMs[(i + (tx > tbl.x ? 1 : 0)) % foodMs.length]); m.position.set((i - 1) * .07, 0, (i % 2) * .05 - .02); m.scale.set(.8, .55, .8); food.add(m); }
+    scene.add(g); return { g, food };
+  }
+  function clear() { for (const p of M.plates) scene.remove(p.g); M.plates = []; M.on = false; M.spec = null; }
+  function start(spec) {
+    clear(); M.on = true; M.spec = spec; M.t = 0; M.start = save.food; M.said = false;
+    const tbl = spec.pairTable; if (!tbl) return;
+    const mine = spec.p || P; M.plates.push(plateAt(tbl, mine.x, mine.z));
+    if (spec.oppChair) M.plates.push(plateAt(tbl, spec.oppChair.x, spec.oppChair.z));
+    banner('Dinner at home', 'Eat up: your meal bar is filling', '#8ff0a4', 2.2);
+  }
+  const step = FXM.guard('home meals', dt => {
+    const m = typeof me15 !== 'undefined' ? me15 : null;
+    const dining = m && m.spec && m.spec.mode === 'dine' && m.spec.pairTable && m.phase !== 'exit' && state === 'play';
+    if (!dining) { if (M.on) clear(); return; }
+    if (!M.on || M.spec !== m.spec) start(m.spec);
+    if (m.phase !== 'active') return;
+    M.t += dt;
+    const k = clamp(M.t / 8, 0, 1);
+    if (save.hunger !== 'off') save.food = Math.max(save.food, M.start + (100 - M.start) * k);
+    if (typeof hungerSaid !== 'undefined') hungerSaid = 0;
+    /* the food goes down bite by bite */
+    const left = 1 - k * .85;
+    for (const p of M.plates) p.food.scale.setScalar(Math.max(.15, left));
+    /* fork to mouth with the right hand about once a second */
+    const bite = Math.max(0, Math.sin(M.t * 5.5)), arm = P.mesh && P.mesh.arms && P.mesh.arms[1];
+    if (arm && k < 1) arm.rotation.x = -1.0 - bite * 1.25;
+    if (Math.floor(M.t * 5.5 / Math.PI / 2) !== Math.floor((M.t - dt) * 5.5 / Math.PI / 2) && k < 1 && typeof SFX !== 'undefined' && SFX.munch) SFX.munch();
+    if (k >= 1 && !M.said) { M.said = true; if (typeof persist === 'function') persist(); banner('Full', 'Meal bar 100%', '#8ff0a4', 2); }
+  });
+  const _tickHM = tick;
+  tick = dt => { _tickHM(dt); step(dt); };
+  window.__homeMeal = { get on() { return M.on; }, get plates() { return M.plates.length; }, get t() { return M.t; } };
+})();
+await loadStep(58, 61, 'Grocery stores');
+/* ================= grocery stores around the map =================
+   Up to seven grocery stores, spread out over the city and the roads outside it. Each one is placed on
+   free ground right beside a road and only where the whole lot is clear: no road, building, collider,
+   park, court, cafe, home lot or airport inside it. A lot holds, from the road inward:
+     - a driveway from the road across the sidewalk into the car park,
+     - a car park with six marked spaces (and a couple of parked cars),
+     - a footpath from the car park to the doors, with carts and fruit stands outside,
+     - the store: walls, a glass front with sliding doors, a flat roof with an awning and a lit sign.
+   Step onto the mat at the doors to buy groceries: it fills the meal bar and heals you a little.
+   Everything is drawn with one instanced mesh per material, so seven stores cost only a few draw calls. */
+try {
+  const root = new T.Group(); root.name = 'grocery-stores'; scene.add(root);
+  const M = {
+    wall: mat(0xe9e2d3, { roughness: .85 }), trim: mat(0x2f8f4a, { roughness: .6 }), roof: mat(0x4a4f57, { roughness: .8 }),
+    glass: mat(0x2b4a5e, { metalness: .5, roughness: .15 }), door: mat(0x9ec9dc, { metalness: .4, roughness: .15 }),
+    awning: mat(0x2f8f4a, { roughness: .7 }), awning2: mat(0xf4f1e8, { roughness: .7 }),
+    lot: mat(0x33363d, { roughness: .95 }), line: mat(0xf4f4f0, { roughness: .8 }), path: mat(0xcfc6b2, { roughness: .9 }),
+    curb: mat(0xa8a39a, { roughness: .9 }), steel: mat(0x8d949e, { metalness: .6, roughness: .35 }), crate: mat(0x9b6b3f, { roughness: .8 }),
+    red: mat(0xd6453d, { roughness: .6 }), orange: mat(0xf2912e, { roughness: .6 }), green: mat(0x5caa3b, { roughness: .6 }), yellow: mat(0xf2c94e, { roughness: .6 }),
+  };
+  const BOX = {};
+  const B = (x, y, z, w, h, d, m, ry = 0) => (BOX[m] || (BOX[m] = [])).push([x, y, z, w, h, d, ry]);
+
+  /* ---------- where nothing may go ---------- */
+  const used = [];
+  for (const m of window.__cityFill || []) used.push({ x0: m.x - m.w / 2 - 2, x1: m.x + m.w / 2 + 2, z0: m.z - m.d / 2 - 2, z1: m.z + m.d / 2 + 2 });
+  if (typeof PARKS !== 'undefined') for (const k of PARKS) { const [i, j] = k.split(',').map(Number), s = CELL - ROAD - WALK * 2; used.push({ x0: blockC(i) - s / 2 - 2, x1: blockC(i) + s / 2 + 2, z0: blockC(j) - s / 2 - 2, z1: blockC(j) + s / 2 + 2 }); }
+  for (const r of (window.__parkLife && window.__parkLife.placed) || []) used.push({ x0: r.x0 - 2, x1: r.x1 + 2, z0: r.z0 - 2, z1: r.z1 + 2 });
+  if (typeof HM !== 'undefined' && HM.lot) used.push({ x0: HM.lot.x0 - 8, x1: HM.lot.x1 + 8, z0: HM.lot.z0 - 8, z1: HM.lot.z1 + 8 });
+  if (typeof AIRPORT_BOX !== 'undefined') for (const a of AIRPORT_BOX) used.push(Array.isArray(a) ? { x0: a[0], x1: a[1], z0: a[2], z1: a[3] } : a);
+  if (typeof PLACES !== 'undefined') for (const p of Object.values(PLACES)) used.push({ x0: p.x - 12, x1: p.x + 12, z0: p.z - 12, z1: p.z + 12 });
+  for (const s of (typeof spots !== 'undefined' ? spots : [])) used.push({ x0: s.x - 4, x1: s.x + 4, z0: s.z - 4, z1: s.z + 4 });
+  const overlaps = r => used.some(u => r.x0 < u.x1 && r.x1 > u.x0 && r.z0 < u.z1 && r.z1 > u.z0);
+  const clearAt = (x, z) => z > -EDGE + 6 && z < EDGE + 30 && Math.abs(x) < XW + 230 && !onRoad(x, z) && freeSpot(x, z, .8) && !(typeof inAirport === 'function' && inAirport(x, z, 6));
+  function fits(r) {
+    if (overlaps(r)) return false;
+    for (const [x, z] of [[r.x0, r.z0], [r.x1, r.z0], [r.x0, r.z1], [r.x1, r.z1], [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2]]) if (!clearAt(x, z)) return false;
+    for (let x = r.x0; x <= r.x1 + .01; x += 2) for (let z = r.z0; z <= r.z1 + .01; z += 2) if (!clearAt(x, z)) return false;
+    return true;
+  }
+
+  /* ---------- candidate lots: along both sides of every road ---------- */
+  const W = 24, D = 30;   /* along the road, away from the road */
+  const sides = [];       /* { ax, az: point on the road's edge; nx, nz: away from the road; tx, tz: along the road } */
+  for (let i = 0; i <= N; i++) {
+    const f = roadAt(i);
+    for (let t = -HALF + 20; t <= HALF - 20; t += 12) {
+      sides.push({ ax: f + ROAD / 2 + WALK, az: t, nx: 1, nz: 0 }, { ax: f - ROAD / 2 - WALK, az: t, nx: -1, nz: 0 });
+      sides.push({ ax: t, az: f + ROAD / 2 + WALK, nx: 0, nz: 1 }, { ax: t, az: f - ROAD / 2 - WALK, nx: 0, nz: -1 });
+    }
+  }
+  for (const r of (typeof roadRects10 !== 'undefined' ? roadRects10 : [])) {
+    const [x0, x1, z0, z1] = r, alongX = x1 - x0 > z1 - z0;
+    if (alongX) for (let t = x0 + 16; t <= x1 - 16; t += 12) sides.push({ ax: t, az: z1 + 2, nx: 0, nz: 1 }, { ax: t, az: z0 - 2, nx: 0, nz: -1 });
+    else for (let t = z0 + 16; t <= z1 - 16; t += 12) sides.push({ ax: x1 + 2, az: t, nx: 1, nz: 0 }, { ax: x0 - 2, az: t, nx: -1, nz: 0 });
+  }
+  /* spread the search over the whole map: a fixed shuffle, so every load places the stores the same way */
+  let seed = 1234567; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = sides.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [sides[i], sides[j]] = [sides[j], sides[i]]; }
+
+  const stores = [];
+  const NAMES = ['FRESH MARKET', 'GREEN BASKET', 'CORNER GROCER', 'DAILY HARVEST', 'SALTLINE FOODS', 'HARBOUR GROCERY', 'SUNNY PANTRY'];
+  for (const s of sides) {
+    if (stores.length >= 7) break;
+    const cx = s.ax + s.nx * (D / 2 + .5), cz = s.az + s.nz * (D / 2 + .5);
+    if (stores.some(q => Math.hypot(q.x - cx, q.z - cz) < 150)) continue;
+    const wx = s.nx ? D : W, wz = s.nx ? W : D;
+    const r = { x0: cx - wx / 2, x1: cx + wx / 2, z0: cz - wz / 2, z1: cz + wz / 2 };
+    if (!fits(r)) continue;
+    used.push({ x0: r.x0 - 2, x1: r.x1 + 2, z0: r.z0 - 2, z1: r.z1 + 2 });
+    stores.push({ x: cx, z: cz, s, r, name: NAMES[stores.length % NAMES.length] });
+  }
+
+  /* ---------- building one store ---------- */
+  /* local frame: u along the road, v away from it (0 = the lot's road edge, D = its back) */
+  const parkedCars = [];
+  function buildStore(st) {
+    const { s } = st, tx = -s.nz, tz = s.nx, yaw = Math.atan2(s.nx, s.nz);
+    const P_ = (u, v) => [s.ax + tx * u + s.nx * (v + .5), s.az + tz * u + s.nz * (v + .5)];
+    const BX = (u, v, y, w, h, d, m) => { const [x, z] = P_(u, v); B(x, y, z, w, h, d, m, yaw); };
+    const solid = (u0, u1, v0, v1, h) => { const a = P_(u0, v0), b = P_(u1, v1); addCollider(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1]), h); };
+    /* driveway across the sidewalk, and the car park */
+    const [dx, dz] = P_(-6, -WALK / 2 - .5); B(dx, .031, dz, 6, .02, WALK + 1.2, 'lot', yaw);
+    BX(0, 6, .03, W, .02, 12, 'lot');
+    for (let k = 0; k < 7; k++) BX(-9 + k * 3, 7.6, .045, .12, .01, 4.6, 'line');   /* six spaces between seven lines */
+    BX(0, 5.1, .045, 18.2, .01, .12, 'line');
+    BX(-6, 1.2, .045, .12, .01, 2.2, 'line');
+    for (const u of [-11.6, 11.6]) BX(u, 6, .08, .25, .16, 12, 'curb');
+    /* the footpath to the doors, carts and fruit stands */
+    BX(4, 12.75, .035, 6, .02, 1.5, 'path'); BX(4, 14, .035, 14, .02, 2.2, 'path');
+    for (let k = 0; k < 4; k++) { BX(-5.2 + k * .34, 13.2, .55, .3, .5, .9, 'steel'); }
+    solid(-5.5, -3.9, 12.6, 13.8, .8);
+    for (const [u, m1, m2] of [[8.6, 'red', 'green'], [10.2, 'orange', 'yellow']]) {
+      BX(u, 14.3, .35, 1.3, .7, .8, 'crate'); BX(u - .3, 14.3, .76, .6, .14, .7, m1); BX(u + .3, 14.3, .76, .6, .14, .7, m2);
+      solid(u - .7, u + .7, 13.9, 14.7, .8);
+    }
+    /* the store itself: back and side walls, glass front with doors, roof, awning, sign */
+    const v0 = 15.2, v1 = D - .8, h = 5.2, mid = (v0 + v1) / 2, dep = v1 - v0;
+    BX(0, v1 - .2, h / 2, W - 1, h, .4, 'wall');
+    for (const u of [-(W - 1) / 2 + .2, (W - 1) / 2 - .2]) BX(u, mid, h / 2, .4, h, dep, 'wall');
+    BX(0, mid, h + .15, W - .6, .3, dep + .4, 'roof');
+    BX(0, v0 + .15, h - .45, W - 1, .9, .3, 'trim');
+    for (let u = -9.5; u <= 9.5; u += 2.38) if (Math.abs(u - 4) > 1.8) BX(u, v0 + .2, 1.9, 2.2, 3.5, .12, 'glass');
+    BX(3.35, v0 + .2, 1.5, 1.2, 3, .1, 'door'); BX(4.65, v0 + .2, 1.5, 1.2, 3, .1, 'door');
+    for (const u of [-10.8, -4, 2.6, 5.4, 10.8]) BX(u, v0 + .2, 1.9, .2, 3.7, .2, 'trim');
+    for (let k = 0; k < 8; k++) BX(-10.5 + k * 3, v0 - .7, 3.9, 3, .1, 1.6, k % 2 ? 'awning2' : 'awning');
+    solid(-W / 2 + .5, W / 2 - .5, v0, v1, h);
+    const [sx, sz] = P_(0, v0 - .05); sign(st.name, '#7dff9a', sx, h - .45, sz, yaw + Math.PI, 9);
+    /* the shop counter: step on the mat at the doors */
+    const [ax, az] = P_(4, 13.4);
+    activity(ax, az, `Buy groceries at ${st.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())}`, 15, () => {
+      if (typeof feed13 === 'function') feed13(55, 'Groceries'); if (typeof heal === 'function') heal(15);
+      if (typeof banner === 'function') banner('Groceries', 'Fed and stocked up', '#7dff9a', 1.8);
+    }, 2.2);
+    st.door = { x: ax, z: az };
+    /* a couple of parked cars in the marked spaces */
+    for (const k of [1, 4]) {
+      if (rnd() < .3) continue;
+      const [cx, cz] = P_(-7.5 + k * 3, 7.8);
+      if (!freeSpot(cx, cz, 1.2)) continue;
+      const c = makeCar(pick(['sedan', 'hatch', 'truck']), cx, cz, yaw + Math.PI);
+      c.driver = null; c.ai = null; c.keep = true; c.vx = c.vz = 0; parkedCars.push(c);
+    }
+    /* on the map: the lot, and a $ marker on the minimap */
+    if (typeof PAINTS !== 'undefined') { const r = st.r; PAINTS.push([r.x0, r.z0, r.x1, r.z1, rgb(0x3b4a3e)]); }
+  }
+  for (const st of stores) buildStore(st);
+  stores.forEach((st, n) => { if (typeof PLACES !== 'undefined') PLACES['grocery' + n] = { x: st.door.x, z: st.door.z, name: st.name.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()), c: '#7dff9a', icon: '$' }; });
+
+  /* ---------- instanced meshes ---------- */
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0), boxG = new T.BoxGeometry(1, 1, 1);
+  for (const [k, list] of Object.entries(BOX)) {
+    const im = new T.InstancedMesh(boxG, M[k], list.length);
+    list.forEach((e, n) => { const [x, y, z, w, h, d, ry] = e; m4.compose(v.set(x, y, z), q.setFromAxisAngle(up, ry || 0), sc.set(w, h, d)); im.setMatrixAt(n, m4); });
+    im.castShadow = k !== 'line' && k !== 'lot' && k !== 'path'; im.receiveShadow = true; root.add(im);
+  }
+  window.__grocery = { count: stores.length, stores: stores.map(s => ({ name: s.name, x: Math.round(s.x), z: Math.round(s.z), door: s.door })), parked: parkedCars.length };
+} catch (e) { console.warn('Grocery stores: this feature failed to start and is off', e); }
+await loadStep(59, 61, 'AIM Vancouver logos');
+/* ================= AIM Vancouver music branding =================
+   The AIM Vancouver music logo (drawn in code: mountains over a sound wave, AIM in big letters,
+   VANCOUVER and MUSIC under it) goes on:
+     - the cargo sides of box trucks, tankers and tippers, and the cab doors of pickups, bin lorries
+       and tow trucks, on both sides,
+     - the music events: tall banners and two LED screens beside the concert stage on the square,
+       and a banner and a screen on the front of the club.
+   The screens play a moving version of the logo with equaliser bars, redrawn only when you are near. */
+(() => {
+  const drawLogo = (g, w, h, t = 0, screen = false) => {
+    g.clearRect(0, 0, w, h);
+    const r = h * .12;
+    g.fillStyle = screen ? '#05070d' : '#0b0f1a';
+    g.beginPath(); g.moveTo(r, 0); g.arcTo(w, 0, w, h, r); g.arcTo(w, h, 0, h, r); g.arcTo(0, h, 0, 0, r); g.arcTo(0, 0, w, 0, r); g.fill();
+    const grad = g.createLinearGradient(0, 0, w, 0); grad.addColorStop(0, '#22d3ee'); grad.addColorStop(.5, '#a78bfa'); grad.addColorStop(1, '#f472b6');
+    /* mountains */
+    const ex = w * .06, ey = h * .5, ew = h * .78;
+    g.fillStyle = grad; g.beginPath(); g.moveTo(ex, ey + ew * .18); g.lineTo(ex + ew * .32, ey - ew * .32); g.lineTo(ex + ew * .48, ey - ew * .1); g.lineTo(ex + ew * .64, ey - ew * .4); g.lineTo(ex + ew, ey + ew * .18); g.closePath(); g.fill();
+    g.fillStyle = '#f8fafc'; g.beginPath(); g.moveTo(ex + ew * .32, ey - ew * .32); g.lineTo(ex + ew * .38, ey - ew * .22); g.lineTo(ex + ew * .26, ey - ew * .22); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(ex + ew * .64, ey - ew * .4); g.lineTo(ex + ew * .71, ey - ew * .28); g.lineTo(ex + ew * .57, ey - ew * .28); g.closePath(); g.fill();
+    /* the sound wave under the mountains */
+    g.strokeStyle = grad; g.lineWidth = Math.max(2, h * .04); g.beginPath();
+    for (let i = 0; i <= 40; i++) { const x = ex + ew * i / 40, a = Math.sin(i * .9 + t * 6) * Math.sin(i / 40 * Math.PI) * h * .07; g[i ? 'lineTo' : 'moveTo'](x, ey + ew * .3 + a); }
+    g.stroke();
+    /* the words */
+    const tx = ex + ew + w * .04;
+    g.fillStyle = '#f8fafc'; g.textBaseline = 'alphabetic';
+    g.font = `900 ${Math.round(h * .46)}px Barlow Condensed, Arial Black, sans-serif`; g.fillText('AIM', tx, h * .56);
+    g.fillStyle = grad; g.font = `800 ${Math.round(h * .2)}px Barlow Condensed, Arial, sans-serif`; g.fillText('VANCOUVER', tx, h * .78);
+    g.fillStyle = '#94a3b8'; g.font = `700 ${Math.round(h * .11)}px Barlow Condensed, Arial, sans-serif`; g.fillText('M U S I C', tx, h * .92);
+    if (screen) {
+      /* equaliser bars along the right edge */
+      for (let i = 0; i < 8; i++) { const v = .25 + .75 * Math.abs(Math.sin(t * (3 + i * .7) + i)); g.fillStyle = i % 2 ? '#22d3ee' : '#f472b6'; g.fillRect(w * .86 + i * w * .016, h * .9 - v * h * .7, w * .011, v * h * .7); }
+    }
+  };
+  const logoCanvas = document.createElement('canvas'); logoCanvas.width = 512; logoCanvas.height = 192;
+  drawLogo(logoCanvas.getContext('2d'), 512, 192);
+  const logoTex = new T.CanvasTexture(logoCanvas); logoTex.anisotropy = 4;
+  const decalM = new T.MeshStandardMaterial({ map: logoTex, transparent: true, roughness: .5, metalness: .1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const planeG = new T.PlaneGeometry(1, 1);
+  function decal(g, x, y, z, w, h, right) {
+    const m = new T.Mesh(planeG, decalM); m.scale.set(w, h, 1); m.position.set(x, y, z); m.rotation.y = right ? Math.PI / 2 : -Math.PI / 2; g.add(m); return m;
+  }
+
+  /* ---------- trucks ---------- */
+  const CARGO = { boxtruck: [1.29, 1.05, -1.05, 3.6, 1.35], tanker: [1.17, 1.1, -1, 3, 1.1], tipper: [1.31, .7, -1, 3.2, 1.0] };
+  const DOOR = { truck: 1, towtruck: 1, garbage: 1 };
+  const _makeCarAV = makeCar;
+  makeCar = (type, x, z, yaw, color) => {
+    const c = _makeCarAV(type, x, z, yaw, color);
+    try {
+      const d = c.def, top = .42 + d.h;
+      if (CARGO[type]) { const [sx, y, zz, w, h] = CARGO[type]; for (const s of [-1, 1]) decal(c.mesh, s * sx, top + y, zz, w, h, s > 0); }
+      else if (DOOR[type]) { const zz = d.cab ? d.cab[3] : 0; for (const s of [-1, 1]) decal(c.mesh, s * (d.w / 2 + .02), .45 + d.h * .55, zz, 1.5, .56, s > 0); }
+    } catch (e) {}
+    return c;
+  };
+  /* trucks already on the road when this loads get the logo too */
+  for (const c of cars) {
+    if (c.dead || c.avDone) continue; c.avDone = true;
+    const d = c.def, top = .42 + d.h;
+    if (CARGO[c.type]) { const [sx, y, zz, w, h] = CARGO[c.type]; for (const s of [-1, 1]) decal(c.mesh, s * sx, top + y, zz, w, h, s > 0); }
+    else if (DOOR[c.type]) { for (const s of [-1, 1]) decal(c.mesh, s * (d.w / 2 + .02), .45 + d.h * .55, d.cab ? d.cab[3] : 0, 1.5, .56, s > 0); }
+  }
+
+  /* ---------- music events: banners and LED screens ---------- */
+  const screens = [];
+  function screen(x, y, z, yaw, w, h, poles) {
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 192;
+    const tex = new T.CanvasTexture(cv), g = cv.getContext('2d'); drawLogo(g, 384, 192, 0, true); tex.needsUpdate = true;
+    const grp = new T.Group(); grp.position.set(x, 0, z); grp.rotation.y = yaw; scene.add(grp);
+    const frame = box(w + .3, h + .3, .3, mat(0x15171c, { metalness: .5, roughness: .4 }), 0, y, -.18, grp);
+    frame.castShadow = true;
+    const face = new T.Mesh(planeG, new T.MeshBasicMaterial({ map: tex, toneMapped: false })); face.scale.set(w, h, 1); face.position.set(0, y, 0); grp.add(face);
+    if (poles) for (const sx of [-w / 2 + .2, w / 2 - .2]) { box(.22, y - h / 2, .22, mat(0x2a2d33, { metalness: .6 }), sx, (y - h / 2) / 2, -.18, grp); const p = new T.Vector3(sx, 0, -.18).applyAxisAngle(new T.Vector3(0, 1, 0), yaw); addCollider(x + p.x - .2, x + p.x + .2, z + p.z - .2, z + p.z + .2, 3); }
+    screens.push({ x, z, g, tex, t: Math.random() * 5, next: 0 });
+  }
+  function banner_(x, z, yaw, h = 6) {
+    const grp = new T.Group(); grp.position.set(x, 0, z); grp.rotation.y = yaw; scene.add(grp);
+    box(.14, h, .14, mat(0x2a2d33, { metalness: .6 }), 0, h / 2, 0, grp);
+    box(1.8, .08, .08, mat(0x2a2d33, { metalness: .6 }), .85, h - .1, 0, grp);
+    const m = new T.Mesh(planeG, new T.MeshStandardMaterial({ map: logoTex, side: T.DoubleSide, roughness: .7 }));
+    m.scale.set(1.7, .64, 1); m.rotation.z = Math.PI / 2; m.scale.set(1.7 * 1.9, .64 * 1.9, 1); m.position.set(.85, h - 1.75, 0); grp.add(m);
+    addCollider(x - .15, x + .15, z - .15, z + .15, h);
+  }
+  const clear = (x, z, r = 1) => freeSpot(x, z, r) && !onRoad(x, z);
+  /* the concert stage on the square: it faces west (-x), the crowd stands west of it */
+  try {
+    const SQ = window.__holiday && window.__holiday.square;
+    if (SQ) {
+      const stX = SQ.x + 14.2, stZ = SQ.z;
+      for (const s of [-1, 1]) {
+        if (clear(stX - 1, stZ + s * 8.6, 1.4)) screen(stX - 1, 4.6, stZ + s * 8.6, -Math.PI / 2, 4.8, 2.4, true);
+        if (clear(stX - 4, stZ + s * 11.5, .5)) banner_(stX - 4, stZ + s * 11.5, -Math.PI / 2);
+      }
+    }
+  } catch (e) {}
+  /* the club's front: a banner above the doors and a screen beside them */
+  try {
+    const club = typeof units !== 'undefined' && units.find(u => u.kind === 'club');
+    if (club) {
+      const out = -club.s, fz = club.f + out * .25, yaw = out > 0 ? 0 : Math.PI;
+      const m = new T.Mesh(planeG, new T.MeshStandardMaterial({ map: logoTex, roughness: .6 })); m.scale.set(6.4, 2.4, 1); m.position.set(club.cx, 6.2, fz); m.rotation.y = yaw; scene.add(m);
+      const sx = club.cx + club.W / 2 - 4, sz = club.f + out * 2.6;
+      if (clear(sx, sz, 1.4)) screen(sx, 3.4, sz, yaw, 3.6, 1.8, true);
+    }
+  } catch (e) {}
+
+  const step = FXM.guard('aim screens', dt => {
+    for (const s of screens) {
+      s.t += dt;
+      if (Math.abs(s.x - P.x) > 90 || Math.abs(s.z - P.z) > 90) continue;
+      if ((s.next -= dt) > 0) continue;
+      s.next = .1; drawLogo(s.g, 384, 192, s.t, true); s.tex.needsUpdate = true;
+    }
+  });
+  const _tickAV = tick;
+  tick = dt => { _tickAV(dt); step(dt); };
+  window.__aimVancouver = { get screens() { return screens.length; }, trucks: () => cars.filter(c => c.mesh && c.mesh.children.some(o => o.material === decalM)).length };
+})();
+await loadStep(60, 61, 'Clean screen during cinematics');
+/* ================= nothing on screen during cinematic moments =================
+   Whenever a cinematic moment plays, every menu, button and part of the HUD is hidden, so only the
+   picture is on screen. That covers the opening flyby, getting into a vehicle, the flight, the arrest
+   (cuffs and the ride) and going down or waking up. Everything comes back the moment it ends.
+   The opening can still be skipped with Space, Enter or Esc, or by tapping the screen. */
+(() => {
+  const cine = () => !!(
+    window.__introCineActive || window.__entryCineActive ||
+    (window.__airport && window.__airport.flight) ||
+    (window.__arrest && (window.__arrest.stage === 'cuff' || window.__arrest.stage === 'ride')) ||
+    window.__ghostMode === 'transition' || window.__ghostMode === 'wakeup'
+  );
+  let on = false;
+  const step = FXM.guard('cine clean', () => {
+    const want = cine() && state !== 'title';
+    if (want === on) return;
+    on = want; document.body.classList.toggle('cine-on', on);
+    if (on) { try { firing = false; } catch (e) {} }
+  });
+  const _tickCC = tick;
+  tick = dt => { _tickCC(dt); step(); };
+  /* a tap on the picture skips the opening */
+  const view = document.getElementById('view');
+  let downAt = 0;
+  if (view) {
+    view.addEventListener('pointerdown', () => { downAt = performance.now(); });
+    view.addEventListener('pointerup', () => {
+      if (!window.__introCineActive || performance.now() - downAt > 300) return;
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+  }
+  window.__cineClean = { get on() { return on; } };
 })();
 if (save.mission > 0 || save.money !== 40) $('go').textContent = 'Continue';
 for (let i = 0; i < 14; i++) spawnTraffic(true);

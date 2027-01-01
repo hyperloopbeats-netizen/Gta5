@@ -201,5 +201,5 @@ try {
   const spotsMap = placed;
   drawCity = (g, s) => { _drawCityPL(g, s); g.fillStyle = '#6fa866'; for (const u of spotsMap) g.fillRect(u.x0, u.z0, u.x1 - u.x0, u.z1 - u.z0); };
 
-  window.__parkLife = { parks: parks.length, courts, cafes: cafesN, lawns, lamps: lampsAt.length };
+  window.__parkLife = { parks: parks.length, courts, cafes: cafesN, lawns, lamps: lampsAt.length, placed };
 } catch (e) { console.error('park-life: this feature failed to start and is off', e); }

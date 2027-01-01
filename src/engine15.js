@@ -366,6 +366,7 @@ const CAM_ALTS15 = {
 let camAngleIdx15 = 0;
 let camAutoAngleT15 = 0;
 let freeLook15 = false;
+const freeCam15 = { on: false, pos: new T.Vector3(), look: new T.Vector3() };
 let freeYaw15 = 0, freePitch15 = 0.28, freeDist15 = 3.8;
 let freeLookDrag15 = null;
 const freePointers15 = new Map();
@@ -414,7 +415,7 @@ if (typeof canvas !== 'undefined' && canvas) {
      over the canvas, so a canvas-only listener never heard the finger and Free Look seemed dead */
   addEventListener('pointerdown', e => {
     if (!freeLook15 || !(me15 && me15.phase !== 'exit')) return;
-    if (e.target && e.target.closest && e.target.closest('button, #home15, #pad, #stick, #lucia-bar, .dlg, #ask, #pause')) return;
+    if (e.target && e.target.closest && e.target.closest('button, #home15, #pad, #stick, #lucia-bar, #deckLeft, .dlg, #ask, #pause')) return;
     freePointers15.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (freePointers15.size === 1) {
       freeLookDrag15 = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -464,7 +465,7 @@ if (typeof canvas !== 'undefined' && canvas) {
 
   /* a touch fallback, used only while no pointer drag is running, so a drag is never counted twice */
   let tDrag15 = null;
-  const skipT15 = e => e.target && e.target.closest && e.target.closest('button, input, #home15, #pad, #stick, #lucia-bar, #luciaStick, #ask, #pause');
+  const skipT15 = e => e.target && e.target.closest && e.target.closest('button, input, #home15, #pad, #stick, #lucia-bar, #deckLeft, #ask, #pause');
   document.addEventListener('touchstart', e => {
     if (!freeLook15 || !(me15 && me15.phase !== 'exit') || skipT15(e) || freePointers15.size) return;
     const t = e.touches[0]; if (t) tDrag15 = { x: t.clientX, y: t.clientY, n: e.touches.length, pinch: e.touches.length > 1 ? Math.hypot(e.touches[1].clientX - t.clientX, e.touches[1].clientY - t.clientY) : 0 };
@@ -578,7 +579,7 @@ function resolveHomePair15(raw) {
     adjPiece = findNearFurn15(p, 'armchair', 4.4, p) || findNearFurn15(p, 'sofa', 4.8, p);
   }
 
-  const label = mode === 'watch_tv' ? 'Watch TV on the couch' : mode === 'dine' ? 'Sit at the table' : (USE15[p.id] ? USE15[p.id][0] : 'Use');
+  const label = mode === 'watch_tv' ? 'Watch TV on the couch' : mode === 'dine' ? 'Sit down for dinner' : (USE15[p.id] ? USE15[p.id][0] : 'Use');
   const actBanner = mode === 'watch_tv' ? 'Relaxing on the couch' : mode === 'dine' ? 'Dinner for two' : (USE15[p.id] ? USE15[p.id][4] : '');
   const herLine = pick(HOME_LINES15[mode] || HOME_LINES15.lounge);
   return { p, raw, mode, focusP, pairTable, oppChair, adjPiece, label, actBanner, herLine, cam: CAM_SPECS15[mode] || CAM_SPECS15.lounge };
@@ -2026,12 +2027,22 @@ updateCamera = dt => {
   camTargetLook15.set(lx, ly, lz);
 
   const ease = freeLook15 ? Math.min(1, dt * 11) : smooth14(camK15);
-  camera.position.lerp(camTargetPos15, ease);
-
-  /* smoothly blend lookAt direction from the gameplay camera target without snapping */
-  camCurLook15.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(Math.max(2, dist)).add(camera.position);
-  camSmoothLook15.copy(camCurLook15).lerp(camTargetLook15, freeLook15 ? Math.min(1, dt * 14) : ease);
-  camera.lookAt(camSmoothLook15);
+  if (freeLook15) {
+    /* Free Look keeps its own smoothed camera: it never starts from the gameplay camera's spot for this
+       frame (which moves with breathing, shake and collisions), so the view stays perfectly steady */
+    if (!freeCam15.on) { freeCam15.on = true; freeCam15.pos.copy(camera.position); camCurLook15.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(Math.max(2, dist)).add(camera.position); freeCam15.look.copy(camCurLook15); }
+    freeCam15.pos.lerp(camTargetPos15, ease);
+    freeCam15.look.lerp(camTargetLook15, Math.min(1, dt * 14));
+    camera.position.copy(freeCam15.pos);
+    camera.lookAt(freeCam15.look);
+  } else {
+    freeCam15.on = false;
+    camera.position.lerp(camTargetPos15, ease);
+    /* smoothly blend lookAt direction from the gameplay camera target without snapping */
+    camCurLook15.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(Math.max(2, dist)).add(camera.position);
+    camSmoothLook15.copy(camCurLook15).lerp(camTargetLook15, ease);
+    camera.lookAt(camSmoothLook15);
+  }
 
   /* subtle cinematic FOV tightening during preset cutscene; neutral crisp zoom in Free Look */
   const wantFov = freeLook15 ? 64 : lerp(camOutFov15, cfg.fov, ease);

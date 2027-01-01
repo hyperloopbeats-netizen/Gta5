@@ -338,14 +338,18 @@ body.ghost-mode #lucia-bar,body.ghost-wake #lucia-bar{display:none!important}
 /* Lucia's buttons inside the bottom HUD, in the thumbstick's column, right above it (modules/lucia-dock.js):
    small icons, an outline when off, filled with colour when on */
 body.lucia-in-deck #lucia-bar{display:none!important}
-#app.istouch #deck #luciaStick{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;pointer-events:none}
-#app.istouch #deck #luciaRow{display:flex;gap:4px;height:14px;visibility:hidden;pointer-events:none}
+#app.istouch #deck #deckLeft{display:flex;flex-direction:column;justify-content:space-between;align-self:stretch;gap:4px;flex:1 1 auto;min-width:0;pointer-events:none}
+#app.istouch #deck #deckLow{display:flex;align-items:flex-end;gap:5px;min-width:0}
+#app.istouch #deck #luciaRow{display:grid;grid-template-columns:repeat(3,minmax(0,76px));gap:4px;height:calc(var(--k) * .95);visibility:hidden;pointer-events:none}
 #app.istouch #deck #luciaRow.show{visibility:visible}
 #app.istouch #deck #luciaRow.show .lb-btn{pointer-events:auto}
-#app.istouch #deck #luciaRow .lb-btn{position:relative;appearance:none;-webkit-appearance:none;display:flex;align-items:center;justify-content:center;width:14px;height:14px;min-width:0;padding:0;margin:0;border-radius:4px;background:none;border:1px solid rgba(255,255,255,.34);color:rgba(214,222,236,.78);box-shadow:none;transform:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-#app.istouch #deck #luciaRow .lb-btn svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#app.istouch #deck #luciaRow .lb-btn span,#app.istouch #deck #luciaRow .lb-btn::after{display:none}
-#app.istouch #deck #luciaRow .lb-btn::before{content:'';position:absolute;inset:-5px -2px -2px -2px}
+#app.istouch #deck #luciaRow .lb-btn{position:relative;appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;min-width:0;min-height:0;padding:2px;margin:0;border-radius:10px;font:700 7px/1 var(--fl);letter-spacing:.03em;color:#eef2f8;background:linear-gradient(165deg,rgba(255,255,255,.12),rgba(255,255,255,.02)),rgba(16,24,40,.88);border:1px solid rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.35);touch-action:none;-webkit-user-drag:none;transform:none;opacity:1}
+#app.istouch #deck #luciaRow .lb-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#app.istouch #deck #luciaRow .lb-btn span{display:block;font:700 7px/1 var(--fl);letter-spacing:.03em;pointer-events:none}
+#app.istouch #deck #luciaRow .lb-btn::after,#app.istouch #deck #luciaRow .lb-btn::before{display:none}
+#app.istouch #deck #luciaRow .lb-rush{border-color:rgba(255,93,120,.7)}
+#app.istouch #deck #luciaRow .lb-hold{border-color:rgba(255,209,102,.7)}
+#app.istouch #deck #luciaRow .lb-follow{border-color:rgba(63,224,197,.7)}
 #app.istouch #deck #luciaRow .lb-hold.on{background:#ffd166;border-color:#ffe3a1;color:#2a1d00}
 #app.istouch #deck #luciaRow .lb-follow.on{background:#3fe0c5;border-color:#a6f5e7;color:#00261f}
 #app.istouch #deck #luciaRow .lb-rush.on{background:#ff5d78;border-color:#ffb3c0;color:#fff}
@@ -373,7 +377,9 @@ body.hud-bands #app.istouch #deck{background:none!important;border-top:0!importa
 #mediaTV{position:fixed;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 64px);z-index:33;width:178px;border-radius:10px;overflow:hidden;background:rgba(8,12,20,.9);border:1px solid rgba(255,255,255,.18);box-shadow:0 6px 18px rgba(0,0,0,.45);font-family:'Barlow Condensed',sans-serif;color:#eef2f8}
 #mediaTV .mtvScreen{width:100%;aspect-ratio:16/9;background:#000}
 #mediaTV video{width:100%;height:100%;object-fit:contain;display:block}
-#mediaTV.audio .mtvScreen,#mediaTV.onTV .mtvScreen{display:none}
+#mediaTV .mtvScreen{display:none}
+#mediaTV [data-a="wrist"]{display:none}
+#mediaTV.canWrist [data-a="wrist"]{display:inline-block}
 #mediaTV .mtvRow{display:flex;align-items:center;gap:3px;padding:4px}
 #mediaTV .mtvName{flex:1;min-width:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mediaTV button{font:700 10px/1 'Barlow Condensed',sans-serif;padding:4px 5px;border-radius:5px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff}
@@ -419,3 +425,7 @@ body.boxing #app.istouch #pad button.gb-gun{grid-column:16 / 21!important}
 #boxKeys.show{display:flex}
 #boxKeys b{display:inline-block;min-width:16px;padding:1px 4px;border-radius:4px;background:#eef2f8;color:#111;text-align:center}
 #boxKeys i{opacity:.7;font-style:normal;margin-left:6px}
+/* cinematic moments: only the picture is on screen (modules/cine-clean.js) */
+body.cine-on #app > :not(#view),body.cine-on > :not(#app):not(#mp-cine):not(script):not(style):not(#mediaHold){opacity:0!important;pointer-events:none!important;transition:opacity .25s}
+body.cine-on #app *:not(#view){pointer-events:none!important}
+body.cine-on #mp-cine-skip{display:none!important}

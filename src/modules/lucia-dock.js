@@ -1,35 +1,48 @@
-/* ---------- Lucia's three buttons live inside the bottom HUD, right above the thumbstick ----------
-   On touch screens the STAY, FOLLOW and ATTACK buttons are moved out of the
-   floating bar and into the bottom HUD itself: a small row in the same column
-   as the thumbstick, directly above it. They are part of the HUD's own layout
-   rather than floating over it, so the browser gives them their own space:
-   they can't cover the thumbstick, the stats or the button pad, and nothing
-   else covers them. The row takes no extra room, because the thumbstick
-   column is shorter than the button pad beside it.
-   Off is an outline with no colour; on is filled with the button's colour
-   (STAY yellow, FOLLOW teal, ATTACK red). */
+/* ---------- Lucia's three buttons: in the empty slot left of JUMP, in the bottom HUD ----------
+   On touch screens the ATTACK, STAY and DEFEND buttons move out of the floating bar and into the
+   bottom HUD's own layout. The left part of the HUD becomes a column the same height as the button
+   pad: on top, a row with the three buttons, level with the JUMP, ROLL, GUN, LOAD, FOCUS row and the
+   same height as JUMP; under it, the thumbstick and the HP/STM/HUN/FOC panel. The row fills the width
+   from the left edge of the screen to just left of JUMP, the three buttons share it evenly, and each
+   has its icon and its name. Nothing sits on top of them and they cover nothing, because they have
+   their own place in the layout. Off is an outline; on is filled with the button's colour
+   (ATTACK red, STAY yellow, DEFEND teal). */
 try {
   const bar = $('lucia-bar'), app = $('app');
   if (bar && app) {
-    const col = document.createElement('div'); col.id = 'luciaStick';
+    const left = document.createElement('div'); left.id = 'deckLeft';
     const row = document.createElement('div'); row.id = 'luciaRow';
-    col.appendChild(row);
+    const low = document.createElement('div'); low.id = 'deckLow';
+    left.append(row, low);
+    const ORDER = ['rush', 'hold', 'follow'], NAME = { rush: 'ATTACK', hold: 'STAY', follow: 'DEFEND' };
     const place = FXM.guard('lucia dock', () => {
-      const touch = app.classList.contains('istouch'), deck = $('deck'), stick = $('stick');
+      const touch = app.classList.contains('istouch'), deck = $('deck'), stick = $('stick'), stats = $('bars');
       const ok = !!(touch && deck && stick);
       document.body.classList.toggle('lucia-in-deck', ok);
       const isBtn = e => e && e.classList && e.classList.contains('lb-btn');
       const btns = [...bar.children, ...row.children].filter(isBtn);
       if (!ok) {
-        /* a keyboard and mouse: the buttons go back into their own bar */
-        for (const b of btns) if (b.parentNode !== bar) bar.appendChild(b);
-        if (col.parentNode) { if (stick && stick.parentNode === col) col.parentNode.insertBefore(stick, col); col.parentNode.removeChild(col); }
+        /* a keyboard and mouse: everything goes back where it was */
+        for (const b of btns) { if (b.parentNode !== bar) bar.appendChild(b); const sp = b.querySelector('span'); if (sp && sp.dataset.was) sp.textContent = sp.dataset.was; }
+        if (left.parentNode) {
+          const d = left.parentNode;
+          if (stick && stick.parentNode === low) d.insertBefore(stick, left);
+          if (stats && stats.parentNode === low) d.insertBefore(stats, left);
+          d.removeChild(left);
+        }
         return;
       }
-      /* the thumbstick column: the row of buttons, then the stick */
-      if (stick.parentNode !== col) { if (stick.parentNode) stick.parentNode.insertBefore(col, stick); col.appendChild(stick); }
-      if (col.parentNode !== deck) deck.prepend(col);
-      for (const b of btns) if (b.parentNode !== row) row.appendChild(b);
+      /* the left column: Lucia's row on top, the thumbstick and the stats panel under it */
+      if (left.parentNode !== deck) deck.insertBefore(left, deck.firstChild);
+      if (stick.parentNode !== low) low.appendChild(stick);
+      if (stats && stats.parentNode !== low) low.appendChild(stats);
+      if (stick.parentNode === low && low.firstChild !== stick) low.insertBefore(stick, low.firstChild);
+      btns.sort((a, b) => ORDER.indexOf(a.dataset.order) - ORDER.indexOf(b.dataset.order));
+      for (const b of btns) {
+        if (b.parentNode !== row || row.lastChild !== b) row.appendChild(b);
+        const sp = b.querySelector('span'); const nm = NAME[b.dataset.order];
+        if (sp && nm && sp.textContent !== nm) { if (!sp.dataset.was) sp.dataset.was = sp.textContent; sp.textContent = nm; }
+      }
       row.classList.toggle('show', bar.classList.contains('show'));
     });
     addEventListener('resize', place);

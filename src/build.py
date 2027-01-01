@@ -117,6 +117,10 @@ MODULES = [
     ('modules/media-tv.js', 'Your own songs and videos on the TV, and TV from bed'),
     ('modules/holo-glasses.js', 'Holo glasses'),
     ('modules/boxing.js', 'Boxing'),
+    ('modules/home-meals.js', 'Dinner at home'),
+    ('modules/grocery-stores.js', 'Grocery stores'),
+    ('modules/aim-vancouver.js', 'AIM Vancouver logos'),
+    ('modules/cine-clean.js', 'Clean screen during cinematics'),
 ]
 CSS = ['glass.css', 'theme.css', 'ui.css', 'hud.css', 'law-arsenal.css', 'multiplayer.css']
 # The pictures (about 670 KB) are served as their own file, so the page is a third smaller and the browser keeps

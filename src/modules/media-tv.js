@@ -18,12 +18,15 @@ try {
   const vtex = new T.VideoTexture(vid); vtex.colorSpace = T.SRGBColorSpace;
   const isVideo = () => list[at] && list[at].video;
   const box_ = document.createElement('div'); box_.id = 'mediaTV'; box_.hidden = true;
-  box_.innerHTML = '<div class="mtvScreen"></div><div class="mtvRow"><b class="mtvName"></b><button data-a="play">Pause</button><button data-a="next">Next</button><button data-a="close">Close</button></div>';
+  /* the picture never shows in a window of its own: at home it is on the TVs, anywhere else on your wrist watch.
+     This bar only holds the buttons. The video element sits off screen so the browser keeps decoding it. */
+  box_.innerHTML = '<div class="mtvRow"><b class="mtvName"></b><button data-a="play">Pause</button><button data-a="next">Next</button><button data-a="wrist">Watch</button><button data-a="close">Close</button></div>';
   document.body.appendChild(box_);
-  box_.querySelector('.mtvScreen').appendChild(vid);
+  const hold = document.createElement('div'); hold.id = 'mediaHold'; hold.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden;z-index:-1';
+  hold.appendChild(vid); document.body.appendChild(hold);
   const nameEl = box_.querySelector('.mtvName'), playBtn = box_.querySelector('[data-a="play"]');
   box_.addEventListener('pointerdown', e => e.stopPropagation());
-  box_.onclick = e => { const a = e.target && e.target.dataset && e.target.dataset.a; if (a === 'play') togglePlay(); else if (a === 'next') next(); else if (a === 'close') stopAll(); };
+  box_.onclick = e => { const a = e.target && e.target.dataset && e.target.dataset.a; if (a === 'play') togglePlay(); else if (a === 'next') next(); else if (a === 'wrist') setWrist(!wrist); else if (a === 'close') stopAll(); };
 
   const duck = on => {
     try {
@@ -43,7 +46,7 @@ try {
   }
   const next = () => playAt(at + 1);
   function togglePlay() { if (!list.length) return; if (vid.paused) { vid.play().catch(() => {}); playBtn.textContent = 'Pause'; } else { vid.pause(); playBtn.textContent = 'Play'; } }
-  function stopAll() { vid.pause(); vid.removeAttribute('src'); vid.load(); box_.hidden = true; window.__mediaTVOn = false; duck(false); at = -1; }
+  function stopAll() { setWrist(false); vid.pause(); vid.removeAttribute('src'); vid.load(); box_.hidden = true; window.__mediaTVOn = false; duck(false); at = -1; }
   vid.addEventListener('ended', () => { if (list.length > 1) next(); else { playBtn.textContent = 'Play'; } });
   function addFiles(files) {
     const start = list.length;
@@ -72,7 +75,34 @@ try {
     const want = !!(window.__mediaTVOn && isVideo() && !vid.paused);
     if (want !== onTV) { onTV = want; H.mat.map = want ? vtex : H.tex; H.mat.needsUpdate = true; }
     const inside = typeof inHouse === 'function' && inHouse();
-    box_.classList.toggle('onTV', onTV && inside);          /* at home the TV shows it, so the float player shrinks to its buttons */
+    box_.classList.toggle('onTV', onTV && inside);
+    box_.classList.toggle('canWrist', !!(isVideo() && !inside));
+    watchScreen.material = isVideo() && window.__mediaTVOn ? watchVidM : watchOffM;
+    if (wrist && (inside || !isVideo() || !window.__mediaTVOn || P.car)) setWrist(false);
+    fpWatch.visible = !!((wrist || (window.__holoGlasses && window.__holoGlasses.on)) && isVideo() && window.__mediaTVOn && !inside && !P.car);
+  }
+
+  /* ---------- the wrist watch: on your left wrist, and raised into view in first person ---------- */
+  const watchVidM = new T.MeshBasicMaterial({ map: vtex, toneMapped: false }), watchOffM = new T.MeshBasicMaterial({ color: 0x0a0c12 });
+  const strapM = mat(0x1b1d22, { roughness: .6 }), caseM = mat(0x9aa3ad, { metalness: .8, roughness: .25 });
+  const wristW = new T.Group();
+  box(.2, .07, .2, strapM, 0, 0, 0, wristW); box(.16, .04, .13, caseM, .1, 0, 0, wristW);
+  const watchScreen = new T.Mesh(new T.PlaneGeometry(.14, .11), watchOffM); watchScreen.rotation.y = Math.PI / 2; watchScreen.position.set(.121, 0, 0); wristW.add(watchScreen);
+  let wristOn = null;
+  const putWatch = () => { const a = P.mesh && P.mesh.arms && P.mesh.arms[0]; if (!a || wristOn === a) return; wristOn = a; a.add(wristW); wristW.position.set(-.02, -.58, 0); wristW.rotation.set(0, 0, Math.PI); };
+  /* first person: a forearm comes up from the lower left with the watch facing you */
+  const fpWatch = new T.Group(); fpWatch.visible = false; camera.add(fpWatch); if (!camera.parent) scene.add(camera);
+  { const skin = mat(0xd9a77f, { roughness: .7 }), sleeve = mat(0x2a3040, { roughness: .8 });
+    const arm = new T.Group(); arm.position.set(-.2, -.2, -.42); arm.rotation.set(.35, .55, .25); fpWatch.add(arm);
+    box(.09, .09, .34, sleeve, 0, 0, .12, arm); box(.075, .075, .2, skin, 0, 0, -.14, arm);
+    box(.092, .092, .05, strapM, 0, 0, -.08, arm); box(.11, .02, .09, caseM, 0, .05, -.08, arm);
+    const face = new T.Mesh(new T.PlaneGeometry(.1, .078), watchVidM); face.rotation.x = -Math.PI / 2; face.position.set(0, .061, -.08); arm.add(face);
+    fpWatch.traverse(o => { o.renderOrder = 30; if (o.material) { o.material = o.material.clone(); o.material.depthTest = false; } }); }
+  let wrist = false;
+  function setWrist(v) {
+    wrist = !!v && !P.car;
+    const b = box_.querySelector('[data-a="wrist"]'); if (b) b.textContent = wrist ? 'Back' : 'Watch';
+    window.__wristView = wrist;
   }
 
   /* ---------- 2. TV from bed, in first person, with the remote ---------- */
@@ -124,8 +154,14 @@ try {
   if (bar) bar.appendChild(watchBtn);
 
   const _updateCameraMT = updateCamera;
+  const lookW = new T.Vector3();
   updateCamera = dt => {
     _updateCameraMT(dt);
+    if (wrist && !bed && state === 'play' && !P.car && !(window.__holoGlasses && window.__holoGlasses.on)) {
+      const yaw = camYaw, pitch = camPitch - .22, ex = P.x + Math.sin(yaw) * .32, ez = P.z + Math.cos(yaw) * .32, ey = (P.y || 0) + 1.62;
+      camera.position.set(ex, ey, ez); lookW.set(ex + Math.sin(yaw) * Math.cos(pitch) * 10, ey - Math.sin(pitch) * 10, ez + Math.cos(yaw) * Math.cos(pitch) * 10); camera.lookAt(lookW);
+      if (P.mesh) P.mesh.visible = false;
+    }
     if (!bed || state !== 'play') return;
     camera.position.lerp(bed.head, Math.min(1, dt * 6));
     camera.lookAt(bed.look);
@@ -137,8 +173,11 @@ try {
     watchBtn.hidden = !inBed; watchBtn.textContent = bed ? 'Stop TV' : 'Watch TV';
     if (bed && !inBed) endBedTV();
     if (bed && P.mesh) P.mesh.visible = false;
+    putWatch();
+    if (!wrist && !bed && P.mesh && !P.mesh.visible && window.__wristWas) P.mesh.visible = true;
+    window.__wristWas = wrist;
   });
   const _tickMT = tick;
   tick = dt => { _tickMT(dt); step(); };
-  window.__mediaTV = { addFiles, get playing() { return !!window.__mediaTVOn; }, get list() { return list.map(q => q.name); }, startBedTV, endBedTV, get bed() { return !!bed; } };
+  window.__mediaTV = { addFiles, get playing() { return !!window.__mediaTVOn; }, get list() { return list.map(q => q.name); }, startBedTV, endBedTV, get bed() { return !!bed; }, get wrist() { return wrist; }, setWrist, get fpWatch() { return fpWatch.visible; }, get onWatch() { return watchScreen.material === watchVidM; } };
 } catch (e) { console.error('media-tv: this feature failed to start and is off', e); }
