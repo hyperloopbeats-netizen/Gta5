@@ -119,6 +119,7 @@ MODULES = [
     ('modules/media-tv.js', 'Your own songs and videos on the TV, and TV from bed'),
     ('modules/holo-glasses.js', 'Holo glasses'),
     ('modules/factory-islands.js', 'Saltline Motors and Saltline Silicon islands'),
+    ('modules/theatre-island.js', 'The Saltline Grand theatre island'),
     ('modules/boxing.js', 'Boxing'),
     ('modules/parkour.js', 'Jumping onto things, climbing, vaulting and flips'),
     ('modules/body-language.js', 'Head turns, watch and phone'),

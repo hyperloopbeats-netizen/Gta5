@@ -289,7 +289,7 @@ function updateLife(dt) {
 /* ---- the beach: sand that slopes into a sea you can swim in ---- */
 const WATER = -1.2;
 function dryPark(x, z) { return !!WP && x > WP.x0 && x < WP.x1 && z > WP.z0 && z < WP.z1 && !WP.pools.some(p => x > p[0] && x < p[1] && z > p[2] && z < p[3]); }
-const sandY = (x, z) => z <= EDGE || dryPark(x, z) ? 0 : Math.abs(x) > XW ? -3.2 : z < EDGE + 34 ? 0 : Math.max(-3.4, -(z - EDGE - 34) * .085);
+const sandY = (x, z) => z <= EDGE || dryPark(x, z) || inSouth(x, z) ? 0 : Math.abs(x) > XW ? -3.2 : z < EDGE + 34 ? 0 : Math.max(-3.4, -(z - EDGE - 34) * .085);
 beach.visible = false;
 { const g = new T.PlaneGeometry(XW * 2, 110, 1, 55).rotateX(-Math.PI / 2), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const z = p.getZ(i) + EDGE + 55; p.setZ(i, z); p.setY(i, sandY(0, z) - .02); }

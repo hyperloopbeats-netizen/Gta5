@@ -144,7 +144,7 @@
     if (pSurf) {
       if (!pState.on) {
         pState.on = true;
-        pState.kind = pSurf.kind;
+        pState.kind = pSurf.name === 'bay' ? 'pool' : pSurf.kind;
         if (pSurf.kind === 'pool') {
           if (typeof ripple === 'function') {
             ripple(P.x, pSurf.y + 0.04, P.z, 2.2);
@@ -155,7 +155,8 @@
           if (!pState.told) { pState.told = true; banner('Swimming', 'Dive in with Lucia and Biscuit', '#3fe0c5', 2.2); }
         }
       }
-      if (pSurf.kind === 'pool') {
+      if (pSurf.kind === 'pool' || pSurf.name === 'bay') {
+        if (pSurf.name === 'bay' && !pState.toldBay) { pState.toldBay = true; banner('Swimming', 'Calder Bay · swim back to the seawall any time', '#3fe0c5', 2.2); }
         swim.on = true;
         swim.base = 1;
       }

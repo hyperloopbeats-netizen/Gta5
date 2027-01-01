@@ -370,7 +370,7 @@ function fly(c, dt, throttle, steer) {
     const nx = dx / q, nz = dz / q, into = c.vx * nx + c.vz * nz; c.x += nx * (2.2 - q); c.z += nz * (2.2 - q);
     if (into < 0) { c.vx -= nx * into * 1.3; c.vz -= nz * into * 1.3; if (-into > 7) { hurtCar(c, (-into - 6.5) * 2.5); impact(c, -into + 3, cx, cz); } }
   }
-  c.x = clamp(c.x, -XW - 245, XW + 245); c.z = clamp(c.z, inAirport(c.x, c.z, 3) ? -680 : -EDGE - 40, EDGE + 130);
+  c.x = clamp(c.x, -XW - 245, XW + 245); c.z = clamp(c.z, inAirport(c.x, c.z, 3) ? -680 : -EDGE - 40, inSouth(c.x, c.z, 3) ? EDGE + 460 : EDGE + 130);
   c.steer = lerp(c.steer, steer, Math.min(1, dt * 6));
   c.mesh.position.set(c.x, c.y, c.z);
   c.mesh.rotation.set(air ? clamp(f / d.max, -.35, 1) * .22 : 0, c.yaw, air ? -c.steer * .24 : 0);
