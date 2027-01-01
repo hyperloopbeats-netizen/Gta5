@@ -195,8 +195,8 @@
       const E2 = 40, bassLine = [[0, E2, .18], [3, E2 + 12, .08], [6, E2 + 3, .14], [8, E2 + 5, .16], [10, E2 + 7, .1], [11, E2 + 10, .1], [14, E2 + 12, .08]];
       const lpf = ac.createBiquadFilter(); lpf.type = 'lowpass'; lpf.frequency.value = 900; lpf.Q.value = 6; lpf.connect(comp);
       const hook = [[0, 76], [3, 79], [4, 81], [7, 76], [10, 79], [12, 83], [14, 81]];
-      for (let bar = 0; bar < 5; bar++) {
-        const b0 = t0 + bar * 16 * st, chordRoot = bar === 3 ? 45 : 40;
+      for (let bar = 0; bar < 7; bar++) {
+        const b0 = t0 + bar * 16 * st, chordRoot = bar === 3 || bar === 5 ? 45 : 40;
         for (let s = 0; s < 16; s++) {
           const t = b0 + s * st;
           if ([0, 6, 8, 11].includes(s)) osc(ac, 'sine', 140, t, .22, .9, comp, 42);
@@ -204,13 +204,13 @@
           if (s % 2 === 0) noise(ac, t, .035, .12, comp, 7000);
           if (s === 14) noise(ac, t, .16, .14, comp, 6000);
         }
-        for (const [s, n, d] of bassLine) { const nn = n + (bar === 3 ? 5 : 0); osc(ac, 'sawtooth', hzN(nn), b0 + s * st, d, .32, lpf); osc(ac, 'square', hzN(nn + 12), b0 + s * st, .03, .08, comp); }
+        for (const [s, n, d] of bassLine) { const nn = n + (bar === 3 || bar === 5 ? 5 : 0); osc(ac, 'sawtooth', hzN(nn), b0 + s * st, d, .32, lpf); osc(ac, 'square', hzN(nn + 12), b0 + s * st, .03, .08, comp); }
         /* the stab: E7#9 (A7 on the fourth bar) on the off-beats */
         for (const s of [2, 10]) for (const iv of [0, 4, 10, 15]) osc(ac, 'sawtooth', hzN(chordRoot + 12 + iv), b0 + s * st, .12, .07, comp);
-        if (bar >= 1 && bar <= 3) for (const [s, n] of hook) osc(ac, 'triangle', hzN(n + (bar === 2 ? 2 : 0)), b0 + s * st, .16, .16, comp);
+        if (bar >= 2 && bar <= 5) for (const [s, n] of hook) osc(ac, 'triangle', hzN(n + (bar === 3 ? 2 : 0)), b0 + s * st, .16, .16, comp);
       }
       /* the riser into the jump back, and the hit */
-      const tj = t0 + 9.9 - .08;
+      const tj = t0 + 12.9 - .08;
       const r = ac.createOscillator(), rg = ac.createGain(); r.type = 'sawtooth'; r.frequency.setValueAtTime(200, tj - 1.2); r.frequency.exponentialRampToValueAtTime(1600, tj);
       rg.gain.setValueAtTime(0.0001, tj - 1.2); rg.gain.exponentialRampToValueAtTime(.08, tj - .05); rg.gain.exponentialRampToValueAtTime(0.0001, tj + .05); r.connect(rg); rg.connect(comp); r.start(tj - 1.2); r.stop(tj + .1); nodes.push(r);
       osc(ac, 'sine', 120, tj, .6, 1, comp, 38); noise(ac, tj, .5, .5, comp, 300);
@@ -225,7 +225,7 @@
     return { play, stop, whoosh };
   })();
 
-  const INTRO_DUR = 10.5;
+  const INTRO_DUR = 13.5, ROOF = 3;   /* the opening starts with 3 seconds on your roof under the GTAIM6 logo */
   const playCam = new T.Vector3(), playLook = new T.Vector3(), playFwd = new T.Vector3();
   let introCine = null; // { t, dur, shotIdx }
   function triggerCutFlash() {
@@ -247,7 +247,7 @@
     introCine = null;
     introMusic.stop(.6);
     cineEl.classList.remove('on');
-    cineCard.classList.remove('on'); cineLogo.classList.remove('on'); cineCap.classList.remove('on'); hideBubble();
+    cineCard.classList.remove('on'); cineLogo.classList.remove('on', 'roof'); window.__introProg = 1; cineCap.classList.remove('on'); hideBubble();
     window.__introCineActive = false;
   }
 
@@ -1583,7 +1583,7 @@
     /* where the gameplay camera sits this frame: the opening ends by jumping back to it */
     playCam.copy(camera.position); camera.getWorldDirection(playFwd); playLook.copy(camera.position).addScaledVector(playFwd, 20);
     introCine.t += dt;
-    const t = introCine.t;
+    const t = introCine.t - ROOF;
     const px = P.x || 0, py = P.y || 0, pz = P.z || 0;
     const fy = P.yaw || 0;
 
@@ -1595,11 +1595,22 @@
          5. in front of you, pushing in to your face: "Ok, now what?"
          6. the camera jumps back to where it sits in play, and the game begins */
     if (!introCine.angles) { introCine.angles = [fy]; introCine.dur = INTRO_DUR; }
-    if (t >= introCine.dur) { endIntroCine(); return; }
+    if (introCine.t >= introCine.dur) { endIntroCine(); return; }
+    window.__introProg = introCine.t / introCine.dur;
+    /* 0. the dark roof of your house fills the screen and holds for 3 seconds under the GTAIM6 logo */
+    if (introCine.t < ROOF) {
+      const rx = typeof HM !== 'undefined' ? (HM.x0 + HM.x1) / 2 : px, rz = typeof HM !== 'undefined' ? (HM.z0 + HM.z1) / 2 : pz, top = typeof HM !== 'undefined' ? HM.H2 : 8;
+      const a = performance.now() / 9000, k = introCine.t / ROOF;
+      if (introCine.shotIdx !== -2) { introCine.shotIdx = -2; }
+      cineLogo.classList.add('on', 'roof'); cineCap.classList.remove('on'); cineCard.classList.remove('on'); hideBubble();
+      camera.position.set(rx + Math.cos(a) * .6, top + 6.5 - k * .8, rz + Math.sin(a) * .6); camera.lookAt(rx, top, rz);
+      return;
+    }
+    cineLogo.classList.remove('roof');
     const hx = typeof HM !== 'undefined' ? HM.cx : px, hz = typeof HM !== 'undefined' ? HM.cz : pz;
     const fz0 = typeof HM !== 'undefined' && HM.lot ? HM.lot.z0 : pz + 3, hz0 = typeof HM !== 'undefined' ? HM.z0 : hz - 9, hx0 = typeof HM !== 'undefined' ? HM.x0 : hx - 9;
     const sm_ = k => k * k * (3 - 2 * k), seg = (a, b) => clamp((t - a) / (b - a), 0, 1);
-    const SH = [0, 2.6, 4.4, 6.0, 7.6, 9.9, INTRO_DUR];
+    const SH = [0, 2.6, 4.4, 6.0, 7.6, 9.9, INTRO_DUR - ROOF];
     let shot = SH.findIndex((s, i) => t >= s && t < SH[i + 1]); if (shot < 0) shot = 5;
     let cx, cy, cz, lx, ly, lz;
     const faceX = px + Math.sin(fy) * 1, faceZ = pz + Math.cos(fy) * 1;
@@ -1626,14 +1637,14 @@
       if (t > 8.5) showBubble(px, py + 2.1, pz); else hideBubble();
     } else {                                    /* the camera jumps back to where it sits in play */
       hideBubble();
-      const k = seg(9.9, INTRO_DUR), e = 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * .08;
+      const k = seg(9.9, INTRO_DUR - ROOF), e = 1 - Math.pow(1 - k, 3) + Math.sin(k * Math.PI) * .08;
       const fx = px + Math.sin(fy) * 1.35, fzz = pz + Math.cos(fy) * 1.35;
       cx = lerp(fx, playCam.x, e); cy = lerp(py + 1.78, playCam.y, e); cz = lerp(fzz, playCam.z, e);
       lx = lerp(px, playLook.x, e); ly = lerp(py + 1.78, playLook.y, e); lz = lerp(pz, playLook.z, e);
     }
     void faceX; void faceZ;
-    if (introCine.shotIdx !== shot) { introCine.shotIdx = shot; if (shot > 0) { triggerCutFlash(); introMusic.whoosh(shot === 5 ? 1.4 : .7); } }
-    cineLogo.classList.toggle('on', t > .25 && t < 2.5);
+    if (introCine.shotIdx !== shot) { const was = introCine.shotIdx; introCine.shotIdx = shot; if (shot > 0 || was === -2) { triggerCutFlash(); introMusic.whoosh(shot === 5 ? 1.4 : .7); } }
+    cineLogo.classList.toggle('on', t < 1.6);
     cineCap.classList.toggle('on', t > .9 && t < 2.5);
     cineCard.classList.toggle('on', t > 6.1 && t < 7.5);
 

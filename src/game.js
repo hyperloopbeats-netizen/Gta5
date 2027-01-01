@@ -1133,9 +1133,9 @@ function updateSky() {
 /* ---------- camera ---------- */
 const camPos = new T.Vector3();
 function updateCamera(dt) {
-  if (state === 'title') {   /* behind the title: a slow, low flyby around your house (no bird's-eye view of the city) */
-    const t = performance.now() / 16000, hx = typeof HM !== 'undefined' ? HM.cx : 0, hz = typeof HM !== 'undefined' ? HM.cz : 0;
-    camera.position.set(hx + Math.cos(t) * 30, 10 + Math.sin(t * 1.7) * 1.5, hz + Math.sin(t) * 30); camera.lookAt(hx, 4, hz); return;
+  if (state === 'title') {   /* behind the title: close over your house's dark roof, turning slowly (cheap to draw, no wide view) */
+    const t = performance.now() / 9000, hx = typeof HM !== 'undefined' ? (HM.x0 + HM.x1) / 2 : 0, hz = typeof HM !== 'undefined' ? (HM.z0 + HM.z1) / 2 : 0, top = typeof HM !== 'undefined' ? HM.H2 : 8;
+    camera.position.set(hx + Math.cos(t) * .6, top + 6.5, hz + Math.sin(t) * .6); camera.lookAt(hx, top, hz); return;
   }
   lookIdle += dt;
   if (P.car && lookIdle > 1.2) { const back = speedOf(P.car) < -3 ? Math.PI : 0; camYaw += angDiff(P.car.yaw + back, camYaw) * Math.min(1, dt * 3.5); camPitch = lerp(camPitch, .24, Math.min(1, dt * 2)); }

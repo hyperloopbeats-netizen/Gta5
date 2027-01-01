@@ -45,6 +45,13 @@
       if (o.layers.mask !== want && (o.layers.mask === SHOW || o.layers.mask === HIDE)) o.layers.mask = want;
     }
   }
+  const basePR = renderer.getPixelRatio();
+  /* if the phone takes the graphics away, the opening ends, and the game keeps a lower resolution after */
+  let gpuLost = false;
+  renderer.domElement.addEventListener('webglcontextlost', () => {
+    gpuLost = true;
+    if (window.__introCineActive) setTimeout(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), 0);
+  }, false);
   /* long shots: lower resolution, closer fog and blur, tighter depth range */
   const _uvtLS = updateViewTier;
   updateViewTier = () => {
@@ -59,6 +66,21 @@
       if (scene.fog) { scene.fog.near = lerp(scene.fog.near, Math.min(scene.fog.near, 70), longK); scene.fog.far = lerp(scene.fog.far, Math.min(scene.fog.far, 300), longK); }
       VIEW_TIER.blurStrength = Math.max(VIEW_TIER.blurStrength, .9 * longK);
     }
+    /* the title and the opening start at the lowest resolution and the shortest view, and build up
+       gradually through the opening, so a phone never has to draw the whole city at full size at once */
+    const intro = !!window.__introCineActive, title = state === 'title';
+    if (title || intro) {
+      const k = title ? 0 : clamp(window.__introProg || 0, 0, 1), e = k * k;
+      const lowest = (TOUCH ? .3 : .45) * (gpuLost ? .8 : 1);
+      VIEW_TIER.scaleCap = Math.min(VIEW_TIER.scaleCap, lerp(lowest, TOUCH ? .72 : .9, e));
+      const far = Math.min(camera.far, lerp(110, 380, e));
+      if (Math.abs(camera.far - far) > 2) camera.far = far;
+      if (scene.fog) { scene.fog.near = Math.min(scene.fog.near, lerp(24, 70, e)); scene.fog.far = Math.min(scene.fog.far, lerp(105, 300, e)); }
+      VIEW_TIER.blurStrength = Math.max(VIEW_TIER.blurStrength, lerp(1, .6, e));
+    } else if (gpuLost) VIEW_TIER.scaleCap = Math.min(VIEW_TIER.scaleCap, TOUCH ? .62 : .8);
+    /* the screen itself drops to one pixel per point until the opening ends */
+    const wantPR = (title || intro) ? 1 : basePR;
+    if (Math.abs(renderer.getPixelRatio() - wantPR) > .01) renderer.setPixelRatio(wantPR);
     const near = lerp(.3, 1.1, longK);
     if (Math.abs(camera.near - near) > .02) { camera.near = near; camera.updateProjectionMatrix(); }
     else if (longK > .02) camera.updateProjectionMatrix();
@@ -72,5 +94,5 @@
   /* the title screen runs without tick, so it sweeps from the camera update too */
   const _ucLS = updateCamera;
   updateCamera = dt => { _ucLS(dt); if (state === 'title') step(dt || 1 / 30); };
-  window.__longShot = { get long() { return long; }, get tracked() { return list.length; }, hidden: () => list.filter(o => o.layers.mask === HIDE).length };
+  window.__longShot = { get scale() { return VIEW_TIER.scaleCap; }, get pr() { return renderer.getPixelRatio(); }, get long() { return long; }, get tracked() { return list.length; }, hidden: () => list.filter(o => o.layers.mask === HIDE).length };
 })();

@@ -440,3 +440,7 @@ body.cine-on #mp-cine-skip{display:none!important}
 /* subtitles sit right on top of the bottom HUD when on foot, so the middle of the screen stays clear */
 body.ctx-slot.on-foot #app.istouch #hudInfo{bottom:calc(max(7px,env(safe-area-inset-bottom)) + var(--pad-h) + 6px)!important}
 body.ctx-slot #app.istouch #say{max-width:min(340px,82%)}
+
+/* if the phone takes the graphics away during a cinematic, its notice still shows */
+body.cine-on #app > #gpulost:not([hidden]){opacity:1!important;pointer-events:auto!important}
+body.cine-on #app #gpulost *{pointer-events:auto!important}
