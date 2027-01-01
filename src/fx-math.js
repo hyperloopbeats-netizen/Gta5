@@ -153,7 +153,18 @@ const FXM = (() => {
   /* a following speed that eases off with the gap instead of slamming to a stop */
   const followSpeed = (gap, want, stop = 4.5) => gap <= stop ? 0 : Math.min(want, (gap - stop) * 1.3);
 
+  /* runs f, but if it throws it is reported and, after a few failures, switched off, so one broken feature
+     cannot stop the game's frame loop */
+  function guard(name, f, tries = 4) {
+    let fails = 0;
+    return (...a) => {
+      if (fails >= tries) return undefined;
+      try { return f(...a); } catch (e) { fails++; if (typeof console !== 'undefined') console.error(`${name} failed${fails >= tries ? ' and is now off' : ''}:`, e); return undefined; }
+    };
+  }
+
   return {
+    guard,
     weaponClass, tracerStyle, muzzleStyle, recoilKick, TRACERS, MUZZLES,
     hitEnergy, spotHeat, coolSpot, spotEmission, blastDebris,
     gearTier, wavePlan, officerGear, dodge,

@@ -10,7 +10,7 @@
    - High beams on your own car with L (further, brighter, wider).
    Pooled for the ten nearest cars, and left out on low quality.
    ===================================================================== */
-{
+try {
   const MAX = TOUCH ? 6 : 10, LEN = 15;
   const beamG = new T.ConeGeometry(2.3, LEN, 18, 1, true).translate(0, -LEN / 2, 0).rotateX(-Math.PI / 2).rotateX(.07);
   const beamM = new T.ShaderMaterial({
@@ -94,6 +94,7 @@
     }
   }
   const _tickHL = tick;
-  tick = dt => { _tickHL(dt); if (state === 'play' || state === 'down') update(Math.min(.05, Math.max(.001, dt || .016))); };
+  const updateHL = FXM.guard('headlights', update);
+  tick = dt => { _tickHL(dt); if (state === 'play' || state === 'down') updateHL(Math.min(.05, Math.max(.001, dt || .016))); };
   window.__headlights = { get highBeam() { return highBeam; }, slots };
-}
+} catch (e) { console.error('headlights: this feature failed to start and is off', e); }

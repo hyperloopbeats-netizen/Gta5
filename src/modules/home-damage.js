@@ -12,7 +12,7 @@
      what it costs: fix the damaged part nearest to you, or everything.
    Costs and damage stages: FXM.repairCost / panelStage (fx-math.js).
    ===================================================================== */
-{
+try {
   if (typeof HM !== 'undefined') {
     const GLASS_HP = 100, WALL_HP = 220;
     const inside = (m, pad = 1) => m.position.x > HM.x0 - pad && m.position.x < HM.g1 + pad && m.position.z > HM.z0 - pad && m.position.z < HM.z1 + pad;
@@ -85,6 +85,7 @@
       if (p.hp <= 0) return;
       p.hp = Math.max(0, p.hp - amount); show(p, from, true); dirty = true;
     }
+    const hitG = FXM.guard('home damage', hit), homeBlastG = FXM.guard('home blast', (...a) => homeBlast(...a));
     const contains = (p, pt, pad = .35) => Math.abs(pt.x - p.x) < p.hw + pad && Math.abs(pt.y - p.y) < p.hh + .05 && Math.abs(pt.z - p.z) < p.hd + pad;
     const panelAt = pt => panels.find(p => contains(p, pt));
 
@@ -104,7 +105,7 @@
         depth--;
         return r || h;
       }
-      hit(p, p.kind === 'glass' ? dmg : dmg * .6, o);
+      hitG(p, p.kind === 'glass' ? dmg : dmg * .6, o);
       return h;
     };
     function homeBlast(x, y, z, r, power) {
@@ -113,7 +114,7 @@
       for (const p of panels) { const dd = Math.hypot(p.x - x, p.y - y, p.z - z); if (dd < r + 2) hit(p, (power || 60) * 2.2 * (1 - dd / (r + 2)), at); }
     }
     const _blastHD = blast;
-    blast = (x, y, z, r, power) => { _blastHD(x, y, z, r, power); homeBlast(x, y, z, r, power); };
+    blast = (x, y, z, r, power) => { _blastHD(x, y, z, r, power); homeBlastG(x, y, z, r, power); };
 
     /* ---------- saved with the game ---------- */
     function saveState() { const o = {}; for (const p of panels) if (p.hp < p.max) o[p.id] = Math.round(p.hp); save.homeDmg = o; persist(); }
@@ -155,9 +156,9 @@
       allB.style.display = list.length > 1 ? '' : 'none';
       card.style.display = 'flex';
     }
-    const _tickHD = tick;
-    tick = dt => { _tickHD(dt); updateCard(Math.min(.05, Math.max(.001, dt || .016))); };
+    const _tickHD = tick, cardStep = FXM.guard('home repair card', updateCard);
+    tick = dt => { _tickHD(dt); cardStep(Math.min(.05, Math.max(.001, dt || .016))); };
 
-    window.__homeDamage = { panels, blast: homeBlast, hit, fix, get cost() { return FXM.repairCost(damaged()); } };
+    window.__homeDamage = { panels, blast: homeBlastG, hit, fix, get cost() { return FXM.repairCost(damaged()); } };
   }
-}
+} catch (e) { console.error('home-damage: this feature failed to start and is off', e); }

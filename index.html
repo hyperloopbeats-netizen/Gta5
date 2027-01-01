@@ -5897,7 +5897,18 @@ const FXM = (() => {
   /* a following speed that eases off with the gap instead of slamming to a stop */
   const followSpeed = (gap, want, stop = 4.5) => gap <= stop ? 0 : Math.min(want, (gap - stop) * 1.3);
 
+  /* runs f, but if it throws it is reported and, after a few failures, switched off, so one broken feature
+     cannot stop the game's frame loop */
+  function guard(name, f, tries = 4) {
+    let fails = 0;
+    return (...a) => {
+      if (fails >= tries) return undefined;
+      try { return f(...a); } catch (e) { fails++; if (typeof console !== 'undefined') console.error(`${name} failed${fails >= tries ? ' and is now off' : ''}:`, e); return undefined; }
+    };
+  }
+
   return {
+    guard,
     weaponClass, tracerStyle, muzzleStyle, recoilKick, TRACERS, MUZZLES,
     hitEnergy, spotHeat, coolSpot, spotEmission, blastDebris,
     gearTier, wavePlan, officerGear, dodge,
@@ -33614,7 +33625,7 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
      shot after a short pause, and a calmer pattern while aiming.
    Numbers live in fx-math.js (FXM) and are tested there.
    ===================================================================== */
-{
+try {
   const lowFx = () => !high() || (save.vfxQ || 'auto') === 'low';
 
   /* ---------- 1. coloured, glowing tracers ---------- */
@@ -33630,16 +33641,16 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
   for (let i = 0; i < glowPool.n; i++) glowPool.im.setColorAt(i, tc);
   glowPool.im.instanceColor.needsUpdate = true;
 
-  streak = (a, b) => {
+  streak = FXM.guard('tracer', (a, b) => {
     const d = b.clone().sub(a), len = d.length(); if (len < .5) return;
     const st = shotStyle || NPC_DEFAULT, i = tracerPool.put(HIDE);
     streaks[i] = { a: a.clone(), d: d.divideScalar(len), len, at: 0, w: st.width * Math.max(.8, roundW), sp: st.speed, hl: st.head };
     tc.setHex(st.color);
     tracerPool.im.setColorAt(i, tc); tracerPool.im.instanceColor.needsUpdate = true;
     glowPool.im.setColorAt(i, tc); glowPool.im.instanceColor.needsUpdate = true;
-  };
+  });
   const GV = new T.Vector3(), GS = new T.Vector3();
-  updateStreaks = dt => {
+  updateStreaks = FXM.guard('tracers', dt => {
     streaks.forEach((s, i) => {
       if (!s) return;
       s.at += (s.sp || 200) * dt;
@@ -33653,7 +33664,7 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
       GV.copy(s.a).addScaledVector(s.d, head - gl / 2);
       glowPool.set(i, M4.compose(GV, Q, GS.set(s.w * 1.6, s.w * 1.6, Math.max(.1, gl))));
     });
-  };
+  });
 
   /* ---------- 2. muzzle flashes for everyone else who shoots ---------- */
   const flareM = new T.SpriteMaterial({ map: Sprites.tex('flare', 7), color: 0xffd9a0, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
@@ -33702,7 +33713,7 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
   const haze = new T.Sprite(hazeM); haze.visible = false; scene.add(haze);
   let ventT = 0, ventLife = .05, ringT = 0, hazeT = 0;
   const RD = new T.Vector3();
-  window.__gunFX && window.__gunFX.onShot((tip, dir, wIdx, scale) => {
+  window.__gunFX && window.__gunFX.onShot(FXM.guard('muzzle blast', (tip, dir, wIdx, scale) => {
     const st = FXM.muzzleStyle(wIdx); if (!st) return;
     if (st.vents && !lowFx()) {
       vents.position.copy(tip).addScaledVector(dir, -.08); vents.lookAt(RD.copy(tip).add(dir));
@@ -33716,7 +33727,7 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
     }
     if (typeof sparks === 'function' && st.sparks && !P.car) sparks(tip.x, tip.y, tip.z, lowFx() ? st.sparks >> 1 : st.sparks, dir.x * 6, dir.z * 6, 5);
     if (!lowFx()) { haze.position.copy(tip).addScaledVector(dir, .3); haze.scale.setScalar(scale * .9); haze.visible = true; hazeT = .35; }
-  });
+  }));
 
   /* ---------- 4. better looking guns ---------- */
   const polish = m => { if (typeof cubeRT !== 'undefined') { m.envMap = cubeRT.texture; m.envMapIntensity = 1.1; } m.needsUpdate = true; };
@@ -33729,8 +33740,7 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
   const brakeM = mat(0x2a2c33, { roughness: .3, metalness: .9 }); polish(brakeM);
   const LEN = { pistol: .34, magnum: .4, smg: .5, shotgun: .78, rifle: .8, dmr: .9, sniper: 1.05, anti: 1.2, mg: .85, minigun: .9, launcher: .6 };
   const _armGV = arm;
-  arm = (mesh, w) => {
-    _armGV(mesh, w);
+  const trimGun = FXM.guard('gun trim', (mesh, w) => {
     if (!mesh.model) return;
     if (!mesh.trim) {
       const g = new T.Group();
@@ -33747,7 +33757,8 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
     g.stripeL.scale.z = g.stripeR.scale.z = L * 1.4;
     g.sight.position.set(0, .12, -L * .1);
     g.brake.position.set(0, .07, L * .72); g.brake.visible = cls !== 'launcher';
-  };
+  });
+  arm = (mesh, w) => { _armGV(mesh, w); trimGun(mesh, w); };
 
   /* ---------- 5. handling: recoil pattern and a steady first shot ---------- */
   let string = 0, sinceShot = 9;
@@ -33776,11 +33787,11 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
     if (ringT > 0) { ringT -= dt; const u = 1 - ringT / .16; ring.scale.setScalar(.4 + u * 2.6); ringM.opacity = (1 - u) * .7; if (ringT <= 0) ring.visible = false; }
     if (hazeT > 0) { hazeT -= dt; haze.position.y += dt * .6; hazeM.opacity = Math.max(0, hazeT / .35) * .22; if (hazeT <= 0) haze.visible = false; }
   }
-  const _tickGV = tick;
-  tick = raw => { _tickGV(raw); stepGunVisuals(Math.min(.05, Math.max(.001, raw || .016))); };
+  const _tickGV = tick, stepGV = FXM.guard('gun visuals', stepGunVisuals);
+  tick = raw => { _tickGV(raw); stepGV(Math.min(.05, Math.max(.001, raw || .016))); };
 
   window.__gunVisuals = { get string() { return string; }, npcMuzzle };
-}
+} catch (e) { console.error('gun-visuals: this feature failed to start and is off', e); }
 /* =====================================================================
    WALL DAMAGE, LOBBY-SHOOTOUT STYLE
    Bullets and blasts chew walls apart. Every hit heats up a spot on the
@@ -33791,7 +33802,7 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
    same as a short one, and phones get smaller pools.
    Growth curves: FXM.hitEnergy / spotEmission / blastDebris (fx-math.js).
    ===================================================================== */
-{
+try {
   const LOW = () => !high() || (save.vfxQ || 'auto') === 'low';
   const CHUNKS = TOUCH ? 220 : 420, DUSTS = TOUCH ? 180 : 320;
 
@@ -33864,7 +33875,7 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
     for (let c = 0; c < nd; c++) puffDust(pt.x + n.x * .25, pt.y + rand(-.15, .15), pt.z + n.z * .25, n.x * rand(.6, 2.4) + rand(-.4, .4), rand(.1, .8), n.z * rand(.6, 2.4) + rand(-.4, .4), .5 + em.size * 5, 0xcfc6b8, rand(1.2, 2.2));
   }
 
-  function wallHit(pt, n, dmg, col) {
+  const wallHit = FXM.guard('wall hit', (pt, n, dmg, col) => {
     if (Math.abs(pt.x - P.x) > 120 || Math.abs(pt.z - P.z) > 120 || n.y) return;
     const key = keyOf(pt, n);
     let s = spots.get(key);
@@ -33883,9 +33894,9 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
       const m = M4.compose(V, Q, S.setScalar(em.crater));
       if (s.crater < 0) s.crater = craters.put(m); else craters.set(s.crater, m);
     }
-  }
+  });
 
-  function blastWalls(x, y, z, radius, power) {
+  const blastWalls = FXM.guard('blast walls', (x, y, z, radius, power) => {
     const deb = FXM.blastDebris(radius, power), reach = radius + deb.reach;
     let faces = 0;
     for (const c of colliders) {
@@ -33905,7 +33916,7 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
     for (let i = 0; i < nd; i++) { const a = rand(6.3), r = rand(.2, radius * .6); puffDust(x + Math.cos(a) * r, y + rand(.2, 1.6), z + Math.sin(a) * r, Math.cos(a) * rand(1, 5), rand(.6, 3), Math.sin(a) * rand(1, 5), 1.2 + deb.size * 4, 0x8a8278, rand(1.8, 3)); }
     const nc = Math.round(deb.chunks * (low ? .25 : .5));
     for (let i = 0; i < nc; i++) { const a = rand(6.3), sp = rand(3, 11); chunk(x, y + .4, z, Math.cos(a) * sp, rand(4, 11), Math.sin(a) * sp, deb.size * rand(.4, 1), 0x6f6a64, 0); }
-  }
+  });
 
   /* ---------- hooks ---------- */
   const _bulletWD = bullet;
@@ -33974,11 +33985,11 @@ await loadStep(36, 41, 'Tracers and muzzle blasts');
     if (live || dustLive) { dustG.attributes.position.needsUpdate = dustG.attributes.size.needsUpdate = dustG.attributes.alpha.needsUpdate = true; }
     dustLive = live;
   }
-  const _tickWD = tick;
-  tick = raw => { _tickWD(raw); step(Math.min(.05, Math.max(.001, raw || .016))); };
+  const _tickWD = tick, stepWD = FXM.guard('wall damage', step);
+  tick = raw => { _tickWD(raw); stepWD(Math.min(.05, Math.max(.001, raw || .016))); };
 
   window.__wallDamage = { get spots() { return spots.size; }, wallHit, blastWalls, chunk, puffDust };
-}
+} catch (e) { console.error('wall-damage: this feature failed to start and is off', e); }
 await loadStep(37, 41, 'HD sound');
 /* =====================================================================
    HD AUDIO
@@ -34001,7 +34012,7 @@ await loadStep(37, 41, 'HD sound');
      bass, detuned pads and an echoing lead, through the same studio.
    - The home TV gets a speaker and room sound and a talking voice.
    ===================================================================== */
-{
+try {
   const HD = { ready: false, bufs: {}, live: 0 };
   const MAX_LIVE = TOUCH ? 36 : 56;
 
@@ -34325,7 +34336,9 @@ await loadStep(37, 41, 'HD sound');
     if (tvOut && tvOut.ac === ac) return tvOut.node;
     const hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), room = ac.createConvolver(), wet = ac.createGain(), dry = ac.createGain();
     hp.type = 'highpass'; hp.frequency.value = 140; lp.type = 'lowpass'; lp.frequency.value = 7800; room.buffer = impulse(ac, .8, 3.5); wet.gain.value = .3; dry.gain.value = 1;
-    hp.connect(lp); lp.connect(dry).connect(ac.destination); lp.connect(room).connect(wet).connect(ac.destination);
+    /* into the music master when it shares this context, so the TV follows the music volume and the mute */
+    const end = typeof music !== 'undefined' && music && music.ac === ac && music.master ? music.master : ac.destination;
+    hp.connect(lp); lp.connect(dry).connect(end); lp.connect(room).connect(wet).connect(end);
     tvOut = { ac, node: hp }; return hp;
   };
   HD.tvTalk = (ac, dest, dur) => {
@@ -34343,7 +34356,7 @@ await loadStep(37, 41, 'HD sound');
   window.__hdAudio = HD;
   setup();
   HD.playBuf = playBuf;
-}
+} catch (e) { console.error('hd-audio: this feature failed to start and is off', e); }
 await loadStep(38, 41, 'Police waves and barricades');
 /* =====================================================================
    POLICE UPGRADE
@@ -34364,7 +34377,7 @@ await loadStep(38, 41, 'Police waves and barricades');
      from the upgraded waves.
    - Officers on foot see cars coming and jump out of the way.
    ===================================================================== */
-{
+try {
   const LA = window.__lawArsenal; if (!LA) { console.warn('police upgrade: law arsenal missing'); }
   const track = LA ? LA.track : { tdWave: 0, lkp: { x: 0, z: 0 } };
   const near = (o, r) => Math.abs(o.x - P.x) < r && Math.abs(o.z - P.z) < r;
@@ -34670,7 +34683,11 @@ await loadStep(38, 41, 'Police waves and barricades');
   const _bulletPU = bullet;
   bullet = (o, d, range, dmg, from, visualFrom) => {
     const h = _bulletPU(o, d, range, dmg, from, visualFrom);
-    if (from === 'me' && choppers.length) {
+    if (from === 'me' && choppers.length) chopperHit(o, d, range, dmg, h);
+    return h;
+  };
+  const chopperHit = FXM.guard('gunship hit', (o, d, range, dmg, h) => {
+    {
       const reach = h ? h.t : range;
       for (const c of choppers) {
         if (c.dying > 0) continue;
@@ -34683,8 +34700,7 @@ await loadStep(38, 41, 'Police waves and barricades');
         }
       }
     }
-    return h;
-  };
+  });
 
   /* ---------- tracking anywhere: foot officers go where cars cannot ---------- */
   let footT = 0, noCarT = 0;
@@ -34728,20 +34744,21 @@ await loadStep(38, 41, 'Police waves and barricades');
 
   /* ---------- wiring ---------- */
   const _updatePedsPU = updatePeds;
-  updatePeds = dt => {
-    _updatePedsPU(dt);
-    if (state !== 'play') return;
+  const copsStep = FXM.guard('police officers', dt => {
     for (const p of peds) {
       if (!p.cop || p.dead) continue;
       if (!p.gearSet) equip(p);
       officerFire(p, dt);
       dodgeCars(p, dt);
     }
+  });
+  updatePeds = dt => {
+    _updatePedsPU(dt);
+    if (state === 'play') copsStep(dt);
   };
   let blockT = 0;
   const _tickPU = tick;
-  tick = raw => {
-    _tickPU(raw);
+  const policeStep = FXM.guard('police upgrade', raw => {
     const dt = Math.min(.05, Math.max(.001, raw || .016));
     if (state !== 'play' && state !== 'down') return;
     const w = wanted ? Math.max(1, track.tdWave || 1) : 0;
@@ -34755,17 +34772,18 @@ await loadStep(38, 41, 'Police waves and barricades');
     siegeFire(dt);
     stepTracking(dt);
     if ((blockT -= dt) <= 0) { blockT = roadblockAhead() ? 14 : 3; }
-  };
+  });
+  tick = raw => { _tickPU(raw); policeStep(raw); };
 
   window.__policeUpgrade = { get plan() { return plan; }, barricades, choppers, placeBarricade, launchChopper, copBlast, get siege() { return siege; } };
-}
+} catch (e) { console.error('police-upgrade: this feature failed to start and is off', e); }
 /* ---------- Lucia's three buttons sit in the bottom HUD, left of the pad's top row (JUMP), at the same height ---------- */
-{
+try {
   const bar = $('lucia-bar'), app = $('app');
   if (bar && app) {
     bar.classList.add('docked');
     let key = '';
-    const place = () => {
+    const place = FXM.guard('lucia dock', () => {
       const first = document.querySelector('#pad .gb-jump');
       const r = first && first.getBoundingClientRect();
       const ok = app.classList.contains('istouch') && r && r.width > 0 && bar.classList.contains('show');
@@ -34776,14 +34794,14 @@ await loadStep(38, 41, 'Police waves and barricades');
       key = k;
       Object.assign(bar.style, { left: 'auto', transform: 'none', right: right + 'px', bottom: bottom + 'px', height: h + 'px' });
       bar.classList.toggle('narrow', r.left < 360);
-    };
+    });
     addEventListener('resize', () => { key = ''; place(); });
     addEventListener('orientationchange', () => { key = ''; setTimeout(place, 250); });
     let t = 0;
     const _tickLD = tick;
     tick = dt => { _tickLD(dt); if ((t -= dt) <= 0) { t = .4; place(); } };
   }
-}
+} catch (e) { console.error('lucia-dock: this feature failed to start and is off', e); }
 /* =====================================================================
    SHOPS: take items off the shelves
    Gas station marts (built in gas-stations.js) and the walk-in shops
@@ -34792,7 +34810,7 @@ await loadStep(38, 41, 'Police waves and barricades');
    attendant is there and watching is shoplifting: they shout, the
    alarm goes and the police are called.
    ===================================================================== */
-{
+try {
   const GOODS = {
     mart: [['Energy drink', 18, 25], ['Chips and a soda', 20, 30], ['Sandwich', 35, 40], ['First aid spray', 60, 10], ['Coffee', 12, 15]],
     shelves: [['Snacks', 15, 25], ['A bottle of water', 10, 12], ['Bread and cheese', 25, 35]],
@@ -34838,7 +34856,7 @@ await loadStep(38, 41, 'Police waves and barricades');
     if (!collide({ x, z }, .5)) addShelf(x, z, style, u.name);
   }
   window.__shopItems = spotsMade;
-}
+} catch (e) { console.error('shop-upgrade: this feature failed to start and is off', e); }
 /* =====================================================================
    BREAKABLE BACKYARDS
    destructibles.js lets a car smash a backyard fence. Now every
@@ -34848,7 +34866,7 @@ await loadStep(38, 41, 'Police waves and barricades');
    blasts, fists and cars. Damage builds up: each hit knocks splinters
    off, and at zero the piece breaks apart and its collider goes.
    ===================================================================== */
-{
+try {
   const data = window.__destructData;
   if (data) {
     const W = () => window.__wallDamage;
@@ -34883,11 +34901,11 @@ await loadStep(38, 41, 'Police waves and barricades');
       /* a shed takes its roof down with it */
       if (t.kind === 'shed') for (const r of around(t.x, t.z, 3)) if (r.kind === 'roof' && Math.hypot(r.x - t.x, r.z - t.z) < 1) breakItem(r, vx, vz);
     }
-    function damage(t, n, vx, vz) {
+    const damage = FXM.guard('yard damage', (t, n, vx, vz) => {
       if (t.broken) return;
       t.hp -= n;
       if (t.hp <= 0) breakItem(t, vx, vz); else splinter(t, 3, vx * .2, vz * .2);
-    }
+    });
 
     /* bullets: fences stop them (they have colliders); furniture is tested along the shot */
     const slabHit = (o, d, t, max) => {
@@ -34931,8 +34949,7 @@ await loadStep(38, 41, 'Police waves and barricades');
     /* cars plough through furniture (fences are handled by destructibles.js) */
     let carT = 0;
     const _tickYB = tick;
-    tick = raw => {
-      _tickYB(raw);
+    const yardCars = FXM.guard('yard breakables', raw => {
       if ((carT -= Math.min(.05, raw || .016)) > 0 || state !== 'play') return;
       carT = .05;
       const c = P.car; if (!c || c.def.air || c.dead) return;
@@ -34942,10 +34959,11 @@ await loadStep(38, 41, 'Police waves and barricades');
         if (t.kind === 'fence' && sp > 2.8) continue;
         if (Math.abs(t.x - c.x) < (t.sx || 1) / 2 + r && Math.abs(t.z - c.z) < (t.sz || 1) / 2 + r) { damage(t, sp * (t.kind === 'shed' ? 6 : 12), c.vx, c.vz); if (t.broken) { c.vx *= .93; c.vz *= .93; } }
       }
-    };
+    });
+    tick = raw => { _tickYB(raw); yardCars(raw); };
     window.__yardBreakables = { count: items.length, get broken() { return items.filter(t => t.broken).length; }, breakItem };
   }
-}
+} catch (e) { console.error('yard-breakables: this feature failed to start and is off', e); }
 /* =====================================================================
    REALISTIC HEADLIGHTS
    On top of car-lights.js (lit lenses, brake and reverse lights and a
@@ -34958,7 +34976,7 @@ await loadStep(38, 41, 'Police waves and barricades');
    - High beams on your own car with L (further, brighter, wider).
    Pooled for the ten nearest cars, and left out on low quality.
    ===================================================================== */
-{
+try {
   const MAX = TOUCH ? 6 : 10, LEN = 15;
   const beamG = new T.ConeGeometry(2.3, LEN, 18, 1, true).translate(0, -LEN / 2, 0).rotateX(-Math.PI / 2).rotateX(.07);
   const beamM = new T.ShaderMaterial({
@@ -35042,9 +35060,10 @@ await loadStep(38, 41, 'Police waves and barricades');
     }
   }
   const _tickHL = tick;
-  tick = dt => { _tickHL(dt); if (state === 'play' || state === 'down') update(Math.min(.05, Math.max(.001, dt || .016))); };
+  const updateHL = FXM.guard('headlights', update);
+  tick = dt => { _tickHL(dt); if (state === 'play' || state === 'down') updateHL(Math.min(.05, Math.max(.001, dt || .016))); };
   window.__headlights = { get highBeam() { return highBeam; }, slots };
-}
+} catch (e) { console.error('headlights: this feature failed to start and is off', e); }
 await loadStep(39, 41, 'Home damage and repair');
 /* =====================================================================
    HOME DAMAGE AND REPAIR
@@ -35060,7 +35079,7 @@ await loadStep(39, 41, 'Home damage and repair');
      what it costs: fix the damaged part nearest to you, or everything.
    Costs and damage stages: FXM.repairCost / panelStage (fx-math.js).
    ===================================================================== */
-{
+try {
   if (typeof HM !== 'undefined') {
     const GLASS_HP = 100, WALL_HP = 220;
     const inside = (m, pad = 1) => m.position.x > HM.x0 - pad && m.position.x < HM.g1 + pad && m.position.z > HM.z0 - pad && m.position.z < HM.z1 + pad;
@@ -35133,6 +35152,7 @@ await loadStep(39, 41, 'Home damage and repair');
       if (p.hp <= 0) return;
       p.hp = Math.max(0, p.hp - amount); show(p, from, true); dirty = true;
     }
+    const hitG = FXM.guard('home damage', hit), homeBlastG = FXM.guard('home blast', (...a) => homeBlast(...a));
     const contains = (p, pt, pad = .35) => Math.abs(pt.x - p.x) < p.hw + pad && Math.abs(pt.y - p.y) < p.hh + .05 && Math.abs(pt.z - p.z) < p.hd + pad;
     const panelAt = pt => panels.find(p => contains(p, pt));
 
@@ -35152,7 +35172,7 @@ await loadStep(39, 41, 'Home damage and repair');
         depth--;
         return r || h;
       }
-      hit(p, p.kind === 'glass' ? dmg : dmg * .6, o);
+      hitG(p, p.kind === 'glass' ? dmg : dmg * .6, o);
       return h;
     };
     function homeBlast(x, y, z, r, power) {
@@ -35161,7 +35181,7 @@ await loadStep(39, 41, 'Home damage and repair');
       for (const p of panels) { const dd = Math.hypot(p.x - x, p.y - y, p.z - z); if (dd < r + 2) hit(p, (power || 60) * 2.2 * (1 - dd / (r + 2)), at); }
     }
     const _blastHD = blast;
-    blast = (x, y, z, r, power) => { _blastHD(x, y, z, r, power); homeBlast(x, y, z, r, power); };
+    blast = (x, y, z, r, power) => { _blastHD(x, y, z, r, power); homeBlastG(x, y, z, r, power); };
 
     /* ---------- saved with the game ---------- */
     function saveState() { const o = {}; for (const p of panels) if (p.hp < p.max) o[p.id] = Math.round(p.hp); save.homeDmg = o; persist(); }
@@ -35203,12 +35223,12 @@ await loadStep(39, 41, 'Home damage and repair');
       allB.style.display = list.length > 1 ? '' : 'none';
       card.style.display = 'flex';
     }
-    const _tickHD = tick;
-    tick = dt => { _tickHD(dt); updateCard(Math.min(.05, Math.max(.001, dt || .016))); };
+    const _tickHD = tick, cardStep = FXM.guard('home repair card', updateCard);
+    tick = dt => { _tickHD(dt); cardStep(Math.min(.05, Math.max(.001, dt || .016))); };
 
-    window.__homeDamage = { panels, blast: homeBlast, hit, fix, get cost() { return FXM.repairCost(damaged()); } };
+    window.__homeDamage = { panels, blast: homeBlastG, hit, fix, get cost() { return FXM.repairCost(damaged()); } };
   }
-}
+} catch (e) { console.error('home-damage: this feature failed to start and is off', e); }
 /* =====================================================================
    EXTRAS: smaller improvements and upgrades that go with the big ones
    Improvements
@@ -35227,7 +35247,7 @@ await loadStep(39, 41, 'Home damage and repair');
    - Police sirens wail and yelp through a horn speaker, with a Doppler
      shift as a cruiser passes you.
    ===================================================================== */
-{
+try {
   const HD = window.__hdAudio || {};
   const ctx = () => (Audio_.ctx && HD.G ? Audio_.ctx : null);
   const gateT = {};
@@ -35393,13 +35413,9 @@ await loadStep(39, 41, 'Home damage and repair');
     } else { E.lastD = null; E.sOut.gain.setTargetAtTime(0, t, .2); }
   };
 
-  const _tickEX = tick;
-  tick = raw => {
-    _tickEX(raw);
-    const dt = Math.min(.05, Math.max(.001, raw || .016));
-    stepRoom(dt); stepGearHud(dt); stepFires(dt);
-  };
-}
+  const _tickEX = tick, exStep = FXM.guard('extras', dt => { stepRoom(dt); stepGearHud(dt); stepFires(dt); });
+  tick = raw => { _tickEX(raw); exStep(Math.min(.05, Math.max(.001, raw || .016))); };
+} catch (e) { console.error('extras: this feature failed to start and is off', e); }
 await loadStep(40, 41, 'Parks and buildings for empty lots');
 /* =====================================================================
    CITY FILL: parks and buildings for the empty lots
@@ -35411,7 +35427,7 @@ await loadStep(40, 41, 'Parks and buildings for empty lots');
    so the same plots are filled on every device, and it places at most
    a dozen so the city stays fast on phones.
    ===================================================================== */
-{
+try {
   const CELL_ = 20, HALF_ = CELL_ / 2;
   const blocked = (x0, x1, z0, z1) => {
     for (let i = Math.floor(x0 / 24); i <= Math.floor(x1 / 24); i++) for (let j = Math.floor(z0 / 24); j <= Math.floor(z1 / 24); j++)
@@ -35462,8 +35478,9 @@ await loadStep(40, 41, 'Parks and buildings for empty lots');
   /* 3. build them */
   const trees = [], crowns = [], benches = [], lamps = [], beds = [];
   const grassM = mat(0x4e8f47, { roughness: .95 }), pathM = mat(0xcfc6b2, { roughness: .9 });
+  const FACADES = [['#c9b8a2', '#3c5468', '#ffd58a'], ['#9aa7b2', '#24394d', '#bfe6ff'], ['#b96f5c', '#34404c', '#ffc46b'], ['#e2d8c8', '#4a7480', '#ffe9b0'], ['#57606e', '#7fa8c4', '#d8f0ff']];
   const facade = (n, glow) => canvasTex(128, 256, g => {
-    const [wall, glass, lit_] = STYLES[n % STYLES.length];
+    const [wall, glass, lit_] = FACADES[n % FACADES.length];
     g.fillStyle = glow ? '#000' : wall; g.fillRect(0, 0, 128, 256);
     for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) { const on = (r * 7 + c * 3 + n) % 5 === 0; if (glow && !on) continue; g.fillStyle = on ? lit_ : glass; g.fillRect(8 + c * 30, 10 + r * 31, 22, 20); }
   });
@@ -35513,7 +35530,7 @@ await loadStep(40, 41, 'Parks and buildings for empty lots');
   /* the new buildings light their windows at night */
   if (litMats.length) daemon('cityfill-lights', 2, () => { const k = clamp((darkness() - .25) * 2, 0, 1) * .9; for (const m of litMats) m.emissiveIntensity = k; });
   window.__cityFill = made;
-}
+} catch (e) { console.error('city-fill: this feature failed to start and is off', e); }
 if (save.mission > 0 || save.money !== 40) $('go').textContent = 'Continue';
 for (let i = 0; i < 14; i++) spawnTraffic(true);
 for (let i = 0; i < 34; i++) spawnPed(true);

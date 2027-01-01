@@ -13,7 +13,7 @@
      shot after a short pause, and a calmer pattern while aiming.
    Numbers live in fx-math.js (FXM) and are tested there.
    ===================================================================== */
-{
+try {
   const lowFx = () => !high() || (save.vfxQ || 'auto') === 'low';
 
   /* ---------- 1. coloured, glowing tracers ---------- */
@@ -29,16 +29,16 @@
   for (let i = 0; i < glowPool.n; i++) glowPool.im.setColorAt(i, tc);
   glowPool.im.instanceColor.needsUpdate = true;
 
-  streak = (a, b) => {
+  streak = FXM.guard('tracer', (a, b) => {
     const d = b.clone().sub(a), len = d.length(); if (len < .5) return;
     const st = shotStyle || NPC_DEFAULT, i = tracerPool.put(HIDE);
     streaks[i] = { a: a.clone(), d: d.divideScalar(len), len, at: 0, w: st.width * Math.max(.8, roundW), sp: st.speed, hl: st.head };
     tc.setHex(st.color);
     tracerPool.im.setColorAt(i, tc); tracerPool.im.instanceColor.needsUpdate = true;
     glowPool.im.setColorAt(i, tc); glowPool.im.instanceColor.needsUpdate = true;
-  };
+  });
   const GV = new T.Vector3(), GS = new T.Vector3();
-  updateStreaks = dt => {
+  updateStreaks = FXM.guard('tracers', dt => {
     streaks.forEach((s, i) => {
       if (!s) return;
       s.at += (s.sp || 200) * dt;
@@ -52,7 +52,7 @@
       GV.copy(s.a).addScaledVector(s.d, head - gl / 2);
       glowPool.set(i, M4.compose(GV, Q, GS.set(s.w * 1.6, s.w * 1.6, Math.max(.1, gl))));
     });
-  };
+  });
 
   /* ---------- 2. muzzle flashes for everyone else who shoots ---------- */
   const flareM = new T.SpriteMaterial({ map: Sprites.tex('flare', 7), color: 0xffd9a0, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
@@ -101,7 +101,7 @@
   const haze = new T.Sprite(hazeM); haze.visible = false; scene.add(haze);
   let ventT = 0, ventLife = .05, ringT = 0, hazeT = 0;
   const RD = new T.Vector3();
-  window.__gunFX && window.__gunFX.onShot((tip, dir, wIdx, scale) => {
+  window.__gunFX && window.__gunFX.onShot(FXM.guard('muzzle blast', (tip, dir, wIdx, scale) => {
     const st = FXM.muzzleStyle(wIdx); if (!st) return;
     if (st.vents && !lowFx()) {
       vents.position.copy(tip).addScaledVector(dir, -.08); vents.lookAt(RD.copy(tip).add(dir));
@@ -115,7 +115,7 @@
     }
     if (typeof sparks === 'function' && st.sparks && !P.car) sparks(tip.x, tip.y, tip.z, lowFx() ? st.sparks >> 1 : st.sparks, dir.x * 6, dir.z * 6, 5);
     if (!lowFx()) { haze.position.copy(tip).addScaledVector(dir, .3); haze.scale.setScalar(scale * .9); haze.visible = true; hazeT = .35; }
-  });
+  }));
 
   /* ---------- 4. better looking guns ---------- */
   const polish = m => { if (typeof cubeRT !== 'undefined') { m.envMap = cubeRT.texture; m.envMapIntensity = 1.1; } m.needsUpdate = true; };
@@ -128,8 +128,7 @@
   const brakeM = mat(0x2a2c33, { roughness: .3, metalness: .9 }); polish(brakeM);
   const LEN = { pistol: .34, magnum: .4, smg: .5, shotgun: .78, rifle: .8, dmr: .9, sniper: 1.05, anti: 1.2, mg: .85, minigun: .9, launcher: .6 };
   const _armGV = arm;
-  arm = (mesh, w) => {
-    _armGV(mesh, w);
+  const trimGun = FXM.guard('gun trim', (mesh, w) => {
     if (!mesh.model) return;
     if (!mesh.trim) {
       const g = new T.Group();
@@ -146,7 +145,8 @@
     g.stripeL.scale.z = g.stripeR.scale.z = L * 1.4;
     g.sight.position.set(0, .12, -L * .1);
     g.brake.position.set(0, .07, L * .72); g.brake.visible = cls !== 'launcher';
-  };
+  });
+  arm = (mesh, w) => { _armGV(mesh, w); trimGun(mesh, w); };
 
   /* ---------- 5. handling: recoil pattern and a steady first shot ---------- */
   let string = 0, sinceShot = 9;
@@ -175,8 +175,8 @@
     if (ringT > 0) { ringT -= dt; const u = 1 - ringT / .16; ring.scale.setScalar(.4 + u * 2.6); ringM.opacity = (1 - u) * .7; if (ringT <= 0) ring.visible = false; }
     if (hazeT > 0) { hazeT -= dt; haze.position.y += dt * .6; hazeM.opacity = Math.max(0, hazeT / .35) * .22; if (hazeT <= 0) haze.visible = false; }
   }
-  const _tickGV = tick;
-  tick = raw => { _tickGV(raw); stepGunVisuals(Math.min(.05, Math.max(.001, raw || .016))); };
+  const _tickGV = tick, stepGV = FXM.guard('gun visuals', stepGunVisuals);
+  tick = raw => { _tickGV(raw); stepGV(Math.min(.05, Math.max(.001, raw || .016))); };
 
   window.__gunVisuals = { get string() { return string; }, npcMuzzle };
-}
+} catch (e) { console.error('gun-visuals: this feature failed to start and is off', e); }

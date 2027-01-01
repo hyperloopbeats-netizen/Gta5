@@ -6,7 +6,7 @@
    attendant is there and watching is shoplifting: they shout, the
    alarm goes and the police are called.
    ===================================================================== */
-{
+try {
   const GOODS = {
     mart: [['Energy drink', 18, 25], ['Chips and a soda', 20, 30], ['Sandwich', 35, 40], ['First aid spray', 60, 10], ['Coffee', 12, 15]],
     shelves: [['Snacks', 15, 25], ['A bottle of water', 10, 12], ['Bread and cheese', 25, 35]],
@@ -52,4 +52,4 @@
     if (!collide({ x, z }, .5)) addShelf(x, z, style, u.name);
   }
   window.__shopItems = spotsMade;
-}
+} catch (e) { console.error('shop-upgrade: this feature failed to start and is off', e); }

@@ -8,7 +8,7 @@
    so the same plots are filled on every device, and it places at most
    a dozen so the city stays fast on phones.
    ===================================================================== */
-{
+try {
   const CELL_ = 20, HALF_ = CELL_ / 2;
   const blocked = (x0, x1, z0, z1) => {
     for (let i = Math.floor(x0 / 24); i <= Math.floor(x1 / 24); i++) for (let j = Math.floor(z0 / 24); j <= Math.floor(z1 / 24); j++)
@@ -59,8 +59,9 @@
   /* 3. build them */
   const trees = [], crowns = [], benches = [], lamps = [], beds = [];
   const grassM = mat(0x4e8f47, { roughness: .95 }), pathM = mat(0xcfc6b2, { roughness: .9 });
+  const FACADES = [['#c9b8a2', '#3c5468', '#ffd58a'], ['#9aa7b2', '#24394d', '#bfe6ff'], ['#b96f5c', '#34404c', '#ffc46b'], ['#e2d8c8', '#4a7480', '#ffe9b0'], ['#57606e', '#7fa8c4', '#d8f0ff']];
   const facade = (n, glow) => canvasTex(128, 256, g => {
-    const [wall, glass, lit_] = STYLES[n % STYLES.length];
+    const [wall, glass, lit_] = FACADES[n % FACADES.length];
     g.fillStyle = glow ? '#000' : wall; g.fillRect(0, 0, 128, 256);
     for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) { const on = (r * 7 + c * 3 + n) % 5 === 0; if (glow && !on) continue; g.fillStyle = on ? lit_ : glass; g.fillRect(8 + c * 30, 10 + r * 31, 22, 20); }
   });
@@ -110,4 +111,4 @@
   /* the new buildings light their windows at night */
   if (litMats.length) daemon('cityfill-lights', 2, () => { const k = clamp((darkness() - .25) * 2, 0, 1) * .9; for (const m of litMats) m.emissiveIntensity = k; });
   window.__cityFill = made;
-}
+} catch (e) { console.error('city-fill: this feature failed to start and is off', e); }

@@ -19,7 +19,7 @@
      bass, detuned pads and an echoing lead, through the same studio.
    - The home TV gets a speaker and room sound and a talking voice.
    ===================================================================== */
-{
+try {
   const HD = { ready: false, bufs: {}, live: 0 };
   const MAX_LIVE = TOUCH ? 36 : 56;
 
@@ -343,7 +343,9 @@
     if (tvOut && tvOut.ac === ac) return tvOut.node;
     const hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), room = ac.createConvolver(), wet = ac.createGain(), dry = ac.createGain();
     hp.type = 'highpass'; hp.frequency.value = 140; lp.type = 'lowpass'; lp.frequency.value = 7800; room.buffer = impulse(ac, .8, 3.5); wet.gain.value = .3; dry.gain.value = 1;
-    hp.connect(lp); lp.connect(dry).connect(ac.destination); lp.connect(room).connect(wet).connect(ac.destination);
+    /* into the music master when it shares this context, so the TV follows the music volume and the mute */
+    const end = typeof music !== 'undefined' && music && music.ac === ac && music.master ? music.master : ac.destination;
+    hp.connect(lp); lp.connect(dry).connect(end); lp.connect(room).connect(wet).connect(end);
     tvOut = { ac, node: hp }; return hp;
   };
   HD.tvTalk = (ac, dest, dur) => {
@@ -361,4 +363,4 @@
   window.__hdAudio = HD;
   setup();
   HD.playBuf = playBuf;
-}
+} catch (e) { console.error('hd-audio: this feature failed to start and is off', e); }

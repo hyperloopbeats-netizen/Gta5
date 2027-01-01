@@ -17,7 +17,7 @@
      from the upgraded waves.
    - Officers on foot see cars coming and jump out of the way.
    ===================================================================== */
-{
+try {
   const LA = window.__lawArsenal; if (!LA) { console.warn('police upgrade: law arsenal missing'); }
   const track = LA ? LA.track : { tdWave: 0, lkp: { x: 0, z: 0 } };
   const near = (o, r) => Math.abs(o.x - P.x) < r && Math.abs(o.z - P.z) < r;
@@ -323,7 +323,11 @@
   const _bulletPU = bullet;
   bullet = (o, d, range, dmg, from, visualFrom) => {
     const h = _bulletPU(o, d, range, dmg, from, visualFrom);
-    if (from === 'me' && choppers.length) {
+    if (from === 'me' && choppers.length) chopperHit(o, d, range, dmg, h);
+    return h;
+  };
+  const chopperHit = FXM.guard('gunship hit', (o, d, range, dmg, h) => {
+    {
       const reach = h ? h.t : range;
       for (const c of choppers) {
         if (c.dying > 0) continue;
@@ -336,8 +340,7 @@
         }
       }
     }
-    return h;
-  };
+  });
 
   /* ---------- tracking anywhere: foot officers go where cars cannot ---------- */
   let footT = 0, noCarT = 0;
@@ -381,20 +384,21 @@
 
   /* ---------- wiring ---------- */
   const _updatePedsPU = updatePeds;
-  updatePeds = dt => {
-    _updatePedsPU(dt);
-    if (state !== 'play') return;
+  const copsStep = FXM.guard('police officers', dt => {
     for (const p of peds) {
       if (!p.cop || p.dead) continue;
       if (!p.gearSet) equip(p);
       officerFire(p, dt);
       dodgeCars(p, dt);
     }
+  });
+  updatePeds = dt => {
+    _updatePedsPU(dt);
+    if (state === 'play') copsStep(dt);
   };
   let blockT = 0;
   const _tickPU = tick;
-  tick = raw => {
-    _tickPU(raw);
+  const policeStep = FXM.guard('police upgrade', raw => {
     const dt = Math.min(.05, Math.max(.001, raw || .016));
     if (state !== 'play' && state !== 'down') return;
     const w = wanted ? Math.max(1, track.tdWave || 1) : 0;
@@ -408,7 +412,8 @@
     siegeFire(dt);
     stepTracking(dt);
     if ((blockT -= dt) <= 0) { blockT = roadblockAhead() ? 14 : 3; }
-  };
+  });
+  tick = raw => { _tickPU(raw); policeStep(raw); };
 
   window.__policeUpgrade = { get plan() { return plan; }, barricades, choppers, placeBarricade, launchChopper, copBlast, get siege() { return siege; } };
-}
+} catch (e) { console.error('police-upgrade: this feature failed to start and is off', e); }

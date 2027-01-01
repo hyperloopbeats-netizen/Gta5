@@ -7,7 +7,7 @@
    blasts, fists and cars. Damage builds up: each hit knocks splinters
    off, and at zero the piece breaks apart and its collider goes.
    ===================================================================== */
-{
+try {
   const data = window.__destructData;
   if (data) {
     const W = () => window.__wallDamage;
@@ -42,11 +42,11 @@
       /* a shed takes its roof down with it */
       if (t.kind === 'shed') for (const r of around(t.x, t.z, 3)) if (r.kind === 'roof' && Math.hypot(r.x - t.x, r.z - t.z) < 1) breakItem(r, vx, vz);
     }
-    function damage(t, n, vx, vz) {
+    const damage = FXM.guard('yard damage', (t, n, vx, vz) => {
       if (t.broken) return;
       t.hp -= n;
       if (t.hp <= 0) breakItem(t, vx, vz); else splinter(t, 3, vx * .2, vz * .2);
-    }
+    });
 
     /* bullets: fences stop them (they have colliders); furniture is tested along the shot */
     const slabHit = (o, d, t, max) => {
@@ -90,8 +90,7 @@
     /* cars plough through furniture (fences are handled by destructibles.js) */
     let carT = 0;
     const _tickYB = tick;
-    tick = raw => {
-      _tickYB(raw);
+    const yardCars = FXM.guard('yard breakables', raw => {
       if ((carT -= Math.min(.05, raw || .016)) > 0 || state !== 'play') return;
       carT = .05;
       const c = P.car; if (!c || c.def.air || c.dead) return;
@@ -101,7 +100,8 @@
         if (t.kind === 'fence' && sp > 2.8) continue;
         if (Math.abs(t.x - c.x) < (t.sx || 1) / 2 + r && Math.abs(t.z - c.z) < (t.sz || 1) / 2 + r) { damage(t, sp * (t.kind === 'shed' ? 6 : 12), c.vx, c.vz); if (t.broken) { c.vx *= .93; c.vz *= .93; } }
       }
-    };
+    });
+    tick = raw => { _tickYB(raw); yardCars(raw); };
     window.__yardBreakables = { count: items.length, get broken() { return items.filter(t => t.broken).length; }, breakItem };
   }
-}
+} catch (e) { console.error('yard-breakables: this feature failed to start and is off', e); }

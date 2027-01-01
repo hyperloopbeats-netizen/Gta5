@@ -16,7 +16,7 @@
    - Police sirens wail and yelp through a horn speaker, with a Doppler
      shift as a cruiser passes you.
    ===================================================================== */
-{
+try {
   const HD = window.__hdAudio || {};
   const ctx = () => (Audio_.ctx && HD.G ? Audio_.ctx : null);
   const gateT = {};
@@ -182,10 +182,6 @@
     } else { E.lastD = null; E.sOut.gain.setTargetAtTime(0, t, .2); }
   };
 
-  const _tickEX = tick;
-  tick = raw => {
-    _tickEX(raw);
-    const dt = Math.min(.05, Math.max(.001, raw || .016));
-    stepRoom(dt); stepGearHud(dt); stepFires(dt);
-  };
-}
+  const _tickEX = tick, exStep = FXM.guard('extras', dt => { stepRoom(dt); stepGearHud(dt); stepFires(dt); });
+  tick = raw => { _tickEX(raw); exStep(Math.min(.05, Math.max(.001, raw || .016))); };
+} catch (e) { console.error('extras: this feature failed to start and is off', e); }

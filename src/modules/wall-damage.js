@@ -8,7 +8,7 @@
    same as a short one, and phones get smaller pools.
    Growth curves: FXM.hitEnergy / spotEmission / blastDebris (fx-math.js).
    ===================================================================== */
-{
+try {
   const LOW = () => !high() || (save.vfxQ || 'auto') === 'low';
   const CHUNKS = TOUCH ? 220 : 420, DUSTS = TOUCH ? 180 : 320;
 
@@ -81,7 +81,7 @@
     for (let c = 0; c < nd; c++) puffDust(pt.x + n.x * .25, pt.y + rand(-.15, .15), pt.z + n.z * .25, n.x * rand(.6, 2.4) + rand(-.4, .4), rand(.1, .8), n.z * rand(.6, 2.4) + rand(-.4, .4), .5 + em.size * 5, 0xcfc6b8, rand(1.2, 2.2));
   }
 
-  function wallHit(pt, n, dmg, col) {
+  const wallHit = FXM.guard('wall hit', (pt, n, dmg, col) => {
     if (Math.abs(pt.x - P.x) > 120 || Math.abs(pt.z - P.z) > 120 || n.y) return;
     const key = keyOf(pt, n);
     let s = spots.get(key);
@@ -100,9 +100,9 @@
       const m = M4.compose(V, Q, S.setScalar(em.crater));
       if (s.crater < 0) s.crater = craters.put(m); else craters.set(s.crater, m);
     }
-  }
+  });
 
-  function blastWalls(x, y, z, radius, power) {
+  const blastWalls = FXM.guard('blast walls', (x, y, z, radius, power) => {
     const deb = FXM.blastDebris(radius, power), reach = radius + deb.reach;
     let faces = 0;
     for (const c of colliders) {
@@ -122,7 +122,7 @@
     for (let i = 0; i < nd; i++) { const a = rand(6.3), r = rand(.2, radius * .6); puffDust(x + Math.cos(a) * r, y + rand(.2, 1.6), z + Math.sin(a) * r, Math.cos(a) * rand(1, 5), rand(.6, 3), Math.sin(a) * rand(1, 5), 1.2 + deb.size * 4, 0x8a8278, rand(1.8, 3)); }
     const nc = Math.round(deb.chunks * (low ? .25 : .5));
     for (let i = 0; i < nc; i++) { const a = rand(6.3), sp = rand(3, 11); chunk(x, y + .4, z, Math.cos(a) * sp, rand(4, 11), Math.sin(a) * sp, deb.size * rand(.4, 1), 0x6f6a64, 0); }
-  }
+  });
 
   /* ---------- hooks ---------- */
   const _bulletWD = bullet;
@@ -191,8 +191,8 @@
     if (live || dustLive) { dustG.attributes.position.needsUpdate = dustG.attributes.size.needsUpdate = dustG.attributes.alpha.needsUpdate = true; }
     dustLive = live;
   }
-  const _tickWD = tick;
-  tick = raw => { _tickWD(raw); step(Math.min(.05, Math.max(.001, raw || .016))); };
+  const _tickWD = tick, stepWD = FXM.guard('wall damage', step);
+  tick = raw => { _tickWD(raw); stepWD(Math.min(.05, Math.max(.001, raw || .016))); };
 
   window.__wallDamage = { get spots() { return spots.size; }, wallHit, blastWalls, chunk, puffDust };
-}
+} catch (e) { console.error('wall-damage: this feature failed to start and is off', e); }
